@@ -15,11 +15,15 @@ const TREES = ['tree_round', 'tree_dark', 'tree_round', 'tree_fruit', 'tree_dark
 /** One of the townsfolk seen about the houses. They are scenery: the battle does not know about them. */
 interface Walker { home: number; x: number; y: number; tx: number; ty: number; wait: number; speed: number; who: Citizen }
 const JOBS = ['farmer', 'lumberjack', 'mason', 'fisher', 'idle', 'idle'] as const, KINDS = ['peasant', 'porter', 'lady', 'scholar', 'merchant', 'child', 'elder', 'peasant'];
-interface Effect { k: 'shot' | 'boom' | 'puff'; x0: number; y0: number; x1: number; y1: number; t: number; life: number; big: boolean }
+interface Effect { k: 'shot' | 'boom' | 'puff' | 'ping'; x0: number; y0: number; x1: number; y1: number; t: number; life: number; big: boolean }
 
 /** Draws the battle: ground, everything standing on it, the fog, and the little map. Reads the world, never changes it. */
 export class View {
-  camX = 0; camY = 0; zoom = 1;
+  camX = 0; camY = 0;
+  /** Screen pixels (the display's real ones) per pixel of the art. Sharp displays start at 1, ordinary ones a little under. */
+  readonly dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  zoom = this.dpr >= 2 ? 1 : 0.75;
+  static readonly ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
   /** What the local player's team has ever seen, and sees right now. */
   explored: Uint8Array; visible: Uint8Array;
   fogOn = true;
@@ -45,7 +49,7 @@ export class View {
     const { chars } = this.assets, block = chars.block;
     await Promise.all(this.w.players.filter((p) => p.id).map(async (p) => { this.sheets.set(p.id, await tintReds(chars.image, (24 % chars.cols) * block, Math.floor(24 / chars.cols) * block, block, block, p.colour)); }));
   }
-  resize(): void { const dpr = 1; this.canvas.width = Math.floor(this.canvas.clientWidth * dpr); this.canvas.height = Math.floor(this.canvas.clientHeight * dpr); }
+  resize(): void { const dpr = this.dpr; this.canvas.width = Math.floor(this.canvas.clientWidth * dpr); this.canvas.height = Math.floor(this.canvas.clientHeight * dpr); }
   px(x: number, y: number): { x: number; y: number } { return { x: (x - y) * (TW / 2), y: (x + y) * (TH / 2) }; }
   toScreen(x: number, y: number): { x: number; y: number } { const p = this.px(x, y); return { x: (p.x - this.camX) * this.zoom, y: (p.y - this.camY) * this.zoom }; }
   toTile(sx: number, sy: number): { x: number; y: number } { const wx = sx / this.zoom + this.camX, wy = sy / this.zoom + this.camY; return { x: (wx / (TW / 2) + wy / (TH / 2)) / 2, y: (wy / (TH / 2) - wx / (TW / 2)) / 2 }; }
@@ -70,6 +74,8 @@ export class View {
     // Ground that changed (trees felled, a bridge down) is repainted.
     for (let i = 0; i < this.seen.length; i++) if (this.seen[i] !== w.tiles[i]) { this.seen[i] = w.tiles[i]; const x = Math.floor(i / H), y = i % H; for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1]]) this.chunks.delete(Math.floor(Math.max(0, x + dx) / CHUNK) * 1000 + Math.floor(Math.max(0, y + dy) / CHUNK)); }
   }
+  /** Mark the spot an order was given (screen pixels), so the player sees the click took. */
+  ping(sx: number, sy: number): void { const t = this.toTile(sx, sy); this.effects.push({ k: 'ping', x0: t.x, y0: t.y, x1: t.x, y1: t.y, t: 0, life: 0.45, big: false }); }
   addEvents(events: Event[]): void {
     for (const e of events) {
       if (e.k === 'shot') this.effects.push({ k: 'shot', x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: e.big ? 0.5 : 0.22, big: e.big });
@@ -220,6 +226,7 @@ export class View {
       if (f.t >= f.life) { if (f.k === 'shot' && f.big) this.effects.push({ ...f, k: 'boom', t: 0, life: 0.35 }); this.effects.splice(i, 1); continue; }
       const k = f.t / f.life, a = this.px(f.x0, f.y0), b = this.px(f.x1, f.y1);
       if (f.k === 'shot') { const x = a.x + (b.x - a.x) * k, y = a.y - 22 + (b.y - a.y) * k - Math.sin(k * Math.PI) * (f.big ? 46 : 16); g.fillStyle = f.big ? '#261a28' : '#f4efe2'; g.fillRect(x - (f.big ? 2 : 1), y - (f.big ? 2 : 0), f.big ? 5 : 4, f.big ? 5 : 1); }
+      else if (f.k === 'ping') { g.strokeStyle = `rgba(184,242,106,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(a.x, a.y, 14 - k * 10, 7 - k * 5, 0, 0, 6.283); g.stroke(); }
       else if (f.k === 'boom') { g.fillStyle = `rgba(255,${180 - k * 120},60,${1 - k})`; g.beginPath(); g.ellipse(b.x, b.y - 6, 8 + k * 26, 5 + k * 14, 0, 0, 6.283); g.fill(); }
       else { g.fillStyle = `rgba(90,80,90,${0.7 * (1 - k)})`; g.beginPath(); g.ellipse(a.x, a.y - 8 - k * 14, (f.big ? 26 : 8) + k * 14, (f.big ? 16 : 6) + k * 8, 0, 0, 6.283); g.fill(); }
     }

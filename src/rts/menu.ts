@@ -34,9 +34,9 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
       if (screen === 'title') root.innerHTML = `<div class="rts-menu"><h1>Công Thành</h1><p class="sub">Thống Lĩnh Quân Đội</p>
         <button data-a="single" class="primary">Chơi một mình</button><button disabled title="Đang chờ máy chủ trận">Chơi qua mạng <small>đang chờ máy chủ</small></button><button data-a="keys">Điều khiển</button></div>`;
       else if (screen === 'keys') root.innerHTML = `<div class="rts-menu wide"><h2>Điều khiển</h2><table class="keys">
-        <tr><td>Chuột trái</td><td>Chọn; kéo để chọn nhiều quân; nhấn đúp chọn cùng loại đang thấy</td></tr><tr><td>Chuột phải</td><td>Đi tới, tấn công địch, cho xe thồ khai thác mỏ hoặc rừng, đặt điểm tập kết cho công trình</td></tr>
+        <tr><td>Chuột trái</td><td>Chọn; kéo để chọn nhiều quân; nhấn đúp chọn cùng loại đang thấy. Khi đang chọn quân: nhấn xuống đất để đi, vào địch để đánh, vào mỏ hoặc rừng để xe thồ khai thác. Khi đang chọn công trình: đặt điểm tập kết</td></tr><tr><td>Chuột phải</td><td>Bỏ chọn, huỷ thao tác đang làm; giữ và kéo để cuộn bản đồ</td></tr>
         <tr><td>A rồi chuột trái</td><td>Vừa đi vừa đánh mọi thứ gặp trên đường</td></tr><tr><td>S</td><td>Dừng</td></tr><tr><td>Ctrl + số, rồi số</td><td>Lập nhóm quân và gọi lại nhóm</td></tr>
-        <tr><td>Mũi tên, mép màn hình, giữ chuột giữa</td><td>Cuộn bản đồ; lăn chuột để phóng to, thu nhỏ; nhấn vào bản đồ nhỏ để nhảy tới</td></tr><tr><td>H, dấu cách</td><td>Về căn cứ; tới nơi vừa báo động</td></tr>
+        <tr><td>Mũi tên, mép màn hình, kéo chuột phải</td><td>Cuộn bản đồ; lăn chuột để phóng to, thu nhỏ; nhấn vào bản đồ nhỏ để nhảy tới</td></tr><tr><td>H, dấu cách</td><td>Về căn cứ; tới nơi vừa báo động</td></tr>
         <tr><td>Phím trên từng ô</td><td>Xây công trình hoặc luyện quân; giữ Shift để luyện 5</td></tr><tr><td>Delete</td><td>Bán công trình đang chọn (nhận lại một nửa)</td></tr><tr><td>Esc</td><td>Huỷ thao tác; tạm dừng</td></tr></table>
         <p>Thắng khi mọi phe địch không còn công trình nào. Nhà lãnh đạo đặt được ở bất cứ đâu có quân của bạn đứng gần: đó là cách lập căn cứ mới hoặc chiếm chỗ của kẻ vừa bị diệt.</p><button data-a="back">Quay lại</button></div>`;
       else root.innerHTML = `<div class="rts-menu setup"><h2>Trận đánh với máy</h2><div class="cols"><div>
