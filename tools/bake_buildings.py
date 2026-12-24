@@ -113,9 +113,30 @@ crate, barrel, cart = load('crate'), load('barrel'), load('cart')
 horse = Image.open(os.path.join(ROOT, 'units', 'horse.png')).convert('RGBA').crop((0, 0, 40, 30))
 cannon = load('cannon_sw')
 
+ROOF = {(0x6e,0x5a,0x58), (0x52,0x43,0x4c), (0x8c,0x74,0x66), (0x3a,0x30,0x40), (0x3b,0x2a,0x3a), (0x8a,0x6a,0x5a), (0x4a,0x3f,0x4f), (0x5c,0x46,0x36)}
+# Glazed tiles for the hall: the plain roof colours, re-fired in deep blue-green.
+GLAZE = {(0x8c,0x74,0x66): (0x58,0x7a,0x78), (0x8a,0x6a,0x5a): (0x4a,0x68,0x68), (0x6e,0x5a,0x58): (0x45,0x60,0x6a), (0x52,0x43,0x4c): (0x34,0x48,0x5a), (0x4a,0x3f,0x4f): (0x2c,0x3c,0x4c), (0x5c,0x46,0x36): (0x3a,0x50,0x58)}
+STONE, STONE_L, STONE_D = (168, 149, 140, 255), (217, 214, 204, 255), (100, 88, 102, 255)
+
+def glaze(image):
+    """Re-tile the roof (everything from the top of each column down to the eave) and edge the eave in gold."""
+    px = image.load(); w, h = image.size
+    for x in range(w):
+        y = 0
+        while y < h and not px[x, y][3]: y += 1
+        top = y
+        while y < h and px[x, y][3] and px[x, y][:3] in ROOF: y += 1
+        if y - top < 3: continue
+        for yy in range(top, y):
+            c = GLAZE.get(px[x, yy][:3])
+            if c: px[x, yy] = c + (255,)
+        px[x, y - 1] = GOLD_D; px[x, y - 2] = GOLD; px[x, y - 3] = GOLD
+        px[x, top] = INK
+    return image
+
 def tier(sheet, scale, lift):
     """An upper storey for the hall: the building again, smaller, sitting on the roof with its base cut to the roof's lines."""
-    d = sheet.def_; src = load('teahouse'); small = src.resize((round(src.width * scale), round(src.height * scale)), Image.NEAREST)
+    d = sheet.def_; src = glaze(load('teahouse')); small = src.resize((round(src.width * scale), round(src.height * scale)), Image.NEAREST)
     apex = sheet.at(d['fw'] / 2, d['fh'] / 2)  # centre of the footprint on the ground
     cx = apex[0]; base_y = apex[1] - lift       # where the small building's front corner would stand
     left = cx - small.width // 2 - 2; top = base_y - round(small.height * 0.93)
@@ -126,20 +147,76 @@ def tier(sheet, scale, lift):
             limit = small.height * 0.62 - abs(x - small.width / 2) * 0.5 + small.width * 0.12
             if y > limit: px[x, y] = (0, 0, 0, 0)
     sheet.im.alpha_composite(small, (left, top))
+    return (cx, top)
 
 def hall(level):
+    """The seat of the city's ruler: glazed roof edged in gold, red pillars, a stone terrace with steps, plaque and lanterns."""
     s = Sheet('teahouse'); fw, fh = 4, 4.1
-    if level >= 2: tier(s, 0.56, 108)
-    if level >= 3: tier(s, 0.34, 168)
-    def deco(px):
-        plaque(px, *s.at(fw, fh * 0.52, 46))
+    base = Image.new('RGBA', s.im.size); base.alpha_composite(glaze(load('teahouse')), (PAD_X, PAD_TOP)); s.im = base
+    px = s.im.load(); w, h = s.im.size
+    # Stone terrace: the foot of both walls becomes dressed stone, standing a little proud of the wall
+    bottoms = {}
+    for x in range(w):
+        ys = [y for y in range(h) if px[x, y][3]]
+        if ys: bottoms[x] = max(ys)
+    roofish = ROOF | set(GLAZE.values()) | {GOLD[:3], GOLD_D[:3], INK[:3]}
+    walled = {x for x, yb in bottoms.items() if px[x, yb - 2][:3] not in roofish and px[x, yb - 6][:3] not in roofish}
+    for x, yb in bottoms.items():
+        if x not in walled: continue
+        for y in range(yb - 9, yb + 1): px[x, y] = STONE
+        px[x, yb - 9] = STONE_L; px[x, yb - 8] = STONE_L; px[x, yb - 4] = STONE_D if x % 12 < 1 else STONE; px[x, yb] = INK
+        if x % 12 == 0:
+            for y in range(yb - 7, yb): px[x, y] = STONE_D
+        for y in range(yb + 1, yb + 4): px[x, y] = STONE_D if y < yb + 3 else INK  # the terrace edge below
+    # Door on the left face: find it, widen it into double doors with gold studs
+    tall = [x for x in range(w) if sum(1 for y in range(h // 2, h) if px[x, y][:3] == (0x9c, 0x6f, 0x3e)) >= 18]
+    dx0, dx1 = min(tall), max(tall); dy0 = min(y for y in range(h // 2, h) if px[dx0, y][:3] == (0x9c, 0x6f, 0x3e))
+    print('door', dx0, dx1, dy0)
+    for x in range(dx0 - 5, dx1 + 6):
+        foot = bottoms[x] - 9; head = dy0 - 9 + round((x - dx0) * 0.5)
+        for y in range(head, foot): px[x, y] = RED_D if x not in (dx0 - 5, dx1 + 5, (dx0 + dx1) // 2) else INK
+        px[x, head] = GOLD; px[x, head - 1] = GOLD_D
+        if (x - dx0) % 5 == 2:
+            for y in range(head + 6, foot - 3, 8): px[x, y] = GOLD; px[x, y + 1] = GOLD_D
+    for dxr in (-2, 2):  # ring handles
+        x = (dx0 + dx1) // 2 + dxr; y = bottoms[x] - 26
+        for a, b in ((0, 0), (0, 1), (0, 2), (-1 if dxr < 0 else 1, 1)): px[x + a, y + b] = GOLD
+    def deco(q):
+        # Steps down from the door, following the slope of the wall
+        for i in range(3):
+            for x in range(dx0 - 8 - i * 2, dx1 + 9 - i * 2):
+                if x + i * 2 not in walled: continue
+                y = bottoms[x + i * 2] + 1 + i * 3 - i
+                q[x - i * 3, y] = STONE_L; q[x - i * 3, y + 1] = STONE; q[x - i * 3, y + 2] = STONE_D
+        # Pillars at the three corners and either side of the door
+        def pillar(tile_x, tile_y, shift=0):
+            x, yb = s.at(tile_x, tile_y); x += shift
+            top = yb - 58
+            rect(q, x - 2, top, x + 2, yb - 10, RED_D); rect(q, x - 2, top, x - 2, yb - 10, RED); rect(q, x + 2, top, x + 2, yb - 10, (0x5c, 0x1a, 0x22, 255))
+            rect(q, x - 3, top - 2, x + 3, top, GOLD); rect(q, x - 3, top + 1, x + 3, top + 1, GOLD_D); rect(q, x - 3, yb - 12, x + 3, yb - 10, GOLD_D)
+        pillar(fw, fh); pillar(0, fh, 4); pillar(fw, 0, -4); pillar(fw * 0.25, fh); pillar(fw * 0.75, fh); pillar(fw, fh * 0.33); pillar(fw, fh * 0.67)
+        # The name board over the door, and lanterns
+        bx, by = (dx0 + dx1) // 2, dy0 - 16 + round(((dx0 + dx1) // 2 - dx0) * 0.5)
+        rect(q, bx - 13, by - 9, bx + 13, by, INK); rect(q, bx - 12, by - 8, bx + 12, by - 1, (31, 39, 64, 255)); rect(q, bx - 12, by - 8, bx + 12, by - 8, GOLD); rect(q, bx - 12, by - 1, bx + 12, by - 1, GOLD)
+        for i in range(-8, 9, 4): rect(q, bx + i, by - 6, bx + i + 1, by - 3, GOLD)
+        lantern(q, dx0 - 12, bottoms[dx0 - 12] - 36); lantern(q, dx1 + 12, bottoms[dx1 + 12] - 36)
         if level >= 2:
-            banner(px, *s.at(fw + 0.15, fh + 0.5), tall=40); banner(px, *s.at(-0.1, fh + 0.75), tall=40)
-            lantern(px, *s.at(fw, fh * 0.2, 40)); lantern(px, *s.at(fw, fh * 0.85, 40))
+            banner(q, *s.at(fw + 0.15, fh + 0.5), tall=40); banner(q, *s.at(-0.1, fh + 0.75), tall=40)
         if level >= 3:
-            banner(px, *s.at(fw + 0.15, 0.3), cloth=GOLD_D, tall=44); banner(px, *s.at(fw * 0.5, fh + 0.8), cloth=GOLD_D, tall=44)
-            brazier(px, *s.at(fw + 0.5, fh * 0.35)); brazier(px, *s.at(fw + 0.5, fh * 0.72))
-    s.layer(deco); s.save(f'leader_hall_{level}')
+            banner(q, *s.at(fw + 0.15, 0.3), cloth=GOLD_D, tall=44); banner(q, *s.at(fw * 0.5, fh + 0.8), cloth=GOLD_D, tall=44)
+            brazier(q, *s.at(fw + 0.5, fh * 0.35)); brazier(q, *s.at(fw + 0.5, fh * 0.72))
+    s.layer(deco)
+    peak = None
+    if level >= 2: peak = tier(s, 0.56, 108)
+    if level >= 3: peak = tier(s, 0.34, 168)
+    # A gold finial on the very top
+    px = s.im.load(); cx = s.at(fw / 2, fh / 2)[0]
+    top = min(y for y in range(h) if px[cx, y][3])
+    def finial(q):
+        rect(q, cx - 1, top - 12, cx + 1, top - 1, GOLD); rect(q, cx - 3, top - 8, cx + 3, top - 5, GOLD); rect(q, cx - 3, top - 5, cx + 3, top - 5, GOLD_D); rect(q, cx, top - 16, cx, top - 12, GOLD); rect(q, cx - 2, top - 2, cx + 2, top - 1, GOLD_D)
+    s.layer(finial)
+    floor = s.at(fw, fh)[1] + 24  # nothing belongs below the terrace and its steps
+    s.im.paste((0, 0, 0, 0), (0, floor, w, h)); s.save(f'leader_hall_{level}')
 
 def barracks(level):
     s = Sheet('barn'); fw, fh = 7.4, 3.8
