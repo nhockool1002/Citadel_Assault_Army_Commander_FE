@@ -26,6 +26,7 @@ describe('game state', () => {
     const s = createInitialState(T0);
     tick(s, T0 + 30 * 24 * 60 * MIN);
     expect(s.pendingTax).toBe(TAX_STORE_CAP);
+    expect(s.resources.food).toBeLessThanOrEqual(500);
     expect(OFFLINE_CAP_MS).toBeLessThan(24 * 60 * MIN);
   });
 
@@ -34,7 +35,7 @@ describe('game state', () => {
     tick(s, T0 + 10 * MIN);
     const got = collectTax(s);
     expect(got).toBe(Math.floor(taxPerMinute(s) * 10));
-    expect(s.treasury).toBe(100 + got);
+    expect(s.treasury).toBe(150 + got);
     expect(s.daily.counters.collectTax).toBe(1);
     expect(collectTax(s)).toBe(0);
   });

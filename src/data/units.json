@@ -1,0 +1,6 @@
+{
+  "militia": { "name": "Dân binh", "gear": [], "cost": { "gold": 20, "food": 10 }, "trainSec": 20, "hp": 30, "attack": 4, "ranged": false, "barracks": 1 },
+  "spearman": { "name": "Giáo binh", "gear": ["spear"], "cost": { "gold": 45, "food": 20 }, "trainSec": 40, "hp": 55, "attack": 8, "ranged": false, "barracks": 1 },
+  "archer": { "name": "Cung thủ", "gear": ["bow"], "cost": { "gold": 60, "food": 20, "wood": 10 }, "trainSec": 50, "hp": 35, "attack": 7, "ranged": true, "barracks": 2 },
+  "shield": { "name": "Khiên binh", "gear": ["spear", "shield"], "cost": { "gold": 90, "food": 30, "stone": 10 }, "trainSec": 70, "hp": 90, "attack": 6, "ranged": false, "barracks": 2 }
+}

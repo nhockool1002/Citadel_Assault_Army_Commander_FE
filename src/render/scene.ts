@@ -1,7 +1,7 @@
 import type { Assets, SpriteDef } from '../engine/assets';
 import type { IsoGrid } from '../engine/iso';
 import { hash2 } from '../engine/rng';
-import type { CityLayout, Placement } from '../world/city';
+import type { Placement } from '../world/city';
 
 /** A placed sprite, ready to draw: footprint for depth order, pixel box for culling. */
 export interface SceneObject {
@@ -17,16 +17,18 @@ export interface SceneObject {
   sway: number;
   phase: number;
   baseY: number;
+  /** Under construction: drawn translucent. */
+  ghost: boolean;
 }
 
-export function buildScene(grid: IsoGrid, city: CityLayout, assets: Assets): SceneObject[] {
-  const objects = city.placements.map((placement): SceneObject => {
+export function buildScene(grid: IsoGrid, placements: Placement[], assets: Assets): SceneObject[] {
+  const objects = placements.map((placement): SceneObject => {
     const def = assets.sprites[placement.sprite];
     if (!def) throw new Error(`Thiếu sprite "${placement.sprite}"`);
     const p = grid.project(placement.x, placement.y), left = Math.round(p.x + def.ax), top = Math.round(p.y + def.ay);
     const base = grid.project(placement.x + def.fw / 2, placement.y + def.fh / 2);
     return {
-      placement, def, x: placement.x, y: placement.y, fw: def.fw, fh: def.fh,
+      placement, def, x: placement.x, y: placement.y, fw: placement.size?.[0] ?? def.fw, fh: placement.size?.[1] ?? def.fh, ghost: Boolean(placement.ghost),
       box: [left, top, left + def.w, top + def.h],
       sway: def.category !== 'trees' ? 0 : placement.sprite === 'tree_willow' ? 0.07 : placement.sprite === 'bush' ? 0.03 : 0.04,
       phase: hash2(Math.round(placement.x * 7), Math.round(placement.y * 7)) * 6.28, baseY: base.y,

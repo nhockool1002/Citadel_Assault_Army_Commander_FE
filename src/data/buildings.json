@@ -1,0 +1,38 @@
+{
+  "leader_hall": {
+    "name": "Nhà lãnh đạo", "description": "Cấp của nhà lãnh đạo là cấp của thành. Công trình khác không vượt được cấp này.",
+    "sprites": ["teahouse", "teahouse", "teahouse"], "size": [4, 5], "max": 1,
+    "levels": [
+      { "cost": {}, "buildSec": 0 },
+      { "cost": { "gold": 600, "wood": 200, "stone": 120 }, "buildSec": 600 },
+      { "cost": { "gold": 1800, "wood": 500, "stone": 400 }, "buildSec": 1800 }
+    ]
+  },
+  "house": {
+    "name": "Nhà dân", "description": "Chỗ ở cho dân. Khi bị công thành, dân không đủ chỗ sẽ chạy loạn ngoài đường.",
+    "sprites": ["cottage_a", "house_wood_a", "house_plaster_a"], "size": [4, 4], "max": 8,
+    "levels": [
+      { "cost": { "gold": 80, "wood": 40 }, "buildSec": 60, "capacity": 5 },
+      { "cost": { "gold": 160, "wood": 90, "stone": 30 }, "buildSec": 180, "capacity": 8 },
+      { "cost": { "gold": 320, "wood": 160, "stone": 90 }, "buildSec": 420, "capacity": 12 }
+    ]
+  },
+  "barracks": {
+    "name": "Nhà luyện binh", "description": "Luyện và nâng cấp binh lính. Cấp cao mở thêm binh chủng và luyện được nhiều lính cùng lúc.",
+    "sprites": ["barn", "barn", "barn"], "size": [8, 4], "max": 1,
+    "levels": [
+      { "cost": { "gold": 200, "wood": 120, "stone": 40 }, "buildSec": 120, "queue": 5 },
+      { "cost": { "gold": 500, "wood": 260, "stone": 140 }, "buildSec": 480, "queue": 10 },
+      { "cost": { "gold": 1200, "wood": 520, "stone": 360 }, "buildSec": 1200, "queue": 20 }
+    ]
+  },
+  "storehouse": {
+    "name": "Kho chứa", "description": "Tăng sức chứa lương thực, gỗ, đá và kho thuế.",
+    "sprites": ["house_wood_b", "house_wood_b", "house_wood_b"], "size": [6, 4], "max": 1,
+    "levels": [
+      { "cost": { "gold": 150, "wood": 100 }, "buildSec": 90, "capMultiplier": 2 },
+      { "cost": { "gold": 400, "wood": 240, "stone": 120 }, "buildSec": 360, "capMultiplier": 4 },
+      { "cost": { "gold": 1000, "wood": 480, "stone": 320 }, "buildSec": 900, "capMultiplier": 8 }
+    ]
+  }
+}

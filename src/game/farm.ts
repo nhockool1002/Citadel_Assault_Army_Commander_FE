@@ -1,5 +1,5 @@
-import { ANIMALS, CROPS, FARM_LIMITS, POULTRY_RESALE, RESOURCES, SELL_PRICES, type AnimalKind, type CropKind } from './data';
-import { bump, type GameState } from './state';
+import { ANIMALS, CROPS, FARM_LIMITS, POULTRY_RESALE, SELL_PRICES, type AnimalKind, type CropKind } from './data';
+import { bump, resourceCap, type GameState } from './state';
 
 /** Farm rules. Pure functions over the game state, with the clock passed in, like the rest of game/. */
 export interface FarmAnimal {
@@ -105,7 +105,7 @@ export function harvestCrop(s: GameState, plot: number, now: number): number {
   const target = s.farm.plots[plot];
   if (!target?.crop || cropProgress(target, now) < 1) return 0;
   const food = CROPS[target.crop].food;
-  s.resources.food = Math.min(RESOURCES.food.cap, s.resources.food + food);
+  s.resources.food = Math.max(s.resources.food, Math.min(resourceCap(s, 'food'), s.resources.food + food));
   target.crop = null; target.plantedAt = 0;
   bump(s, 'harvest');
   return food;

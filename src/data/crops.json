@@ -1,0 +1,6 @@
+{
+  "cabbage": { "name": "Rau cải", "seedPrice": 4, "growMin": 15, "food": 18 },
+  "rice": { "name": "Lúa", "seedPrice": 5, "growMin": 30, "food": 40 },
+  "corn": { "name": "Ngô", "seedPrice": 8, "growMin": 45, "food": 70 },
+  "sweet_potato": { "name": "Khoai lang", "seedPrice": 6, "growMin": 60, "food": 100 }
+}

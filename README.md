@@ -52,6 +52,17 @@ Quy ước để mã luôn chạy được ở mọi nơi:
 
 Chưa có: xây dựng, luyện binh, công thành, backend.
 
+## Vòng chơi cốt lõi (dữ liệu giả lập bằng JSON)
+
+Mọi con số của game nằm trong `src/data/*.json` và được gõ kiểu qua `src/game/data.ts`. Khi có backend, các tệp này là hình dạng dữ liệu mà API cần trả về.
+
+- **Công trình** (`buildings.json`, `walls.json`): nhà chỉ huy, nhà dân, nhà luyện binh, kho. Chọn công trình, chạm vào bản đồ để đặt, rồi nâng cấp. Tường thành nâng theo chất liệu, cổng thành sửa bằng đá.
+- **Dân** (`jobs.json`): phân dân vào nghề đánh cá, làm ruộng, săn bắn, đốn gỗ, đục đá. Dân đi tới đúng chỗ làm trên bản đồ; nhà hết chỗ thì dân không tăng nữa.
+- **Quân đội** (`units.json`): luyện dân binh, giáo binh, cung thủ, khiên binh theo hàng đợi của nhà luyện binh; lính đứng gác trên tường.
+- **Bot công thành** (`raids.json`): toán cướp tới theo lịch, có báo trước. Trận đánh do `src/sim/battle.ts` tính trước từ một hạt giống (cùng đầu vào thì cùng kết quả), màn hình chỉ phát lại. Vắng mặt khi bot tới thì trận được tính khi mở lại game.
+
+Các con số cân bằng hiện là số tạm để chạy thử, chưa phải số chốt.
+
 ## Cấu trúc
 
 ```

@@ -48,7 +48,7 @@ describe('farm', () => {
 
   it('stalls growth when the food store is empty', () => {
     const s = rich();
-    s.resources.food = 0; s.jobs = { fisher: 0, farmer: 0, hunter: 0 };
+    s.resources.food = 0; s.jobs = { fisher: 0, farmer: 0, hunter: 0, lumberjack: 0, mason: 0 }; s.idle = 8;
     buyAnimal(s, 'pig');
     tick(s, T0 + 60 * MIN);
     expect(s.farm.animals[0].kg).toBe(20);

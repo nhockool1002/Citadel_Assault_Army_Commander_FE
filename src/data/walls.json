@@ -1,0 +1,6 @@
+[
+  { "material": "Đất nện", "cost": {}, "buildSec": 0, "gateHp": 300, "cover": 0.5 },
+  { "material": "Gỗ lim", "cost": { "gold": 300, "wood": 250 }, "buildSec": 300, "gateHp": 520, "cover": 0.42 },
+  { "material": "Gạch nung", "cost": { "gold": 800, "wood": 200, "stone": 350 }, "buildSec": 900, "gateHp": 850, "cover": 0.34 },
+  { "material": "Đá tảng", "cost": { "gold": 2000, "wood": 300, "stone": 900 }, "buildSec": 2400, "gateHp": 1400, "cover": 0.26 }
+]

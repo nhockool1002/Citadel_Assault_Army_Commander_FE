@@ -3,7 +3,7 @@ import { mulberry32 } from '../engine/rng';
 /** A city is data: a square grid of ground tiles plus sprites placed on it. Expanding the city means a bigger grid. */
 export type TileType = 'grass' | 'dirt' | 'road' | 'pave' | 'quay' | 'soil' | 'water' | 'pond';
 
-export type BuildingRole = 'leader_hall' | 'house' | 'market' | 'wall' | 'gate' | 'decor';
+export type PlacementRole = 'building' | 'wall' | 'gate' | 'decor';
 
 export interface Placement {
   id: number;
@@ -12,25 +12,44 @@ export interface Placement {
   /** Far corner of the footprint, in tiles. */
   x: number;
   y: number;
-  role: BuildingRole;
+  role: PlacementRole;
+  /** Tiles to reserve when they differ from the sprite's own footprint (buildings keep room for upgrades). */
+  size?: [number, number];
+  /** Drawn translucent: still under construction. */
+  ghost?: boolean;
 }
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
+
+export interface WallSlot { x: number; y: number; z: number; dir: number }
 
 export interface CityLayout {
   size: number;
   /** size × size, indexed x * size + y. */
   tiles: TileType[];
+  /** Scenery that never changes: walls, gates, trees, props. Buildings come from the game state. */
   placements: Placement[];
+  /** Where the player may build. */
+  buildZone: Rect;
   /** The farm quarter: a fenced pasture for animals and one tile per crop plot. */
   farm: { pasture: Rect; plots: Array<[number, number]> };
+  /** Standing places on top of the walls, outermost defenders first. */
+  wallSlots: WallSlot[];
+  /** The main gate attackers come at, and the open field in front of it. */
+  gate: { x: number; y: number };
+  field: Rect;
 }
 
-export const WALKABLE: ReadonlySet<TileType> = new Set(['road', 'pave', 'quay']);
+export const WALKABLE: ReadonlySet<TileType> = new Set(['road', 'pave', 'quay', 'dirt']);
+export const BUILDABLE: ReadonlySet<TileType> = new Set(['grass', 'dirt']);
+/** Height of the wall walk, in tile units. */
+export const WALL_HEIGHT = 2.6;
 
-/** The empty city every new player starts with: walls, two gates, a leader hall, three houses, a market, river and pond. */
+/** The empty city every new player starts with: walls, two gates, a farm quarter, a market, river and pond. */
 export function createStarterCity(seed = 1): CityLayout {
-  const size = 36, rng = mulberry32(seed);
+  const size = 46, rng = mulberry32(seed);
+  const lo = 6, hi = 36;            // inside faces of the walls
+  const r0 = 19, r1 = 23, mid = 21; // the two roads cross here
   const tiles: TileType[] = new Array(size * size).fill('grass');
   const placements: Placement[] = [];
   const fill = (x0: number, y0: number, x1: number, y1: number, type: TileType, chance = 1) => {
@@ -38,60 +57,64 @@ export function createStarterCity(seed = 1): CityLayout {
       for (let y = Math.max(0, y0); y < Math.min(size, y1); y++)
         if (chance >= 1 || rng() < chance) tiles[x * size + y] = type;
   };
-  const place = (sprite: string, x: number, y: number, role: BuildingRole = 'decor') =>
-    placements.push({ id: placements.length + 1, sprite, x, y, role });
+  const place = (sprite: string, x: number, y: number, role: PlacementRole = 'decor') =>
+    placements.push({ id: -(placements.length + 1), sprite, x, y, role });
 
   // River and quay along the far edge
   fill(0, 0, size, 3, 'water');
-  fill(6, 3, 28, 6, 'quay');
+  fill(lo, 3, hi + 2, lo, 'quay');
   // Roads: a cross through both gates, dirt tracks outside
-  fill(15, 3, 19, 31, 'road'); fill(6, 15, 31, 19, 'road');
-  fill(14, 6, 20, 27, 'road', 0.3); fill(6, 14, 28, 20, 'road', 0.3);
-  fill(15, 31, 19, size, 'dirt'); fill(31, 15, size, 19, 'dirt');
-  // Market square (south-east), leader hall forecourt, fishing pond
-  fill(19, 20, 24, 25, 'pave');
-  fill(20, 13, 27, 15, 'pave');
-  fill(7, 12, 10, 14, 'pond');
-  // Farm quarter (north-west, clear of the tall front walls): crop plots with a path between the rows, and a fenced pasture
-  const pasture: Rect = { x0: 10, y0: 7, x1: 14, y1: 11 };
+  fill(r0, 3, r1, hi + 3, 'road'); fill(lo, r0, hi + 3, r1, 'road');
+  fill(r0, hi + 3, r1, size, 'dirt'); fill(hi + 3, r0, size, r1, 'dirt');
+  // Leader hall forecourt and market square
+  fill(26, 13, 33, 15, 'pave'); fill(23, 15, 26, 16, 'dirt');
+  fill(23, 24, 28, 29, 'pave');
+  // Farm quarter (north-west, clear of the tall front walls): plots with a path between the rows, pasture, fishing pond
+  const pasture: Rect = { x0: 11, y0: 7, x1: 16, y1: 12 };
   const plots: Array<[number, number]> = [[7, 7], [8, 7], [9, 7], [7, 9], [8, 9], [9, 9]];
-  fill(7, 8, 10, 9, 'dirt'); fill(7, 10, 10, 11, 'dirt', 0.6);
+  fill(7, 8, 10, 9, 'dirt'); fill(7, 10, 11, 11, 'dirt'); fill(10, 7, 11, 13, 'dirt'); fill(7, 12, r0, 13, 'dirt');
   for (const [x, y] of plots) tiles[x * size + y] = 'soil';
+  fill(7, 13, 10, 15, 'pond');
   // Ground under the walls
-  fill(4, 6, 6, 30, 'dirt'); fill(4, 28, 30, 30, 'dirt'); fill(28, 6, 30, 30, 'dirt');
+  fill(4, lo, lo, hi + 2, 'dirt'); fill(4, hi, hi + 2, hi + 2, 'dirt'); fill(hi, lo, hi + 2, hi + 2, 'dirt');
 
-  // Walls: 2 tiles thick, one sprite per tile of length
-  for (let y = 6; y < 27; y++) place('wall_y', 4, y, 'wall');
-  for (let y = 6; y < 27; y++) if (y < 13 || y >= 21) place('wall_y', 28, y, 'wall');
-  for (let x = 7; x < 27; x++) if (x < 13 || x >= 21) place('wall_x', x, 28, 'wall');
-  place('corner_tower', 3, 27, 'wall'); place('corner_tower', 27, 27, 'wall');
-  place('gate_tower_y', 13, 27, 'gate'); place('gate_tower_x', 27, 13, 'gate');
+  // Walls: 2 tiles thick, one sprite per tile of length; gates where the roads leave
+  for (let y = lo; y < hi - 1; y++) place('wall_y', 4, y, 'wall');
+  for (let y = lo; y < hi - 1; y++) if (y < mid - 4 || y >= mid + 4) place('wall_y', hi, y, 'wall');
+  for (let x = 7; x < hi - 1; x++) if (x < mid - 4 || x >= mid + 4) place('wall_x', x, hi, 'wall');
+  place('corner_tower', 3, hi - 1, 'wall'); place('corner_tower', hi - 1, hi - 1, 'wall');
+  place('gate_tower_y', mid - 4, hi - 1, 'gate'); place('gate_tower_x', hi - 1, mid - 4, 'gate');
 
-  // Buildings
-  place('teahouse', 21.5, 8.5, 'leader_hall');
-  place('house_plaster_a', 7, 20, 'house');
-  place('house_wood_a', 10.9, 21.4, 'house');
-  place('cottage_a', 23.8, 19.6, 'house');
   for (let x = pasture.x0; x < pasture.x1; x++) { place('fence_x', x, pasture.y0 - 0.04); place('fence_x', x, pasture.y1 - 0.04); }
   for (let y = pasture.y0; y < pasture.y1; y++) { place('fence_y', pasture.x0, y - 0.04); place('fence_y', pasture.x1, y - 0.04); }
-  // Market
-  place('umbrella', 20.4, 20.8, 'market'); place('umbrella', 22, 22.4); place('umbrella', 20.4, 23.8); place('stall', 21.9, 20.3, 'market');
-  place('crate', 22.8, 24.2); place('barrel', 19.6, 22.6); place('well', 12.4, 20);
+  // Market, well, hall forecourt
+  place('umbrella', 24.4, 24.8); place('umbrella', 26, 26.4); place('umbrella', 24.4, 27.8); place('stall', 25.9, 24.3);
+  place('crate', 26.8, 28.2); place('barrel', 23.6, 26.6); place('well', 17.4, 24.4);
+  place('flag_red', 26.2, 13.2); place('stone_lion', 27.6, 13.6); place('stone_lion', 30.2, 13.6);
   // Quay
-  for (const x of [8, 12, 22, 26]) place('tree_willow', x + 0.3, 4.1);
+  for (const x of [8, 13, 26, 31, 35]) place('tree_willow', x + 0.3, 4.1);
   place('dock', 10, 0.6); place('boat_sampan', 13.2, 1.9);
-  // Lanterns at the crossroads, flag by the hall, lions at its door
-  for (const [x, y] of [[14.3, 14.3], [19.5, 14.3], [14.3, 19.5], [19.5, 19.5], [19.5, 7], [14.3, 26]]) place('lantern', x, y);
-  place('flag_red', 20.2, 13.2); place('stone_lion', 22, 13.6); place('stone_lion', 24.6, 13.6);
-  // Trees inside and outside the walls
-  for (const [sprite, x, y] of [['tree_round', 7, 16.5], ['tree_fruit', 25.4, 24.6], ['tree_dark', 11.6, 12.6], ['tree_dark', 8.4, 25.4], ['tree_palm', 26.4, 6.6], ['tree_round', 14.3, 12.4], ['tree_blossom', 13, 25.6]] as const)
+  // Lanterns along the roads
+  for (const [x, y] of [[18.3, 18.3], [23.5, 18.3], [18.3, 23.5], [23.5, 23.5], [23.5, 9], [18.3, 31], [9, 18.3], [31, 23.5]]) place('lantern', x, y);
+  // A few trees inside (most of the ground is left free for building) and a ring of them outside
+  for (const [sprite, x, y] of [['tree_round', 17.4, 14.4], ['tree_dark', 14.4, 14.6], ['tree_palm', 34.4, 6.6], ['tree_blossom', 6.8, 17.4], ['tree_fruit', 34.4, 17.2], ['tree_round', 6.8, 33], ['tree_blossom', 33.4, 33.6]] as const)
     place(sprite, x, y);
   const kinds = ['tree_round', 'tree_dark', 'tree_blossom', 'bush', 'bush'];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 130; i++) {
     const x = rng() * (size - 1), y = 3.5 + rng() * (size - 4.5);
-    const inside = x > 2.5 && x < 31.5 && y < 31.5, onTrack = (x > 14 && x < 20) || (y > 14 && y < 20);
-    if (inside || onTrack) continue;
+    const inside = x > 2.5 && x < hi + 3.5 && y < hi + 3.5, onTrack = (x > r0 - 1 && x < r1 + 1) || (y > r0 - 1 && y < r1 + 1);
+    const onField = y > hi + 2 && x > 10 && x < 32; // kept open for the attackers
+    if (inside || onTrack || onField) continue;
     place(kinds[Math.floor(rng() * kinds.length)], x, y);
   }
-  return { size, tiles, placements, farm: { pasture, plots } };
+
+  // Wall walk: the stretch either side of the main gate first, then the side wall
+  const wallSlots: WallSlot[] = [];
+  for (let d = 5.5; d < 14; d += 1.5) for (const s of [-1, 1]) wallSlots.push({ x: mid + s * d, y: hi + 1, z: WALL_HEIGHT, dir: 7 });
+  for (let d = 5.5; d < 14; d += 1.5) for (const s of [-1, 1]) wallSlots.push({ x: hi + 1, y: mid + s * d, z: WALL_HEIGHT, dir: 1 });
+
+  return {
+    size, tiles, placements, buildZone: { x0: lo, y0: lo, x1: hi, y1: hi }, farm: { pasture, plots }, wallSlots,
+    gate: { x: mid, y: hi + 1 }, field: { x0: 12, y0: hi + 3.4, x1: 30, y1: size - 0.6 },
+  };
 }

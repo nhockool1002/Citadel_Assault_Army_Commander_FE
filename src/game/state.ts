@@ -1,14 +1,16 @@
+import { completeTraining, createArmy, type ArmyState } from './army';
+import { completeConstruction, type Building } from './buildings';
+import { BUILDINGS, CONSTANTS, DAILY_QUESTS, JOBS, JOB_IDS, NEWBIE_SHIELD_MS, NEW_PLAYER, OFFLINE_CAP_MS, RAIDS, RESOURCES, RESOURCE_IDS, TAX_STORE_CAP, UNIT_IDS, WALLS, type Cost, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
 import { createFarm, tickFarm, type FarmState } from './farm';
-import { DAILY_QUESTS, HOUSE_CAPACITY, JOBS, NEWBIE_SHIELD_MS, OFFLINE_CAP_MS, RESOURCES, TAX_STORE_CAP, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
+import type { RaidState } from './raid';
 
 /**
- * Everything the server will eventually own. Kept as plain JSON and changed only through the pure
- * functions below, with the clock passed in, so the same code can run on a backend unchanged.
+ * Everything the server will eventually own. Kept as plain JSON and changed only through pure
+ * functions, with the clock passed in, so the same code can run on a backend unchanged.
  */
 export interface GameState {
-  version: 1;
+  version: 2;
   cityName: string;
-  level: number;
   createdAt: number;
   shieldUntil: number;
   lastTick: number;
@@ -16,11 +18,20 @@ export interface GameState {
   /** Tax collected by officials, waiting for the player to bring it into the treasury. */
   pendingTax: number;
   resources: Record<ResourceId, number>;
+  /** Citizens per job, plus those with nothing assigned. */
   jobs: Record<JobId, number>;
-  houses: number;
+  idle: number;
+  /** Progress (0–1) towards the next citizen moving in. */
+  growth: number;
+  buildings: Building[];
+  nextBuildingId: number;
+  wall: { level: number; busyUntil: number };
+  gateHp: number;
   inventory: Record<string, number>;
   daily: { date: string; counters: Record<string, number>; claimed: string[] };
   farm: FarmState;
+  army: ArmyState;
+  raid: RaidState;
 }
 
 export const dayKey = (now: number): string => {
@@ -29,31 +40,83 @@ export const dayKey = (now: number): string => {
 };
 
 export function createInitialState(now: number): GameState {
+  const army = createArmy();
+  for (const unit of UNIT_IDS) army.units[unit] = NEW_PLAYER.army[unit] ?? 0;
   return {
-    version: 1, cityName: 'Thành mới', level: 1, createdAt: now, shieldUntil: now + NEWBIE_SHIELD_MS, lastTick: now,
-    treasury: 100, pendingTax: 0, resources: { food: 50, wood: 30, stone: 10 },
-    jobs: { fisher: 3, farmer: 3, hunter: 2 }, houses: 3,
-    inventory: { speedup_5m: 2, repair_kit: 1, seed_bag: 3, fish_basket: 2, hide: 4, banner: 1 },
+    version: 2, cityName: NEW_PLAYER.cityName, createdAt: now, shieldUntil: now + NEWBIE_SHIELD_MS, lastTick: now,
+    treasury: NEW_PLAYER.treasury, pendingTax: 0, resources: { ...NEW_PLAYER.resources },
+    jobs: { ...NEW_PLAYER.jobs }, idle: NEW_PLAYER.idle, growth: 0,
+    buildings: NEW_PLAYER.buildings.map((b, i) => ({ id: i + 1, type: b.type, level: b.level, x: b.x, y: b.y, busyUntil: 0, fresh: false })),
+    nextBuildingId: NEW_PLAYER.buildings.length + 1,
+    wall: { level: 1, busyUntil: 0 }, gateHp: WALLS[0].gateHp,
+    inventory: { ...NEW_PLAYER.inventory },
     daily: { date: dayKey(now), counters: {}, claimed: [] },
-    farm: createFarm(),
+    farm: createFarm(), army,
+    raid: { count: 0, nextAt: now + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
   };
 }
 
-export const population = (s: GameState): number => s.jobs.fisher + s.jobs.farmer + s.jobs.hunter;
-export const housingCapacity = (s: GameState): number => s.houses * HOUSE_CAPACITY;
-export const taxPerMinute = (s: GameState): number => (Object.keys(JOBS) as JobId[]).reduce((sum, job) => sum + s.jobs[job] * JOBS[job].taxPerMin, 0);
-export const foodPerMinute = (s: GameState): number => (Object.keys(JOBS) as JobId[]).reduce((sum, job) => sum + s.jobs[job] * JOBS[job].foodPerMin, 0);
+export const population = (s: GameState): number => JOB_IDS.reduce((sum, job) => sum + s.jobs[job], s.idle);
+/** Buildings count once their first construction is done; an upgrade in progress keeps the old level's benefit. */
+const ready = (s: GameState, type: Building['type']): Building[] => s.buildings.filter((b) => b.type === type && !b.fresh);
+export const housingCapacity = (s: GameState): number => ready(s, 'house').reduce((sum, b) => sum + (BUILDINGS.house.levels[b.level - 1].capacity ?? 0), 0);
+/** The city's level is its leader hall's level. */
+export const hallLevel = (s: GameState): number => ready(s, 'leader_hall')[0]?.level ?? 1;
+const capMultiplier = (s: GameState): number => { const store = ready(s, 'storehouse')[0]; return store ? BUILDINGS.storehouse.levels[store.level - 1].capMultiplier ?? 1 : 1; };
+export const resourceCap = (s: GameState, id: ResourceId): number => RESOURCES[id].cap * capMultiplier(s);
+export const taxCap = (s: GameState): number => TAX_STORE_CAP * capMultiplier(s);
+export const taxPerMinute = (s: GameState): number => JOB_IDS.reduce((sum, job) => sum + s.jobs[job] * JOBS[job].taxPerMin, 0);
+export const yieldPerMinute = (s: GameState, id: ResourceId): number => JOB_IDS.reduce((sum, job) => sum + s.jobs[job] * (JOBS[job].yield[id] ?? 0), 0);
 export const shieldRemaining = (s: GameState, now: number): number => Math.max(0, s.shieldUntil - now);
+
+/** What the player is short of for a cost, as a message, or null when affordable. */
+export function shortfall(s: GameState, cost: Cost): string | null {
+  if ((cost.gold ?? 0) > s.treasury) return 'Không đủ vàng';
+  for (const id of RESOURCE_IDS) if ((cost[id] ?? 0) > s.resources[id]) return `Không đủ ${RESOURCES[id].name.toLowerCase()}`;
+  return null;
+}
+
+export function pay(s: GameState, cost: Cost): void {
+  s.treasury -= cost.gold ?? 0;
+  for (const id of RESOURCE_IDS) s.resources[id] -= cost[id] ?? 0;
+}
+
+/** Move citizens between "idle" and a job. Returns false when there is nobody to move. */
+export function assignJob(s: GameState, job: JobId, delta: 1 | -1): boolean {
+  if (delta > 0 ? s.idle <= 0 : s.jobs[job] <= 0) return false;
+  s.jobs[job] += delta; s.idle -= delta;
+  return true;
+}
+
+/** Remove citizens (raid casualties): the idle first, then from the largest job. Returns how many were removed. */
+export function removeCitizens(s: GameState, count: number): number {
+  let removed = 0;
+  while (removed < count && population(s) > 0) {
+    if (s.idle > 0) s.idle--;
+    else { const job = JOB_IDS.reduce((a, b) => (s.jobs[b] > s.jobs[a] ? b : a)); s.jobs[job]--; }
+    removed++;
+  }
+  return removed;
+}
 
 /** Advance the economy to `now`. Safe to call at any interval, including after a long absence. */
 export function tick(s: GameState, now: number): void {
   if (dayKey(now) !== s.daily.date) s.daily = { date: dayKey(now), counters: {}, claimed: [] };
+  completeConstruction(s, now);
+  completeTraining(s, now);
   const minutes = Math.min(Math.max(0, now - s.lastTick), OFFLINE_CAP_MS) / 60000;
   s.lastTick = now;
   if (minutes <= 0) return;
-  s.pendingTax = Math.min(TAX_STORE_CAP, s.pendingTax + taxPerMinute(s) * minutes);
-  s.resources.food = Math.min(RESOURCES.food.cap, s.resources.food + foodPerMinute(s) * minutes);
+  s.pendingTax = Math.min(taxCap(s), s.pendingTax + taxPerMinute(s) * minutes);
+  for (const id of RESOURCE_IDS) s.resources[id] = Math.min(Math.max(s.resources[id], resourceCap(s, id)), s.resources[id] + yieldPerMinute(s, id) * minutes);
   tickFarm(s, minutes);
+  // New citizens move in while there is a free bed and food on the table.
+  if (population(s) < housingCapacity(s) && s.resources.food > 0) {
+    s.growth += minutes / CONSTANTS.growthMinPerCitizen;
+    const arrivals = Math.min(Math.floor(s.growth), housingCapacity(s) - population(s));
+    s.idle += arrivals; s.growth -= arrivals;
+    if (population(s) >= housingCapacity(s)) s.growth = 0;
+  } else s.growth = 0;
 }
 
 export function bump(s: GameState, counter: string, amount = 1): void {
@@ -81,7 +144,7 @@ export const claimableQuests = (s: GameState): number => DAILY_QUESTS.filter((q)
 
 export function grant(s: GameState, reward: Reward): void {
   if (reward.kind === 'gold') s.treasury += reward.amount;
-  else if (reward.kind === 'resource') s.resources[reward.id] = Math.min(RESOURCES[reward.id].cap, s.resources[reward.id] + reward.amount);
+  else if (reward.kind === 'resource') s.resources[reward.id] = Math.max(s.resources[reward.id], Math.min(resourceCap(s, reward.id), s.resources[reward.id] + reward.amount));
   else s.inventory[reward.id] = (s.inventory[reward.id] ?? 0) + reward.amount;
 }
 

@@ -1,0 +1,5 @@
+{
+  "food": { "name": "Lương thực", "icon": "food", "cap": 500 },
+  "wood": { "name": "Gỗ", "icon": "wood", "cap": 300 },
+  "stone": { "name": "Đá", "icon": "stone", "cap": 300 }
+}

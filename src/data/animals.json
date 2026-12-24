@@ -1,0 +1,9 @@
+{
+  "chicken": { "name": "Gà", "type": "poultry", "price": 30, "feedPerHour": 2, "egg": { "item": "egg_chicken", "everyMin": 20 } },
+  "duck": { "name": "Vịt", "type": "poultry", "price": 40, "feedPerHour": 2.5, "egg": { "item": "egg_duck", "everyMin": 25 } },
+  "goose": { "name": "Ngỗng", "type": "poultry", "price": 70, "feedPerHour": 4, "egg": { "item": "egg_goose", "everyMin": 45 } },
+  "pig": { "name": "Lợn", "type": "livestock", "price": 120, "feedPerHour": 8, "weight": { "startKg": 20, "maxKg": 110, "kgPerHour": 6, "goldPerKg": 3 } },
+  "goat": { "name": "Dê", "type": "livestock", "price": 150, "feedPerHour": 5, "weight": { "startKg": 15, "maxKg": 60, "kgPerHour": 3, "goldPerKg": 5 } },
+  "cow": { "name": "Bò", "type": "livestock", "price": 400, "feedPerHour": 12, "weight": { "startKg": 80, "maxKg": 450, "kgPerHour": 12, "goldPerKg": 2.5 } },
+  "buffalo": { "name": "Trâu", "type": "livestock", "price": 480, "feedPerHour": 14, "weight": { "startKg": 90, "maxKg": 550, "kgPerHour": 12, "goldPerKg": 2.4 } }
+}

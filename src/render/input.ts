@@ -1,14 +1,17 @@
 import type { Renderer } from './renderer';
 
 /** Drag to pan, pinch or wheel to step the zoom, arrow keys and +/- on a keyboard. */
-export function attachInput(canvas: HTMLCanvasElement, renderer: Renderer): void {
+export function attachInput(canvas: HTMLCanvasElement, renderer: Renderer, onTap?: (cssX: number, cssY: number) => void): void {
   const pointers = new Map<number, [number, number]>();
   let pinch: { d: number; x: number; y: number } | null = null, acc = 1;
+  let press: { x: number; y: number; at: number } | null = null;
   const zoomBy = (factor: number, x: number, y: number) => {
     acc *= factor;
     if (acc > 1.35) { acc = 1; renderer.zoomBy(1, x, y); } else if (acc < 0.74) { acc = 1; renderer.zoomBy(-1, x, y); }
   };
-  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.classList.add('dragging'); pinch = null; });
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.classList.add('dragging'); pinch = null;
+    press = pointers.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
+  });
   canvas.addEventListener('pointermove', (e) => {
     const last = pointers.get(e.pointerId);
     if (!last) return;
@@ -21,7 +24,12 @@ export function attachInput(canvas: HTMLCanvasElement, renderer: Renderer): void
     }
   });
   const release = (e: PointerEvent) => { pointers.delete(e.pointerId); pinch = null; if (!pointers.size) canvas.classList.remove('dragging'); };
-  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerup', (e) => {
+    // A short press that barely moved is a tap, not a drag.
+    if (press && performance.now() - press.at < 500 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) onTap?.(e.clientX, e.clientY);
+    press = null; release(e);
+  });
+  canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.004), e.clientX, e.clientY); }, { passive: false });
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLElement && e.target.closest('.sheet')) return;
