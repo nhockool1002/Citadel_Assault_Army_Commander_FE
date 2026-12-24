@@ -40,6 +40,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
     let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
+    let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button></div>'; root.appendChild(curtain);
+    const pause = (on: boolean) => { if (over || paused === on) return; paused = on; curtain.hidden = !on; if (on) { pausedAt = performance.now(); setMusic('calm'); } else { view.resume(performance.now() - pausedAt); last = performance.now(); bank = 0; setMusic('march'); } };
     const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let lastGroup = { n: -1, t: 0 }; let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
     const send = (c: Command) => apply(world, me, c), say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
     const save = (auto = true): boolean => { if (over || world.winner !== -1) return false; const now = new Date(); return writeSave({ v: SAVE_VERSION, id: auto ? 'auto' : String(now.getTime()), name: `${country.name} · ${setup.map.name} · phút ${Math.floor(world.tick / (60 * TPS))}`, at: now.toLocaleString('vi-VN'), setup, me, fog, tick: world.tick, snap: snapshot(world), explored: pack(view.explored) }); };
@@ -83,6 +85,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const bridge = () => { for (const e of sel()) if (e.owner === me && !e.b && defOf(world, e).bridge) { const was = e.charge; send({ k: 'bridge', id: e.id }); say(e.charge < was ? 'Đã bắc cầu' : 'Không bắc được: xe phải quay mặt ra sông hẹp, bờ bên kia trong 14 ô'); } };
     const click = (ev: Event) => {
       const t = ev.target as HTMLElement, tb = t.closest<HTMLElement>('[data-tab]'), it = t.closest<HTMLElement>('.m-item'), dev = t.closest<HTMLElement>('[data-dev]'), a = t.closest<HTMLElement>('[data-act]'); unlockSound();
+      const pz = t.closest<HTMLElement>('[data-pause]'); if (pz) { const k = pz.dataset.pause; if (k === 'go') pause(false); else if (k === 'save') { const ok = save(false); pz.textContent = ok ? 'Đã lưu ✓' : 'Không lưu được'; } else { pause(false); save(); finish('Bạn đã rời trận', false, true); } return; }
       if (tb) { tab = tb.dataset.tab as Tab; fillGrid(); refresh(); }
       else if (it) {
         const id = it.dataset.id!, why = it.dataset.why;
@@ -122,7 +125,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const down = (ev: MouseEvent) => { unlockSound(); const dm = root.querySelector<HTMLElement>('#m-dev-menu'); if (dm) dm.hidden = true; drag = { x: ev.clientX, y: ev.clientY, moved: false, button: ev.button, camX: view.camX, camY: view.camY }; };
     const move = (ev: MouseEvent) => { mouse = { x: ev.clientX, y: ev.clientY }; mouseSeen = true; if (!drag) return; if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 5) drag.moved = true; if (drag.button === 2 && drag.moved) { view.camX = drag.camX - (ev.clientX - drag.x) * view.dpr / view.zoom; view.camY = drag.camY - (ev.clientY - drag.y) * view.dpr / view.zoom; } };
     const up = (ev: MouseEvent) => {
-      const d = drag; drag = null; if (!d || over) return;
+      const d = drag; drag = null; if (!d || over || paused) return;
       if (d.button === 2) { if (!d.moved) { if (placing || aim || attackMove) { placing = null; aim = null; attackMove = false; } else selected.clear(); } return; }
       if (d.button !== 0) return;
       if (placing) { const at = spotFor(ev.clientX, ev.clientY, placing), why = buildBlocker(world, me, placing, at.x, at.y); if (why) say(why); else { send({ k: 'build', type: placing, x: at.x, y: at.y }); play('gate'); if (!ev.shiftKey && placing !== 'wall') placing = null; } return; }
@@ -139,8 +142,9 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const key = (ev: KeyboardEvent) => {
       if (over) return; const k = ev.key.toLowerCase(); keys.add(k);
       if (k === 'f2' && DEV) { ev.preventDefault(); send({ k: 'cheat', what: 'finish' }); say('Xong ngay', 900); return; }
-      if (k === 'escape') { placing = null; aim = null; attackMove = false; selected.clear(); }
-      else if (k === 'd') deploy(); else if (k === 's') send({ k: 'stop', ids: [...selected] }); else if (k === 'a') { if (sel().some(e => !e.b)) attackMove = true; }
+      if (k === 'escape') { ev.preventDefault(); if (paused) pause(false); else if (placing || aim || attackMove) { placing = null; aim = null; attackMove = false; } else pause(true); return; }   // Esc backs out of what you were doing; with nothing to back out of, it stops the clock
+      if (paused) return;
+      if (k === 'd') deploy(); else if (k === 's') send({ k: 'stop', ids: [...selected] }); else if (k === 'a') { if (sel().some(e => !e.b)) attackMove = true; }
       else if (k === 'u') unload(); else if (k === 'b') bridge(); else if (k === 'p') { if (sel().some(e => !e.b && defOf(world, e).traits?.includes('paradrop'))) aim = { k: 'drop' }; }
       else if (k === 'delete') { for (const e of sel()) if (e.b && e.owner === me) send({ k: 'sell', id: e.id }); }
       else if (k === 'h') { const hq = world.ents.find(e => e.owner === me && (e.type === 'hq' || e.type === 'mcv')); if (hq) { const c = centre(hq); view.lookAt(c.x, c.y); } }
@@ -177,7 +181,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     setMusic('march'); if (!resume) { say('Chọn Xe nhà chính rồi bấm D để bung ra thành Sở chỉ huy', 9000); const mcv = world.ents.find(e => e.owner === me && e.type === 'mcv'); if (mcv) selected.add(mcv.id); } else say('Đã vào lại trận đang dở', 4000);
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop); const dt = Math.min(250, now - last); last = now;
-      if (!over) {
+      if (!over && !paused) {
         bank += dt; let n = 0;
         while (bank >= 1000 / TPS && n++ < 4) { bank -= 1000 / TPS; for (const p of world.players) if (p.bot) botThink(world, p.id); step(world); view.take(world.events); events(); world.events = []; if (world.tick % (15 * TPS) === 0) save(); }
         if (n >= 4) bank = 0;

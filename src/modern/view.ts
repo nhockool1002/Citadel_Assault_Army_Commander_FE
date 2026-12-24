@@ -89,6 +89,8 @@ export class View {
     for (let i = 0; i < Math.round(4 + r * 3); i++) { const a = Math.random() * 6.283, v = (0.03 + Math.random() * 0.07) * Math.min(2, r); this.puff('spark', x, y, 6, Math.cos(a) * v, Math.sin(a) * v, 2.5 + Math.random() * 3.5, 14 + Math.random() * 12, 2.2, 0.6); }
     for (let i = 0; i < Math.round(3 + r * 2); i++) this.puff('smoke', x + (Math.random() - 0.5) * r * 0.8, y + (Math.random() - 0.5) * r * 0.8, 6, (Math.random() - 0.5) * 0.01, (Math.random() - 0.5) * 0.01, 0.7 + Math.random() * 0.5, (big ? 70 : 40) + Math.random() * 30, r * 6, r * 20);
   }
+  /** After a pause: missiles in the air carry on from where they were, not from where the clock says. */
+  resume(ms: number): void { for (const e of this.fx) if (e.t0 !== undefined) e.t0 += ms; }
   take(events: Event[]): void {
     for (const ev of events) {
       if (ev.k === 'shot' && ev.flight) {   // a missile that really flies: leaves in a burst of smoke and is drawn all the way
