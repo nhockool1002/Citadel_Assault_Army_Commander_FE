@@ -128,3 +128,14 @@ describe('building on top of things', () => {
     expect(walkable(w, hq.x + 1, hq.y + 1)).toBe(false); expect(walkable(w, hq.x + 1, hq.y + 1, 0, 0)).toBe(false);
   });
 });
+
+describe('test aids', () => {
+  it('adds power, and lifts the caps on how many of a thing may be bought, when asked', () => {
+    const w = still(2, ['vn', 'us'], undefined, true), mcv = w.ents.find(e => e.owner === 0 && e.type === 'mcv')!; apply(w, 0, { k: 'deploy', id: mcv.id }); tick(w, 12);
+    const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!; for (const [t, dx, dy] of [['power', 5, 0], ['barracks', -4, 0], ['refinery', 0, 5], ['factory', 0, -4], ['radar', 5, 4], ['tech', -4, 4]] as const) addBuilding(w, 0, t, hq.x + dx, hq.y + dy, true);
+    apply(w, 0, { k: 'cheat', what: 'power' }); expect(w.players[0].made).toBeGreaterThanOrEqual(9999 + 100); tick(w, 15); expect(w.players[0].made).toBeGreaterThanOrEqual(9999);
+    const b = w.ents.find(e => e.owner === 0 && e.type === 'barracks')!; for (let i = 0; i < 7; i++) apply(w, 0, { k: 'train', at: b.id, type: 'sp_vn_inf' }); expect(b.queue.length).toBe(5);
+    apply(w, 0, { k: 'cheat', what: 'nolimit' }); for (let i = 0; i < 7; i++) apply(w, 0, { k: 'train', at: b.id, type: 'sp_vn_inf' }); expect(b.queue.length).toBe(12);
+    addBuilding(w, 0, 'silo', hq.x + 9, hq.y - 5, true); expect(buildBlocker(w, 0, 'silo', 0, 0, false)).toBe('');
+  });
+});

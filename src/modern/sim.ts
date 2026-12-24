@@ -13,14 +13,14 @@ export interface Ent {
 }
 export interface Player {
   id: number; team: number; country: string; colour: string; credits: number; made: number; used: number; alive: boolean; bot: BotLevel | null;
-  units: Record<string, UnitDef>; has: Partial<Record<BuildingId, number>>; stats: { built: number; trained: number; killed: number; lost: number; mined: number }; ai?: unknown; support: Support | null; supportAt: number;
+  units: Record<string, UnitDef>; has: Partial<Record<BuildingId, number>>; stats: { built: number; trained: number; killed: number; lost: number; mined: number }; ai?: unknown; support: Support | null; supportAt: number; /** Test aids: extra power, and no cap on how many of anything. */ bonus: number; free: boolean;
 }
 export type Command =
   | { k: 'move'; ids: number[]; x: number; y: number; attack?: boolean } | { k: 'attack'; ids: number[]; target: number } | { k: 'stop'; ids: number[] }
   | { k: 'deploy'; id: number } | { k: 'build'; type: BuildingId; x: number; y: number } | { k: 'train'; at: number; type: string } | { k: 'cancel'; at: number }
   | { k: 'sell'; id: number } | { k: 'rally'; at: number; x: number; y: number } | { k: 'harvest'; ids: number[] } | { k: 'nuke'; at: number; x: number; y: number }
   | { k: 'raze'; ids: number[]; x: number; y: number } | { k: 'pack'; id: number } | { k: 'launch'; id: number; x: number; y: number } | { k: 'support'; x: number; y: number } | { k: 'drop'; ids: number[]; x: number; y: number }
-  | { k: 'load'; ids: number[]; into: number } | { k: 'unload'; id: number } | { k: 'bridge'; id: number } | { k: 'cheat'; what: 'credits' | 'finish' | 'reveal' };
+  | { k: 'load'; ids: number[]; into: number } | { k: 'unload'; id: number } | { k: 'bridge'; id: number } | { k: 'cheat'; what: 'credits' | 'finish' | 'reveal' | 'power' | 'nolimit' };
 export type Event =
   | { k: 'shot'; x: number; y: number; tx: number; ty: number; w: string; air: boolean } | { k: 'boom'; x: number; y: number; r: number } | { k: 'die'; x: number; y: number; b: boolean; owner: number }
   | { k: 'built'; owner: number; type: string } | { k: 'ready'; owner: number; type: string } | { k: 'attacked'; owner: number; x: number; y: number } | { k: 'nuke'; x: number; y: number; owner: number } | { k: 'siren'; owner: number }
@@ -46,7 +46,7 @@ export function createWorld(setup: Setup): World {
   const sea = wet >= w * h * 0.05;
   const world: World = { setup, field, w, h, tick: 0, seed: setup.seed >>> 0, ents: [], byId: new Map(), next: 1, players: [], solid: new Int32Array(w * h), ore, oreTiles, events: [], strikes: [], winner: -1, paths: 0, cells: new Map(), reveal: false, sea, gate: new Int8Array(w * h), worn: new Uint16Array(w * h) };
   setup.players.forEach((p, i) => {
-    world.players.push({ id: i, team: p.team, country: p.country, colour: p.colour, credits: setup.credits, made: 0, used: 0, alive: true, bot: p.bot, units: Object.fromEntries(unitsOf(p.country, sea).map(u => [u.id, u])), has: {}, stats: { built: 0, trained: 0, killed: 0, lost: 0, mined: 0 }, support: supportOf(p.country, sea), supportAt: 60 * TPS });
+    world.players.push({ id: i, team: p.team, country: p.country, colour: p.colour, credits: setup.credits, made: 0, used: 0, alive: true, bot: p.bot, units: Object.fromEntries(unitsOf(p.country, sea).map(u => [u.id, u])), has: {}, stats: { built: 0, trained: 0, killed: 0, lost: 0, mined: 0 }, support: supportOf(p.country, sea), supportAt: 60 * TPS, bonus: 0, free: false });
     const s = field.starts[setup.slots?.[i] ?? i]; addUnit(world, i, 'mcv', s.x + 0.5, s.y + 0.5);
     for (const [dx, dy] of [[-2, 2], [2, 2], [0, 3]]) addUnit(world, i, 'rifleman', s.x + dx + 0.5, s.y + dy + 0.5);
   });
@@ -94,10 +94,11 @@ const besideTree = (w: World, e: Ent): boolean => { const i = Math.floor(e.y) * 
 export function countOf(w: World, owner: number, type: string): number { let n = 0; for (const e of w.ents) if (e.owner === owner && e.hp > 0) { if (e.type === type) n++; for (const q of e.queue) if (q.type === type) n++; } return n; }
 /** Why this building may not be put here, or '' if it may. */
 export function buildBlocker(w: World, owner: number, type: BuildingId, x: number, y: number, place = true): string {
-  const d = BUILDINGS[type], p = w.players[owner];
+  const d = BUILDINGS[type];
+  const p = w.players[owner];
   if (type === 'hq') return 'Sở chỉ huy chỉ có bằng cách bung Xe nhà chính';
   if (type === 'silo' && !w.setup.nukes) return 'Trận này không bật vũ khí hạt nhân';
-  if (type === 'silo' && countOf(w, owner, 'silo')) return 'Mỗi nước chỉ có một bệ phóng';
+  if (type === 'silo' && !p.free && countOf(w, owner, 'silo')) return 'Mỗi nước chỉ có một bệ phóng';
   if (!p.has.hq) return 'Cần Sở chỉ huy';
   for (const n of d.needs) if (!p.has[n]) return `Cần ${BUILDINGS[n].name}`;
   if (p.credits < d.cost) return 'Không đủ tiền';
@@ -117,12 +118,12 @@ export function trainBlocker(w: World, owner: number, type: string): string {
   if (!d) return 'Không có đơn vị này';
   if (!p.has[d.from]) return `Cần ${BUILDINGS[d.from].name}`;
   if (d.needs && !p.has[d.needs]) return `Cần ${BUILDINGS[d.needs].name}`;
-  if (d.limit && countOf(w, owner, type) >= d.limit) return `Tối đa ${d.limit}`;
+  if (d.limit && !p.free && countOf(w, owner, type) >= d.limit) return `Tối đa ${d.limit}`;
   if (p.credits < d.cost) return 'Không đủ tiền';
   return '';
 }
 function recount(w: World): void {
-  for (const p of w.players) { p.made = 0; p.used = 0; p.has = {}; }
+  for (const p of w.players) { p.made = p.bonus; p.used = 0; p.has = {}; }
   for (const e of w.ents) if (e.b && e.hp > 0 && e.built >= 1) {
     const p = w.players[e.owner], d = bdef(e); p.has[d.id] = (p.has[d.id] ?? 0) + 1;
     if (d.power > 0) p.made += Math.round(d.power * (0.5 + 0.5 * e.hp / e.max)); else p.used -= d.power;
@@ -184,7 +185,7 @@ export function apply(w: World, owner: number, c: Command): void {
       break;
     }
     case 'build': if (!buildBlocker(w, owner, c.type, c.x, c.y)) { p.credits -= BUILDINGS[c.type].cost; addBuilding(w, owner, c.type, c.x, c.y); } break;
-    case 'train': { const at = mine(c.at), d = p.units[c.type]; if (at && at.b && at.built >= 1 && d && at.type === d.from && at.queue.length < 9 && !trainBlocker(w, owner, c.type)) { p.credits -= d.cost; at.queue.push({ type: c.type, left: d.time * TPS, total: d.time * TPS }); } break; }
+    case 'train': { const at = mine(c.at), d = p.units[c.type]; if (at && at.b && at.built >= 1 && d && at.type === d.from && at.queue.length < (p.free ? 99 : 9) && !trainBlocker(w, owner, c.type)) { p.credits -= d.cost; at.queue.push({ type: c.type, left: d.time * TPS, total: d.time * TPS }); } break; }
     case 'cancel': { const at = mine(c.at); const q = at?.queue.pop(); if (q) p.credits += p.units[q.type].cost; break; }
     case 'rally': { const at = mine(c.at); if (at?.b) at.rally = { x: c.x, y: c.y }; break; }
     case 'sell': { const e = mine(c.id); if (e?.b && e.type !== 'hq') { p.credits += Math.round(bdef(e).cost * 0.5 * e.hp / e.max); e.hp = 0; } break; }
@@ -213,7 +214,7 @@ export function apply(w: World, owner: number, c: Command): void {
       if (!run.length || x < 0 || y < 0 || x >= w.w || y >= w.h || w.field.ground[y * w.w + x] === G.WATER) break;
       for (const i of run) if (!w.solid[i]) w.field.ground[i] = G.BRIDGE; e.charge = 0; w.events.push({ k: 'terrain' }); break;
     }
-    case 'cheat': if (c.what === 'credits') p.credits += 10000; else if (c.what === 'reveal') w.reveal = !w.reveal; else { p.supportAt = 0; for (const e of w.ents) if (e.owner === owner) { if (e.b && e.built < 1) { e.built = 0.9999; e.hp = e.max; } for (const q of e.queue) q.left = 0; if (e.type === 'silo' || !e.b) e.charge = NUKE_CHARGE; } } break;
+    case 'cheat': if (c.what === 'credits') p.credits += 10000; else if (c.what === 'reveal') w.reveal = !w.reveal; else if (c.what === 'power') { p.bonus += 9999; recount(w); } else if (c.what === 'nolimit') p.free = !p.free; else { p.supportAt = 0; for (const e of w.ents) if (e.owner === owner) { if (e.b && e.built < 1) { e.built = 0.9999; e.hp = e.max; } for (const q of e.queue) q.left = 0; if (e.type === 'silo' || !e.b) e.charge = NUKE_CHARGE; } } break;
   }
 }
 
@@ -413,7 +414,7 @@ export interface Snapshot { tick: number; seed: number; next: number; winner: nu
 export function snapshot(w: World): Snapshot {
   const ent = (e: Ent): unknown => ({ ...e, riders: e.riders.map(ent) });
   return { tick: w.tick, seed: w.seed, next: w.next, winner: w.winner, ground: pack(w.field.ground), object: pack(w.field.object), ore: pack(w.ore), ents: w.ents.map(ent), strikes: w.strikes,
-    players: w.players.map(p => ({ credits: p.credits, alive: p.alive, stats: p.stats, ai: p.ai, supportAt: p.supportAt })) };
+    players: w.players.map(p => ({ credits: p.credits, alive: p.alive, stats: p.stats, ai: p.ai, supportAt: p.supportAt, bonus: p.bonus, free: p.free })) };
 }
 export function restore(setup: Setup, snap: Snapshot): World {
   const w = createWorld(setup); w.ents = []; w.byId.clear(); w.solid.fill(0); w.gate.fill(0);

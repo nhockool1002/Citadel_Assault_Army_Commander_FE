@@ -35,7 +35,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     root.innerHTML = `
       <div class="m-top"><img class="m-flag" src="${BASE}flags/${my.country}.svg" alt=""><b>${country.name}</b><span class="m-money" title="Tiền">$ <b id="m-credits">0</b></span>
         <span class="m-power" title="Điện: đang có / đang dùng"><i id="m-power-bar"></i><em id="m-power">0 / 0</em></span><span id="m-time">0:00</span>${my.support ? `<button id="m-support" title="${my.support.note}"></button>` : ''}<span id="m-nukes"></span>
-        <span class="m-grow"></span>${DEV ? '<button data-dev="credits">+10.000</button><button data-dev="finish">Xong ngay</button><button data-dev="reveal">Mở bản đồ</button>' : ''}<button id="m-save">Lưu trận</button><button id="m-quit">Thoát trận</button></div>
+        <span class="m-grow"></span>${DEV ? '<span class="m-dev"><button id="m-dev">Cheat ▾</button><div id="m-dev-menu" hidden><button data-dev="credits">+10.000 tiền</button><button data-dev="power">+9999 điện</button><button data-dev="finish">Xong ngay <kbd>F2</kbd></button><button data-dev="nolimit">Mua không giới hạn: tắt</button><button data-dev="reveal">Mở bản đồ</button></div></span>' : ''}<button id="m-save">Lưu trận</button><button id="m-quit">Thoát trận</button></div>
       <div class="m-side"><canvas id="m-mini" width="220" height="220"></canvas><div class="m-tabs">${TABS.filter(([k]) => k !== 'shipyard' || world.sea).map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div><div class="m-grid" id="m-grid"></div><div class="m-tip" id="m-tip"></div></div>
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
@@ -90,7 +90,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
         if (it.dataset.b === '1') { placing = id as BuildingId; aim = null; selected.clear(); }
         else { const from = my.units[id].from; let at: Ent | null = null; for (const e of world.ents) if (e.owner === me && e.type === from && e.built >= 1 && (!at || e.queue.length < at.queue.length)) at = e; if (at) { send({ k: 'train', at: at.id, type: id }); play('tap'); } }
         refresh();
-      } else if (dev) send({ k: 'cheat', what: dev.dataset.dev as 'credits' });
+      } else if (dev) { send({ k: 'cheat', what: dev.dataset.dev as 'credits' }); if (dev.dataset.dev === 'nolimit') dev.textContent = `Mua không giới hạn: ${my.free ? 'BẬT' : 'tắt'}`; else if (dev.dataset.dev === 'power') say('+9999 điện', 1500); refresh(); }
+      else if (t.id === 'm-dev') { const m = $('m-dev-menu'); m.hidden = !m.hidden; }
       else if (t.id === 'm-support') { if (!my.has.tech) say('Cần Trung tâm công nghệ'); else if (world.tick < my.supportAt) say('Chi viện chưa sẵn sàng'); else if (my.credits < my.support!.cost) say('Không đủ tiền'); else { aim = { k: 'support' }; placing = null; selected.clear(); } }
       else if (a) { const e = sel()[0]; if (!e) return; const k = a.dataset.act; if (k === 'deploy') deploy(); else if (k === 'sell') send({ k: 'sell', id: e.id }); else if (k === 'pack') { send({ k: 'pack', id: e.id }); selected.clear(); } else if (k === 'unload') unload(); else if (k === 'bridge') bridge(); else if (k === 'drop') aim = { k: 'drop' }; else if (k === 'nuke' || k === 'launch') { aim = { k, id: e.id }; selected.clear(); } }
       else if (t.id === 'm-save') say(save(false) ? `Đã lưu trận (giữ tối đa ${SLOTS} bản lưu tay, bản cũ nhất sẽ bị thay)` : 'Không lưu được: trình duyệt hết chỗ chứa')
@@ -118,7 +119,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       else { const hv = s.filter(e => !e.b && defOf(world, e).role === 'harvester'), i = Math.floor(wy) * world.w + Math.floor(wx); if (hv.length && world.ore[i] > 0) send({ k: 'harvest', ids: hv.map(e => e.id) }); else send({ k: 'move', ids, x: wx, y: wy, attack: attackMove }); view.ping(wx, wy, attackMove); speak(kindOf(lead), attackMove ? 'attack' : 'go'); }
       attackMove = false;
     };
-    const down = (ev: MouseEvent) => { unlockSound(); drag = { x: ev.clientX, y: ev.clientY, moved: false, button: ev.button, camX: view.camX, camY: view.camY }; };
+    const down = (ev: MouseEvent) => { unlockSound(); const dm = root.querySelector<HTMLElement>('#m-dev-menu'); if (dm) dm.hidden = true; drag = { x: ev.clientX, y: ev.clientY, moved: false, button: ev.button, camX: view.camX, camY: view.camY }; };
     const move = (ev: MouseEvent) => { mouse = { x: ev.clientX, y: ev.clientY }; mouseSeen = true; if (!drag) return; if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 5) drag.moved = true; if (drag.button === 2 && drag.moved) { view.camX = drag.camX - (ev.clientX - drag.x) * view.dpr / view.zoom; view.camY = drag.camY - (ev.clientY - drag.y) * view.dpr / view.zoom; } };
     const up = (ev: MouseEvent) => {
       const d = drag; drag = null; if (!d || over) return;
@@ -136,6 +137,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const wheel = (ev: WheelEvent) => { ev.preventDefault(); view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.0012)); };
     const key = (ev: KeyboardEvent) => {
       if (over) return; const k = ev.key.toLowerCase(); keys.add(k);
+      if (k === 'f2' && DEV) { ev.preventDefault(); send({ k: 'cheat', what: 'finish' }); say('Xong ngay', 900); return; }
       if (k === 'escape') { placing = null; aim = null; attackMove = false; selected.clear(); }
       else if (k === 'd') deploy(); else if (k === 's') send({ k: 'stop', ids: [...selected] }); else if (k === 'a') { if (sel().some(e => !e.b)) attackMove = true; }
       else if (k === 'u') unload(); else if (k === 'b') bridge(); else if (k === 'p') { if (sel().some(e => !e.b && defOf(world, e).traits?.includes('paradrop'))) aim = { k: 'drop' }; }
