@@ -129,7 +129,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   airfield: B('airfield', 'Sân bay', 1500, 14, 1000, 5, 4, -30, ['radar'], 'Chế tạo máy bay. Mỗi sân bay đỗ được 4 chiếc; hết chỗ thì không mua thêm được'),
   shipyard: B('shipyard', 'Xưởng đóng tàu', 1500, 14, 1000, 4, 3, -25, ['factory'], 'Đặt trên mặt nước, cách căn cứ không quá 14 ô; đóng tàu', { extends: false }),
   tech: B('tech', 'Trung tâm công nghệ', 2000, 18, 900, 3, 3, -60, ['radar', 'factory'], 'Mở đơn vị bậc cao và khí tài đặc biệt'),
-  academy: B('academy', 'Nhà huấn luyện', 1500, 14, 900, 4, 3, -30, ['barracks', 'factory'], 'Chọn lính hoặc xe rồi bấm vào nhà này: lên một sao sau 6 giây, tối đa hai sao (sao thứ ba phải tự chiến đấu mà có). Sao thứ nhất tốn nửa giá đơn vị, sao thứ hai tốn bằng giá. Nhiều đơn vị cùng lúc được', { extends: false }),
+  academy: B('academy', 'Nhà huấn luyện', 1500, 14, 900, 4, 3, -30, ['barracks', 'factory'], 'Chọn lính hoặc xe rồi bấm vào nhà này: lên một sao sau 6 giây, tối đa hai sao (sao thứ ba phải tự chiến đấu mà có). Từ hai sao trở lên đơn vị tự hồi máu. Sao thứ nhất tốn nửa giá đơn vị, sao thứ hai tốn bằng giá. Nhiều đơn vị cùng lúc được', { extends: false }),
   cloner: B('cloner', 'Nhà nhân đôi', 3000, 20, 900, 3, 3, -80, ['tech'], 'Mỗi lính hay xe mua ra được thêm một bản sao miễn phí, kể cả vượt giới hạn của đơn vị đặc biệt. Không áp dụng cho máy bay và tàu. Mỗi nước chỉ có một', { extends: false }),
   bunker: B('bunker', 'Lô cốt', 500, 7, 700, 2, 2, 0, ['barracks'], 'Bắn bộ binh và xe nhẹ; không cần điện', { extends: false, defence: true, weapon: 'small', damage: 16, range: 6, cooldown: 5 }),
   aa: B('aa', 'Trận địa phòng không', 800, 9, 600, 2, 2, -20, ['factory'], 'Bắn máy bay; cần đủ điện', { extends: false, defence: true, weapon: 'aa', damage: 40, range: 9, cooldown: 10 }),
@@ -145,6 +145,8 @@ export const STARS = [3, 7, 12], PRISM = 20, DRILL_TICKS = 6 * TPS, PADS = 4;
 /** 0 to 3 stars, 4 for the seven-coloured star of a unit that has gone past three. */
 export const rankOf = (kills: number): number => kills >= PRISM ? 4 : kills >= STARS[2] ? 3 : kills >= STARS[1] ? 2 : kills >= STARS[0] ? 1 : 0;
 export const RANK_DAMAGE = [1, 1.15, 1.3, 1.45, 1.6];
+/** Share of full health a unit mends by itself each second, by rank: nothing below two stars. */
+export const RANK_MEND = [0, 0, 0.01, 0.015, 0.02];
 export const drillFee = (cost: number, kills: number): number => Math.round(cost * (kills >= STARS[0] ? 1 : 0.5) / 10) * 10;
 export const HARVEST_LOAD = 500, ORE_PER_TILE = 1000;
 

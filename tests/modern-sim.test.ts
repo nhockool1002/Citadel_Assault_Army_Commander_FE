@@ -192,6 +192,9 @@ describe('aircraft, ranks and the doubling house past its limits', () => {
     expect(w.ents.filter(e => e.type === 'sp_vn_inf').length).toBe(10);
     apply(w, 0, { k: 'train', at: field.id, type: 'heli_attack' }); apply(w, 0, { k: 'cheat', what: 'finish' }); tick(w, 5); expect(w.ents.filter(e => e.type === 'heli_attack').length).toBe(1);
     expect([0, 3, 7, 12, 20].map(rankOf)).toEqual([0, 1, 2, 3, 4]);
+    // Two stars and up mend by themselves; one star does not
+    const [one, two, many] = w.ents.filter(e => e.type === 'sp_vn_inf'); one.kills = 3; two.kills = 7; many.kills = 20; for (const e of [one, two, many]) e.hp = Math.round(e.max / 2); const half = one.hp; tick(w, 100);
+    expect(one.hp).toBe(half); expect(two.hp).toBeGreaterThan(half); expect(many.hp).toBeGreaterThan(two.hp); tick(w, 3000); expect(two.hp).toBe(two.max); two.kills = 0;
     const yard = addBuilding(w, 0, 'academy', hq.x - 9, hq.y - 4, true), man = w.ents.find(e => e.type === 'sp_vn_inf')!; man.kills = 7; apply(w, 0, { k: 'enrol', ids: [man.id], at: yard.id }); expect(man.order.k).not.toBe('enrol');
   });
 });

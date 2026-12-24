@@ -1,6 +1,6 @@
 // The modern battle itself. The world only ever changes through step() and the commands given to it, with its own
 // random numbers, so the same commands always give the same battle (needed later for saved games and online play).
-import { DRILL_TICKS, PADS, RANK_DAMAGE, STARS, drillFee, rankOf, BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FLIGHT, NUKE_RADIUS, ORE_PER_TILE, TPS, VERSUS, edge, supportOf, unitsOf, type BotLevel, type BuildingDef, type BuildingId, type Support, type UnitDef, type Weapon } from './data';
+import { DRILL_TICKS, PADS, RANK_DAMAGE, RANK_MEND, STARS, drillFee, rankOf, BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FLIGHT, NUKE_RADIUS, ORE_PER_TILE, TPS, VERSUS, edge, supportOf, unitsOf, type BotLevel, type BuildingDef, type BuildingId, type Support, type UnitDef, type Weapon } from './data';
 import { G, O, grow, type Battlefield, type MapSpec } from './maps';
 
 export type Order =
@@ -323,6 +323,8 @@ export function step(w: World): void {
     if (e.hp <= 0 || e.inside) continue;
     const p = w.players[e.owner], low = lowPower(p);
     if (e.cool > 0) e.cool--;
+    // Veterans of two stars and more mend themselves, a little every second, even under fire
+    if (!e.b && e.hp < e.max && e.kills >= STARS[1] && (w.tick + e.id) % TPS === 0) e.hp = Math.min(e.max, e.hp + Math.max(1, Math.round(e.max * RANK_MEND[rankOf(e.kills)])));
     if (e.b) {
       const d = bdef(e);
       if (e.built < 1) { e.built = Math.min(1, e.built + (low ? 0.5 : 1) / (d.time * TPS)); e.hp = Math.min(e.max, e.hp + e.max * 0.9 / (d.time * TPS) * (low ? 0.5 : 1)); if (e.built >= 1) { p.stats.built++; w.events.push({ k: 'built', owner: e.owner, type: e.type }); recount(w); if (e.type === 'refinery') { const t = nearFree(w, e.x + 1, e.y + d.h); addUnit(w, e.owner, 'harvester', t.x + 0.5, t.y + 0.5); } } continue; }
