@@ -115,6 +115,3 @@ for row, (name, fn) in enumerate(CROPS):
 crops.save(f'{OUT}/crops.png')
 json.dump({'animals': {'cell': [W, H], 'footY': FOOT, 'frames': 2, 'rows': [n for n, _ in ANIMALS]},
            'crops': {'cell': [CW, CW], 'rootY': 14, 'stages': 3, 'rows': [n for n, _ in CROPS]}}, open(f'{OUT}/farm.json', 'w'), indent=1)
-pv = Image.new('RGBA', (atlas.width + crops.width + 12, max(atlas.height, crops.height) + 8), (102, 121, 58, 255))
-pv.alpha_composite(atlas, (4, 4)); pv.alpha_composite(crops, (atlas.width + 8, 4))
-pv.resize((pv.width * 5, pv.height * 5), Image.NEAREST).save(f'{OUT}/../../../tools/farm_preview.png') if False else None
