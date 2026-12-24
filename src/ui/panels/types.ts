@@ -1,3 +1,4 @@
+import type { Account } from '../../api';
 import type { Assets } from '../../engine/assets';
 import type { BuildingType, CropKind, Identity } from '../../game/data';
 import type { CampDef, Picks } from '../../game/expedition';
@@ -16,6 +17,7 @@ export interface HostActions {
   /** Call the next bot raid in now instead of waiting for it. */
   startRaid(): void;
   skipBattle(): void;
+  logout(): void;
 }
 
 /** Small bits of view state the panels share. */
@@ -28,6 +30,8 @@ export interface PanelContext {
   ui: UiState;
   /** Bot camps from the API. */
   camps: CampDef[];
+  /** The signed-in player. */
+  account: Account;
   host: HostActions;
   toast(message: string): void;
   open(panel: PanelId): void;

@@ -2,7 +2,8 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './ui/hud.css';
-import { deviceId, getApi, type BattleClaim } from './api';
+import { getApi, type BattleClaim } from './api';
+import { showAuth } from './ui/auth';
 import { loadAssets } from './engine/assets';
 import { IsoGrid } from './engine/iso';
 import { mulberry32 } from './engine/rng';
@@ -38,12 +39,19 @@ async function start(): Promise<void> {
   const platform = await getPlatform();
   document.documentElement.dataset.platform = platform.name;
   // Everything the server will own goes through the API: who the player is, their city, the world around it.
-  const api = getApi(platform.storage), session = await api.signIn(await deviceId(platform.storage));
-  const [saved, camps, grants] = await Promise.all([api.loadCity(session), api.listCamps(session), api.listGrants(session)]);
+  const api = getApi(platform.storage), boot = document.getElementById('boot');
+  let session = await api.resume();
+  if (!session) { // nobody signed in on this device: ask before anything else
+    if (boot) boot.hidden = true;
+    session = await showAuth(api);
+    if (boot) boot.hidden = false;
+  }
+  const player = session;
+  const [saved, camps, grants] = await Promise.all([api.loadCity(player), api.listCamps(player), api.listGrants(player)]);
   const state = saved ?? createInitialState(Date.now());
-  const save = () => { void api.saveCity(session, state); };
+  const save = () => { void api.saveCity(player, state); };
   /** Send a finished battle for checking. The game does not wait for the answer. */
-  const submit = (claim: BattleClaim) => { void api.submitBattle(session, claim).then((r) => { if (!r.accepted) console.warn('Máy chủ không công nhận kết quả trận', claim.kind); }).catch(() => { /* offline: the save carries the outcome */ }); };
+  const submit = (claim: BattleClaim) => { void api.submitBattle(player, claim).then((r) => { if (!r.accepted) console.warn('Máy chủ không công nhận kết quả trận', claim.kind); }).catch(() => { /* offline: the save carries the outcome */ }); };
   const missedRaid = settleMissedRaid(state, Date.now()), missedAssault = settleMissedAssault(state, Date.now());
   tick(state, Date.now()); // catch up on time away
   const gifts = applyGrants(state, grants);
@@ -177,8 +185,10 @@ async function start(): Promise<void> {
         playback: new BattlePlayback(result, home.city, assets, state.gateHp, { playerSide: 'defender', colour: colourHex(state.colours.uniform), ram: template.ram, ladders: template.ladders }).bind(home.grid) });
     },
     skipBattle: () => { battle?.playback.skip(); endBattle(); },
+    // Save, sign out, and start over at the sign-in screen.
+    logout: () => { void api.saveCity(player, state).then(() => api.logout(player)).finally(() => window.location.reload()); },
   };
-  const hud: Hud = new Hud(document.getElementById('hud')!, state, assets, host, camps);
+  const hud: Hud = new Hud(document.getElementById('hud')!, state, assets, host, camps, player.account);
   attachInput(canvas, renderer, (cssX, cssY) => { if (placing) { const t = renderer.screenToTile(cssX, cssY); movePlacement(t.x, t.y); } });
   sync();
   document.getElementById('boot')?.remove();

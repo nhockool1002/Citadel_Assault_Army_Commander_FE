@@ -3,12 +3,24 @@ import type { CampDef } from '../game/expedition';
 import type { GameState } from '../game/state';
 import type { BattleInput } from '../sim/battle';
 
+export interface Account { id: string; username: string; email: string; displayName: string }
+
 /** Who is playing. The token goes with every later call. */
 export interface Session {
   playerId: string;
   token: string;
-  /** True the first time this account signs in: the game then asks for the banner and uniform. */
+  refreshToken: string;
+  account: Account;
+  /** True until this account has chosen its banner and uniform. */
   firstLogin: boolean;
+}
+
+export interface RegisterInput { username: string; email: string; password: string; displayName?: string }
+export interface LoginInput { login: string; password: string }
+
+/** A refusal from the server that the player can act on. `code` is stable; `message` is ready to show. */
+export class ApiError extends Error {
+  constructor(readonly code: string, readonly status: number, message: string) { super(message); this.name = 'ApiError'; }
 }
 
 /** A battle the client played, sent for the server to check by running the same simulation. */
@@ -21,12 +33,17 @@ export interface BattleClaim {
 
 /**
  * Everything the game asks a server for. Today a mock answers from JSON files and the device's
- * storage; the real backend only has to implement this interface (see docs/api.md), and no game
- * or UI code changes.
+ * storage; the real backend only has to implement this interface (see docs/api.md and
+ * docs/api-orders), and no game or UI code changes.
  */
 export interface GameApi {
-  /** Sign in with the device's id (later: a real account). Creates the player on first use. */
-  signIn(deviceId: string): Promise<Session>;
+  /** Create an account and sign in. Throws ApiError when the username or email is taken. */
+  register(input: RegisterInput): Promise<Session>;
+  /** Sign in with username or email, and password. Throws ApiError on bad credentials. */
+  login(input: LoginInput): Promise<Session>;
+  /** Pick up the sign-in kept on this device (refreshing its token). Null when there is none or it has expired. */
+  resume(): Promise<Session | null>;
+  logout(session: Session): Promise<void>;
   /** The server's clock, in ms. Timers (shield, builds, marches) should follow it, not the device's. */
   serverTime(): Promise<number>;
   /** The player's city, or null for a brand-new player. */

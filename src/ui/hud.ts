@@ -1,5 +1,6 @@
 import type { Assets } from '../engine/assets';
 import { RAIDS, RESOURCES, RESOURCE_IDS } from '../game/data';
+import type { Account } from '../api';
 import type { CampDef } from '../game/expedition';
 import { collectEggs, eggsWaiting } from '../game/farm';
 import { raidTemplate } from '../game/raid';
@@ -27,7 +28,7 @@ export class Hud {
   private view: HudView = { placing: null, battle: null };
   private toastTimer = 0;
 
-  constructor(private readonly root: HTMLElement, private readonly state: GameState, private readonly assets: Assets, private readonly host: HostActions, private readonly camps: CampDef[]) {
+  constructor(private readonly root: HTMLElement, private readonly state: GameState, private readonly assets: Assets, private readonly host: HostActions, private readonly camps: CampDef[], private readonly account: Account) {
     root.innerHTML = `
       <header class="topbar">
         <button type="button" class="city" data-action="panel" data-panel="city" title="Thành của bạn: mở rộng, màu cờ"><strong data-slot="cityName"></strong><span data-slot="level"></span></button>
@@ -102,7 +103,7 @@ export class Hud {
   }
 
   private context(now: number): PanelContext {
-    return { state: this.state, now, assets: this.assets, ui: this.ui, camps: this.camps, host: this.host, toast: (m) => this.toast(m), open: (p) => this.openPanel(p), close: () => { this.closePanel(); } };
+    return { state: this.state, now, assets: this.assets, ui: this.ui, camps: this.camps, account: this.account, host: this.host, toast: (m) => this.toast(m), open: (p) => this.openPanel(p), close: () => { this.closePanel(); } };
   }
 
   private set(slot: string, html: string): void {

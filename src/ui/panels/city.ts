@@ -8,7 +8,7 @@ import type { PanelDef } from './types';
 
 export const cityPanel: PanelDef = {
   title: 'Thành của bạn',
-  render({ state: s, now }) {
+  render({ state: s, now, account }) {
     const shield = shieldRemaining(s, now), next = nextLand(s), blocker = expandBlocker(s), tokens = s.inventory[IDENTITY_TOKEN] ?? 0;
     const check = (ok: boolean, text: string) => `<li class="${ok ? 'met' : 'unmet'}">${ok ? '✓' : '✗'} ${text}</li>`;
     return `<ul class="facts"><li>Cấp thành <b>${hallLevel(s)}</b></li><li>Đất mở rộng <b>+${landTiles(s)} ô</b></li><li>${shield > 0 ? `Khiên tân thủ còn <b>${clock(shield)}</b>` : '<b>Đã hết khiên</b>'}</li></ul>
@@ -23,10 +23,13 @@ export const cityPanel: PanelDef = {
       <h3>Cờ và quân phục</h3>
       <div class="row"><div class="identity">${flagPreview(s.colours, 36)}<span class="tunic" style="--cloth:${colourHex(s.colours.uniform)}" aria-hidden="true"></span></div>
         <div class="row-main"><strong>${EMBLEMS.find((e) => e.id === s.colours.emblem)?.name ?? ''} · cờ ${(COLOURS.find((c) => c.id === s.colours.flag)?.name ?? '').toLowerCase()}</strong><small>Quân phục ${(COLOURS.find((c) => c.id === s.colours.uniform)?.name ?? '').toLowerCase()}</small><small>Đã chọn thì cố định. Đổi lại cần 1 Lệnh đổi kỳ hiệu, mua bằng Kim ngân ở cửa hàng. Bạn có ${tokens} lệnh.</small></div>
-        <button type="button" class="ghost" data-action="change-identity" ${tokens ? '' : 'disabled'}>Đổi</button></div>`;
+        <button type="button" class="ghost" data-action="change-identity" ${tokens ? '' : 'disabled'}>Đổi</button></div>
+      <h3>Tài khoản</h3>
+      <div class="row"><div class="row-main"><strong>${account.displayName}</strong><small>${account.username} · ${account.email}</small></div><button type="button" class="ghost" data-action="logout">Đăng xuất</button></div>`;
   },
   actions: {
     expand: (_el, c) => { if (expandLand(c.state)) c.toast(`Tường thành đã lùi ra +${landTiles(c.state)} ô`); },
     'change-identity': (_el, c) => c.open('identity'),
+    logout: (_el, c) => c.host.logout(),
   },
 };

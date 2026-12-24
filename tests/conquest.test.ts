@@ -8,6 +8,7 @@ import { assaultDue, beginAssault, expeditionBlocker, finishAssault, forecastAss
 import { beginRaid, finishRaid, forecastRaid, raidDue } from '../src/game/raid';
 import { claimTutorial, tutorialProgress, tutorialReady, tutorialStep } from '../src/game/tutorial';
 import { createMockApi } from '../src/api/mock';
+import { validateLogin, validateRegister } from '../src/api/validate';
 import { collectTax } from '../src/game/state';
 import { createInitialState, tick, type GameState } from '../src/game/state';
 import { simulate, type BattleInput } from '../src/sim/battle';
@@ -160,19 +161,37 @@ describe('newcomer guide and forecasts', () => {
 describe('mock backend', () => {
   const memory = () => { const data = new Map<string, string>(); return { get: async (k: string) => data.get(k) ?? null, set: async (k: string, v: string) => { data.set(k, v); } }; };
 
-  it('creates the account once, keeps the city, and checks a submitted battle by replaying it', async () => {
-    const api = createMockApi(memory());
-    const first = await api.signIn('device-a');
+  it('registers once, refuses duplicates and wrong passwords, and keeps one city per account', async () => {
+    const store = memory(), api = createMockApi(store);
+    expect(await api.resume()).toBeNull();
+    const first = await api.register({ username: 'kang', email: 'Kang@Example.com', password: 'secret1' });
     expect(first.firstLogin).toBe(true);
+    expect(first.account.displayName).toBe('kang');
     expect(await api.loadCity(first)).toBeNull();
-    const s = createInitialState(T0); s.treasury = 4321;
+    const s = createInitialState(T0); s.treasury = 4321; s.identityLocked = true;
     await api.saveCity(first, s);
-    const again = await api.signIn('device-a');
-    expect(again.firstLogin).toBe(false);
+    await expect(api.register({ username: 'KANG', email: 'other@example.com', password: 'secret1' })).rejects.toMatchObject({ code: 'CITADEL_AUTH_USERNAME_TAKEN', status: 409 });
+    await expect(api.register({ username: 'kang2', email: 'kang@example.com', password: 'secret1' })).rejects.toMatchObject({ code: 'CITADEL_AUTH_EMAIL_TAKEN' });
+    await expect(api.login({ login: 'kang', password: 'wrong-one' })).rejects.toMatchObject({ code: 'CITADEL_AUTH_BAD_CREDENTIALS', status: 401 });
+    expect(JSON.stringify([...(await store.get('citadel-assault.accounts') ?? '')].join(''))).not.toContain('secret1'); // never stored as typed
+    const again = await api.login({ login: 'kang@example.com', password: 'secret1' });
+    expect(again.firstLogin).toBe(false); // the banner is already chosen
     expect((await api.loadCity(again))!.treasury).toBe(4321);
+    expect((await api.resume())!.playerId).toBe(first.playerId);
+    const other = await api.register({ username: 'linh', email: 'linh@example.com', password: 'secret2' });
+    expect(await api.loadCity(other)).toBeNull(); // a second account starts with its own empty city
+    await api.logout(other);
+    expect(await api.resume()).toBeNull();
     const input: BattleInput = { seed: 7, defenders: [{ unit: 'militia', level: 1, count: 4 }], attackers: [{ unit: 'militia', level: 1, count: 5 }], gateHp: 300, cover: 0.5, ram: false, ladders: 1, exposedCivilians: 0 };
     const real = simulate(input);
     expect((await api.submitBattle(again, { kind: 'raid', input, winner: real.winner, ticks: real.ticks })).accepted).toBe(true);
     expect((await api.submitBattle(again, { kind: 'raid', input, winner: real.winner === 'defender' ? 'attacker' : 'defender', ticks: real.ticks })).accepted).toBe(false);
+  });
+
+  it('checks sign-up fields on the device with the same limits as the backend', () => {
+    expect(validateRegister({ username: 'kang_01', email: 'kang@example.com', password: 'secret1' })).toEqual({});
+    const bad = validateRegister({ username: 'k!', email: 'not-an-email', password: '123', displayName: 'x'.repeat(25) });
+    expect(Object.keys(bad).sort()).toEqual(['displayName', 'email', 'password', 'username']);
+    expect(Object.keys(validateLogin({ login: '', password: '' })).sort()).toEqual(['login', 'password']);
   });
 });
