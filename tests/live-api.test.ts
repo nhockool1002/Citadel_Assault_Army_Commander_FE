@@ -139,6 +139,15 @@ describe('live API client, through the gateway', () => {
     expect(center.db.city!.revision).toBe(9);
   });
 
+  it('resets a player by overwriting the city with a brand-new one', async () => {
+    const { api, center } = setup(), session = await api.login({ login: 'kang', password: 'secret1' });
+    const state = createInitialState(T0); state.treasury = 99999;
+    await api.saveCity(session, state, true);
+    await api.resetPlayer(session);
+    expect(center.db.city!.state.treasury).toBe(createInitialState(T0).treasury);
+    expect(center.db.city!.revision).toBe(2);
+  });
+
   it('renews an expired access token once and carries on', async () => {
     const { api, center } = setup(), session = await api.login({ login: 'kang', password: 'secret1' });
     center.db.access = 5; // every token issued so far is now stale

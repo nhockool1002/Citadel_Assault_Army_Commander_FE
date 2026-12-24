@@ -1,3 +1,4 @@
+import { hash2 } from '../engine/rng';
 import type { Rng } from '../engine/rng';
 import type { AnimalKind } from '../game/data';
 import type { Rect } from './city';
@@ -51,4 +52,22 @@ export class Herd {
     const { x0, y0, x1, y1 } = this.pasture, m = 0.45;
     return [x0 + m + this.rng() * (x1 - x0 - 2 * m), y0 + m + this.rng() * (y1 - y0 - 2 * m)];
   }
+}
+
+/** One egg lying in the pasture, waiting to be picked up. */
+export interface EggSpot { animalId: number; x: number; y: number }
+
+/** Where each waiting egg lies. A bird's eggs keep their places, so they do not jump about between frames. */
+export function eggSpots(animals: ReadonlyArray<{ id: number; eggs: number }>, pasture: Rect): EggSpot[] {
+  const spots: EggSpot[] = [], w = pasture.x1 - pasture.x0 - 1, h = pasture.y1 - pasture.y0 - 1;
+  for (const a of animals) for (let i = 0; i < a.eggs; i++)
+    spots.push({ animalId: a.id, x: pasture.x0 + 0.5 + hash2(a.id * 31 + i, 5) * w, y: pasture.y0 + 0.5 + hash2(a.id * 17 + i, 11) * h });
+  return spots;
+}
+
+/** The egg nearest a tapped point, if the tap landed on or close to one. */
+export function eggAt(spots: EggSpot[], x: number, y: number, reach = 0.75): EggSpot | null {
+  let best: EggSpot | null = null, bestD = reach;
+  for (const spot of spots) { const d = Math.hypot(spot.x - x, spot.y - y); if (d < bestD) { bestD = d; best = spot; } }
+  return best;
 }

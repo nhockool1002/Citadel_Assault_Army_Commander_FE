@@ -1,10 +1,10 @@
 import type { Assets } from '../engine/assets';
 import { RAIDS, RESOURCES, RESOURCE_IDS } from '../game/data';
 import type { Account } from '../api';
-import { DEV_ACTIONS } from '../game/dev';
+import { DEV_ACTIONS, DEV_RESET } from '../game/dev';
 import { now } from '../engine/clock';
 import type { CampDef } from '../game/expedition';
-import { collectEggs, eggsWaiting } from '../game/farm';
+import { eggsWaiting } from '../game/farm';
 import { raidTemplate } from '../game/raid';
 import { tutorialReady, tutorialStep } from '../game/tutorial';
 import { claimableQuests, collectTax, hallLevel, housingCapacity, population, shieldRemaining, taxPerMinute, type GameState } from '../game/state';
@@ -42,6 +42,8 @@ export class Hud {
   private view: HudView = { placing: null, battle: null };
   private toastTimer = 0;
   private tipTimer = 0;
+  /** The wipe needs two taps; this is set after the first. */
+  private resetArmed = false;
   private devOpen = false;
 
   constructor(private readonly root: HTMLElement, private readonly state: GameState, private readonly assets: Assets, private readonly host: HostActions, private readonly camps: CampDef[], private readonly account: Account) {
@@ -64,6 +66,18 @@ export class Hud {
         <div class="sheet-body" data-slot="sheet"></div>
       </aside>`;
     root.addEventListener('click', (e) => this.onClick(e));
+    // An explanation or the development menu goes away when the pointer presses anywhere outside it (the map included)…
+    document.addEventListener('pointerdown', (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (this.cache.get('tip') && !el?.closest('[data-action="tip"], .tip')) this.set('tip', '');
+      if (this.devOpen && !el?.closest('.dev')) { this.devOpen = false; this.resetArmed = false; this.update(now()); }
+    }, true);
+    // …and, with a mouse, as soon as it moves off the figure it explains.
+    root.addEventListener('pointerout', (e) => {
+      if (e.pointerType !== 'mouse' || !this.cache.get('tip')) return;
+      const from = e.target instanceof Element ? e.target.closest('[data-action="tip"], .tip') : null, to = e.relatedTarget instanceof Element ? e.relatedTarget.closest('[data-action="tip"], .tip') : null;
+      if (from && !to) this.set('tip', '');
+    });
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closePanel(); });
     this.update(now(), this.view);
     if (this.mustChoose()) this.toggle('identity'); // first entry: nothing else until the banner is chosen
@@ -92,8 +106,8 @@ export class Hud {
       (!view.battle && raidIn < RAIDS.warnSec * 1000 ? `<span class="pill danger">${icon('sword', 14)}${raidTemplate(s).name} tới sau ${clock(raidIn)}</span>` : '') +
       (guide && !view.battle ? `<button type="button" class="pill guide${tutorialReady(s) ? ' ready' : ''}" data-action="panel" data-panel="quests">${icon('scroll', 14)}<span>${tutorialReady(s) ? 'Nhận thưởng: ' : ''}${guide.title}</span></button>` : '') +
       (pending ? `<button type="button" class="pill tax" data-action="collect">${icon('coin', 14)}Thu thuế +${num(pending)}</button>` : '') +
-      (eggs ? `<button type="button" class="pill tax" data-action="collect-eggs">${icon('egg', 14)}Nhặt trứng +${eggs}</button>` : '') +
-      (DEV_MENU && !view.battle ? `<span class="dev"><button type="button" class="pill" data-action="dev-toggle" aria-expanded="${this.devOpen}">DEV</button>${this.devOpen ? `<span class="dev-menu" role="menu">${DEV_ACTIONS.map((a) => `<button type="button" role="menuitem" data-action="dev" data-dev="${a.id}" title="${a.tip}"><b>${a.label}</b><small>${a.tip}</small></button>`).join('')}</span>` : ''}</span>` : '') +
+      (eggs && !view.battle ? `<button type="button" class="pill" data-action="find-eggs" title="Tới chuồng để nhặt trứng">${icon('egg', 14)}${eggs} trứng trong chuồng</button>` : '') +
+      (DEV_MENU && !view.battle ? `<span class="dev"><button type="button" class="pill" data-action="dev-toggle" aria-expanded="${this.devOpen}">DEV</button>${this.devOpen ? `<span class="dev-menu" role="menu">${DEV_ACTIONS.map((a) => `<button type="button" role="menuitem" data-action="dev" data-dev="${a.id}" title="${a.tip}"><b>${a.label}</b><small>${a.tip}</small></button>`).join('')}<button type="button" role="menuitem" class="danger" data-action="dev" data-dev="${DEV_RESET.id}"><b>${this.resetArmed ? 'Bấm lần nữa để xoá hết' : DEV_RESET.label}</b><small>${DEV_RESET.tip}</small></button></span>` : ''}</span>` : '') +
       '<span class="quick">' + QUICK.map(([panel, iconName, label]) => `<button type="button" data-action="panel" data-panel="${panel}" aria-label="${label}" title="${label}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}${panel === 'quests' && ready ? `<b class="badge">${ready}</b>` : ''}</button>`).join('') + '</span>');
     this.set('banner',
       view.battle ? `<div class="banner battle"><strong>${view.battle.mine === 'defender' ? `${view.battle.name} tấn công` : `Công ${view.battle.name}`}</strong><span>Địch <b>${view.battle.mine === 'defender' ? view.battle.attackers : view.battle.defenders}</b></span><span>Quân ta <b>${view.battle.mine === 'defender' ? view.battle.defenders : view.battle.attackers}</b></span>
@@ -171,8 +185,15 @@ export class Hud {
     const s = this.state, at = now(), action = target.dataset.action ?? '';
     switch (action) {
       case 'tip': this.showTip(target); return;
-      case 'dev-toggle': this.devOpen = !this.devOpen; this.update(at); return;
-      case 'dev': { const dev = DEV_ACTIONS.find((a) => a.id === target.dataset.dev); if (dev) this.toast(dev.run(s, at)); break; }
+      case 'dev-toggle': this.devOpen = !this.devOpen; this.resetArmed = false; this.update(at); return;
+      case 'dev': {
+        if (target.dataset.dev === DEV_RESET.id) {
+          if (!this.resetArmed) { this.resetArmed = true; this.update(at); return; }
+          this.resetArmed = false; this.devOpen = false; this.toast('Đang xoá dữ liệu…'); this.host.resetPlayer(); return;
+        }
+        this.resetArmed = false;
+        const dev = DEV_ACTIONS.find((a) => a.id === target.dataset.dev); if (dev) this.toast(dev.run(s, at)); break;
+      }
       case 'zoom-in': this.host.zoom(1); return;
       case 'zoom-out': this.host.zoom(-1); return;
       case 'close': this.closePanel(); return;
@@ -181,7 +202,7 @@ export class Hud {
       case 'place-cancel': this.host.cancelPlacement(); return;
       case 'battle-skip': this.host.skipBattle(); return;
       case 'collect': { const got = collectTax(s); if (got) this.toast(`Đã thu ${num(got)} vàng vào ngân khố`); break; }
-      case 'collect-eggs': { const got = collectEggs(s); if (got) this.toast(`Đã nhặt ${got} quả trứng vào kho đồ`); break; }
+      case 'find-eggs': this.closePanel(); this.host.showFarm(); this.toast('Chạm vào từng quả trứng trong chuồng để nhặt'); return;
       default: if (this.open) PANELS[this.open].actions?.[action]?.(target, this.context(at));
     }
     this.host.changed();

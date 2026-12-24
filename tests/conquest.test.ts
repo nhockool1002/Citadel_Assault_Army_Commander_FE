@@ -180,6 +180,10 @@ describe('mock backend', () => {
     expect((await api.resume())!.playerId).toBe(first.playerId);
     const other = await api.register({ username: 'linh', email: 'linh@example.com', password: 'secret2' });
     expect(await api.loadCity(other)).toBeNull(); // a second account starts with its own empty city
+    // Development reset: the account stays, everything it owned is gone.
+    await api.resetPlayer(again);
+    expect(await api.loadCity(again)).toBeNull();
+    expect((await api.login({ login: 'kang', password: 'secret1' })).firstLogin).toBe(true);
     await api.logout(other);
     expect(await api.resume()).toBeNull();
     const input: BattleInput = { seed: 7, defenders: [{ unit: 'militia', level: 1, count: 4 }], attackers: [{ unit: 'militia', level: 1, count: 5 }], gateHp: 300, cover: 0.5, ram: false, ladders: 1, exposedCivilians: 0 };

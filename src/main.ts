@@ -20,8 +20,9 @@ import { getPlatform } from './platform';
 import { simulate } from './sim/battle';
 import { BattlePlayback, garrisonActors } from './render/battle';
 import { drawCharacter } from './render/characters';
-import { drawAnimal, drawCrops } from './render/farm';
-import { buildGround } from './render/ground';
+import { drawAnimal, drawCrops, drawEggs } from './render/farm';
+import { collectEgg } from './game/farm';
+import { buildGround, drawShadows, type Ground } from './render/ground';
 import { attachInput } from './render/input';
 import { Renderer, type Actor } from './render/renderer';
 import { buildScene, type SceneObject } from './render/scene';
@@ -30,11 +31,11 @@ import type { HostActions } from './ui/panels';
 import { createCamp } from './world/camp';
 import { buildWalkGrid, Citizens, findSites } from './world/citizens';
 import { createStarterCity, type CityLayout, type Placement } from './world/city';
-import { Herd } from './world/herd';
+import { eggAt, eggSpots, Herd } from './world/herd';
 import { buildingPlacements, canPlace } from './world/placement';
 
 /** A map ready to draw: the player's city, or a camp under assault. */
-interface Stage { city: CityLayout; grid: IsoGrid; objects: SceneObject[]; ground: HTMLCanvasElement }
+interface Stage { city: CityLayout; grid: IsoGrid; objects: SceneObject[]; ground: Ground }
 
 async function start(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -54,7 +55,9 @@ async function start(): Promise<void> {
   const [saved, camps, wallet] = await Promise.all([api.loadCity(player), api.listCamps(player), api.syncWallet(player)]);
   const state = saved ?? createInitialState(now());
   state.kimNgan = wallet.kimNgan; // the server's figure, never the saved one
-  const save = () => { void api.saveCity(player, state); };
+  /** Set once the player's data has been wiped: nothing may be saved over the clean slate before the reload. */
+  let wiped = false;
+  const save = () => { if (!wiped) void api.saveCity(player, state); };
   const fail = (error: unknown) => hud.toast(error instanceof ApiError ? error.message : 'Có lỗi xảy ra. Vui lòng thử lại.');
   /** Send a finished battle for checking. The game does not wait for the answer. */
   const submit = (claim: BattleClaim) => { void api.submitBattle(player, claim).then((r) => { if (!r.accepted) console.warn('Máy chủ không công nhận kết quả trận', claim.kind); }).catch(() => { /* offline: the save carries the outcome */ }); };
@@ -91,8 +94,15 @@ async function start(): Promise<void> {
     return { city, grid, objects, ground: buildGround(grid, city, objects) };
   };
   // ----- Home: scenery from the city layout plus buildings from the game state -----
+  // The ground is painted once per size of city; buildings come and go on top of it, with their shadows drawn live.
+  let scenery: { land: number; city: CityLayout; grid: IsoGrid; ground: Ground } | null = null;
   const buildHome = () => {
-    const made = stage(createStarterCity(1, landTiles(state)), buildingPlacements(state.buildings)), walk = buildWalkGrid(made.city, made.objects);
+    if (!scenery || scenery.land !== state.land) {
+      const city = createStarterCity(1, landTiles(state)), grid = new IsoGrid(city.size);
+      scenery = { land: state.land, city, grid, ground: buildGround(grid, city, buildScene(grid, city.placements, assets)) };
+    }
+    const { city, grid, ground } = scenery, objects = buildScene(grid, [...city.placements, ...buildingPlacements(state.buildings)], assets);
+    const made = { city, grid, ground, objects, built: objects.filter((o) => o.placement.role === 'building') }, walk = buildWalkGrid(made.city, made.objects);
     const sites = findSites(made.city, walk, made.objects.map((o) => ({ x: o.x, y: o.y, fw: o.fw, fh: o.fh, sprite: o.placement.sprite, role: o.placement.role })));
     return { ...made, walk, sites };
   };
@@ -260,10 +270,19 @@ async function start(): Promise<void> {
           playback: new BattlePlayback(result, camp.city, assets, answer.input.gateHp, { playerSide: 'attacker', colour: colourHex(state.colours.uniform), ram: answer.input.ram, ladders: answer.input.ladders }).bind(camp.grid) });
       }, fail);
     },
+    showFarm: () => { if (shown === home) { const p = home.city.farm.pasture; renderer.lookAt((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2); } },
+    resetPlayer: () => { wiped = true; void api.resetPlayer(player).then(() => window.location.reload(), (error: unknown) => { wiped = false; fail(error); }); },
     refreshWallet: () => { void api.syncWallet(player).then((w) => { state.kimNgan = w.kimNgan; for (const gift of w.claimed) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`); hud.update(now(), view()); }, () => { /* shown figure stays */ }); },
   };
   const hud: Hud = new Hud(document.getElementById('hud')!, state, assets, host, camps, player.account);
-  attachInput(canvas, renderer, (cssX, cssY) => { if (placing) { const t = renderer.screenToTile(cssX, cssY); movePlacement(t.x, t.y); } }, dragPlacement);
+  attachInput(canvas, renderer, (cssX, cssY) => {
+    const t = renderer.screenToTile(cssX, cssY);
+    if (placing) { movePlacement(t.x, t.y); return; }
+    if (battle || shown !== home) return;
+    // An egg in the pasture: one tap picks up one egg.
+    const egg = eggAt(eggSpots(state.farm.animals, home.city.farm.pasture), t.x, t.y), item = egg ? collectEgg(state, egg.animalId) : null;
+    if (item) { hud.toast(`+1 ${ITEMS[item]?.name ?? 'trứng'}`); save(); hud.update(now(), view()); }
+  }, dragPlacement);
   sync();
   document.getElementById('boot')?.remove();
   if (missedRaid || missedAssault) hud.openPanel('report');
@@ -277,7 +296,7 @@ async function start(): Promise<void> {
     if (!battle && !placing) { if (raidDue(state, at)) host.startRaid(); else if (assaultDue(state, at)) startAssault(); }
     hud.update(at, view());
   }, 1000);
-  platform.onPause(() => { void api.saveCity(player, state, true); });
+  platform.onPause(() => { if (!wiped) void api.saveCity(player, state, true); });
   // Played on another device since this one loaded: this copy is stale, so start again from the server's.
   api.onCityConflict(() => { hud.toast('Thành đã được chơi ở thiết bị khác. Đang tải lại…'); window.setTimeout(() => window.location.reload(), 1800); });
   platform.onResume(() => {
@@ -309,7 +328,9 @@ async function start(): Promise<void> {
     }
     renderer.render(time, actors, (g) => {
       if (!atHome) return;
+      drawShadows(g, grid, home.built);
       drawCrops(g, grid, assets.farm.crops, state.farm.plots, home.city.farm.plots, drawnAt);
+      drawEggs(g, grid, eggSpots(state.farm.animals, home.city.farm.pasture), time);
       if (!ghost) return;
       const [w, h] = BUILDINGS[ghost.type].size, corners = [[0, 0], [w, 0], [w, h], [0, h]].map(([dx, dy]) => grid.project(ghost.x + dx, ghost.y + dy));
       g.beginPath(); corners.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();

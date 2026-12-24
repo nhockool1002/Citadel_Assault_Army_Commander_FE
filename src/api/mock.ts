@@ -158,6 +158,8 @@ export function createMockApi(store: KeyValueStore): GameApi {
         .sort((a, b) => b.trophies - a.trophies).map((row, i) => ({ rank: i + 1, ...row }));
       return reply({ top: rows.slice(0, PVP.leaderboardSize), me: rows.find((r) => r.me)!, reports: l.reports ?? [] });
     },
+    // Everything this account owns goes: city, ledger (Kim ngân, banner, trophies) and the neighbours' memory of it.
+    resetPlayer: async (session) => { await Promise.all([store.set(cityKey(session.playerId), ''), store.set(ledgerKey(session.playerId), ''), store.set(WORLD_KEY, '')]); },
     submitBattle: (_session, claim) => { const replay = simulate(claim.input); return reply({ accepted: replay.winner === claim.winner && replay.ticks === claim.ticks }); },
   };
 }

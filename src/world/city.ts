@@ -48,8 +48,8 @@ export const WALL_HEIGHT = 2.6;
 /** The empty city every new player starts with: walls, two gates, a farm quarter, a market, river and pond. */
 /** `expand` pushes the two landward walls out by that many tiles; the river side, roads and farm stay where they are. */
 export function createStarterCity(seed = 1, expand = 0): CityLayout {
-  const size = 46 + expand, rng = mulberry32(seed);
-  const lo = 6, hi = 36 + expand;   // inside faces of the walls
+  const size = 76 + expand, rng = mulberry32(seed);
+  const lo = 6, hi = 66 + expand;   // inside faces of the walls: 60 × 60 tiles to build on
   const r0 = 19, r1 = 23, mid = 21; // the two roads cross here
   const tiles: TileType[] = new Array(size * size).fill('grass');
   const placements: Placement[] = [];
@@ -67,6 +67,8 @@ export function createStarterCity(seed = 1, expand = 0): CityLayout {
   // Roads: a cross through both gates, dirt tracks outside
   fill(r0, 3, r1, hi + 3, 'road'); fill(lo, r0, hi + 3, r1, 'road');
   fill(r0, hi + 3, r1, size, 'dirt'); fill(hi + 3, r0, size, r1, 'dirt');
+  // A second pair of avenues divides the far side of the city into blocks
+  fill(43, lo, 46, hi, 'road'); fill(lo, 43, hi, 46, 'road');
   // Leader hall forecourt and market square
   fill(26, 13, 33, 15, 'pave'); fill(23, 15, 26, 16, 'dirt');
   fill(23, 24, 28, 29, 'pave');
@@ -101,7 +103,7 @@ export function createStarterCity(seed = 1, expand = 0): CityLayout {
   for (const [sprite, x, y] of [['tree_round', 17.4, 14.4], ['tree_dark', 14.4, 14.6], ['tree_palm', 34.4, 6.6], ['tree_blossom', 6.8, 17.4], ['tree_fruit', 34.4, 17.2], ['tree_round', 6.8, 33], ['tree_blossom', 33.4, 33.6]] as const)
     place(sprite, x, y);
   const kinds = ['tree_round', 'tree_dark', 'tree_blossom', 'bush', 'bush'];
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < Math.round(size * 3.4); i++) {
     const x = rng() * (size - 1), y = 3.5 + rng() * (size - 4.5);
     const inside = x > 2.5 && x < hi + 3.5 && y < hi + 3.5, onTrack = (x > r0 - 1 && x < r1 + 1) || (y > r0 - 1 && y < r1 + 1);
     const onField = y > hi + 2 && x > 10 && x < 32; // kept open for the attackers
@@ -112,8 +114,8 @@ export function createStarterCity(seed = 1, expand = 0): CityLayout {
   // Wall walk: the stretch either side of the main gate first, then the side wall
   const wallSlots: WallSlot[] = [];
   const along = (d: number, s: number) => (s > 0 ? mid + d < hi - 0.5 : mid - d > 7);
-  for (let d = 5.5; d < 14 + expand; d += 1.5) for (const s of [-1, 1]) if (along(d, s)) wallSlots.push({ x: mid + s * d, y: hi + 1, z: WALL_HEIGHT, dir: 7 });
-  for (let d = 5.5; d < 14 + expand; d += 1.5) for (const s of [-1, 1]) if (along(d, s)) wallSlots.push({ x: hi + 1, y: mid + s * d, z: WALL_HEIGHT, dir: 1 });
+  for (let d = 5.5; d < hi; d += 1.5) for (const s of [-1, 1]) if (along(d, s)) wallSlots.push({ x: mid + s * d, y: hi + 1, z: WALL_HEIGHT, dir: 7 });
+  for (let d = 5.5; d < hi; d += 1.5) for (const s of [-1, 1]) if (along(d, s)) wallSlots.push({ x: hi + 1, y: mid + s * d, z: WALL_HEIGHT, dir: 1 });
 
   return {
     size, tiles, placements, buildZone: { x0: lo, y0: lo, x1: hi, y1: hi }, farm: { pasture, plots }, wallSlots,

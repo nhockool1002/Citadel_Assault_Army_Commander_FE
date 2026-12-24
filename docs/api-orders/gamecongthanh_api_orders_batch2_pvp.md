@@ -258,5 +258,11 @@ Lưu ý: bản FE hiện có menu DEV (cộng vàng, quân, dân, hoàn thành c
 
 Thêm `"inventory": { "identity_token": 1 }` vào response, để game hiện đúng số Lệnh đổi kỳ hiệu sau khi đăng nhập ở máy khác.
 
+## E. API mới cho giai đoạn DEV: `DEV_RESET_PLAYER`
+
+`POST /dev/reset` (App Sign + User JWT), không tham số, trả `{ "reset": true }`. Xoá toàn bộ dữ liệu game của chính người gọi để chơi lại từ đầu: thành, cờ hiệu (mở khoá lại), Kim ngân và các khoản cấp, kho vật phẩm cao cấp, cúp, lịch sử trận; giữ nguyên tài khoản đăng nhập. Lần `GET_CITY` sau đó trả `city: null`, lần `LOGIN` sau đó trả `first_login: true`.
+
+Chỉ bật khi app ở chế độ DEV (cùng công tắc với mục C, hoặc một cấu hình riêng); khi tắt trả 403. Hiện nút "Xoá dữ liệu người chơi" trong menu DEV của game chỉ ghi đè thành bằng một thành mới qua `PUT_CITY`, nên cờ hiệu, Kim ngân, cúp và mốc khiên 24 giờ vẫn còn.
+
 ---
 _Gửi file này cho đội ngũ dev1002-api-center để được triển khai._

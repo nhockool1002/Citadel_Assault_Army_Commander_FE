@@ -73,13 +73,20 @@ describe('army', () => {
     startBuild(s, 'barracks', 0, 0, T0);
     tick(s, T0 + 2 * MIN);
     expect(trainBlocker(s, 'archer')).toBe('Cần nhà luyện binh cấp 2');
-    const size = armySize(s), t = T0 + 2 * MIN;
-    expect(train(s, 'spearman', t)).toBe(true);
-    expect(train(s, 'spearman', t)).toBe(true);
+    const size = armySize(s), t = T0 + 2 * MIN, gold = s.treasury;
+    s.idle = 3;
+    expect(trainBlocker(s, 'spearman')).toBe('Cần 5 dân chưa có việc');
+    s.idle = 7;
+    const people = population(s);
+    expect(train(s, 'spearman', t)).toBe(true); // one order: five soldiers, five citizens, five times the price
+    expect(s.idle).toBe(2);
+    expect(population(s)).toBe(people - 5);
+    expect(s.treasury).toBe(gold - 5 * UNITS.spearman.cost.gold!);
+    expect(trainBlocker(s, 'spearman')).toBe('Hàng đợi luyện binh đã đầy'); // a level 1 barracks holds five
     tick(s, t + UNITS.spearman.trainSec * SEC);
     expect(armySize(s)).toBe(size + 1);
-    tick(s, t + 2 * UNITS.spearman.trainSec * SEC);
-    expect(armySize(s)).toBe(size + 2);
+    tick(s, t + 5 * UNITS.spearman.trainSec * SEC);
+    expect(armySize(s)).toBe(size + 5);
   });
 
   it('makes upgraded units stronger', () => {

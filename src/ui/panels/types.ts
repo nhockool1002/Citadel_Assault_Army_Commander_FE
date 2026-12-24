@@ -25,6 +25,10 @@ export interface HostActions {
   /** Resolves true when the banner was set. */
   chooseIdentity(pick: Identity): Promise<boolean>;
   refreshWallet(): void;
+  /** Move the camera to the farm quarter. */
+  showFarm(): void;
+  /** Development only: wipe this player's progress and start again. */
+  resetPlayer(): void;
   /** Fetch the neighbours, a scout report or the ranking into the UI state. */
   loadRivals(): void;
   scout(rivalId: string): void;

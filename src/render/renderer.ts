@@ -1,4 +1,5 @@
 import type { IsoGrid } from '../engine/iso';
+import type { Ground } from './ground';
 import { isInFront, type SceneObject } from './scene';
 
 /** Anything that stands on the ground and moves: drawn with its feet at the projected (x, y). */
@@ -34,7 +35,7 @@ export class Renderer {
 
   constructor(
     private readonly canvas: HTMLCanvasElement, private grid: IsoGrid,
-    private ground: HTMLCanvasElement, private objects: SceneObject[],
+    private ground: Ground, private objects: SceneObject[],
   ) {
     this.view = canvas.getContext('2d')!;
     this.frame = this.buffer.getContext('2d')!;
@@ -69,10 +70,10 @@ export class Renderer {
   }
 
   /** Swap in a rebuilt map (after something was built or finished). */
-  setScene(ground: HTMLCanvasElement, objects: SceneObject[]): void { this.ground = ground; this.objects = objects; }
+  setScene(ground: Ground, objects: SceneObject[]): void { this.ground = ground; this.objects = objects; }
 
   /** Show a different map altogether (a bigger city, or a camp under assault). */
-  setStage(grid: IsoGrid, ground: HTMLCanvasElement, objects: SceneObject[]): void { this.grid = grid; this.ground = ground; this.objects = objects; }
+  setStage(grid: IsoGrid, ground: Ground, objects: SceneObject[]): void { this.grid = grid; this.ground = ground; this.objects = objects; }
 
   /** CSS pixel on the canvas → fractional tile on the ground. */
   screenToTile(cssX: number, cssY: number): { x: number; y: number } {
@@ -108,7 +109,10 @@ export class Renderer {
   private scene(g: CanvasRenderingContext2D, time: number, actors: Actor[], decals: Decals | undefined, overlay: Decals | undefined, rect: [number, number, number, number]): void {
     const [left, top, right, bottom] = rect, { grid } = this;
     const sx = Math.max(0, Math.floor(left)), sy = Math.max(0, Math.floor(top)), ex = Math.min(grid.width, Math.ceil(right)), ey = Math.min(grid.height, Math.ceil(bottom));
-    if (ex > sx && ey > sy) g.drawImage(this.ground, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
+    if (ex > sx && ey > sy) for (const strip of this.ground) {
+      const a = Math.max(sx, strip.x), b = Math.min(ex, strip.x + strip.canvas.width);
+      if (b > a) g.drawImage(strip.canvas, a - strip.x, sy, b - a, ey - sy, a, sy, b - a, ey - sy);
+    }
     decals?.(g);
     const gust = 0.62 + 0.26 * Math.sin(time * 0.45) + 0.12 * Math.sin(time * 1.7 + 2);
     const draw = (o: SceneObject) => {

@@ -2,7 +2,7 @@ import type { Grant } from '../game/city';
 import type { Identity } from '../game/data';
 import type { CampDef } from '../game/expedition';
 import type { PvpReport, Rival, ScoutReport, Stores } from '../game/pvp';
-import type { GameState } from '../game/state';
+import { createInitialState, type GameState } from '../game/state';
 import { normaliseSave } from '../game/storage';
 import type { KeyValueStore } from '../platform';
 import { ApiError, type Account, type GameApi, type RankEntry, type Session } from './types';
@@ -153,6 +153,14 @@ export function createHttpApi(store: KeyValueStore, base: string, fetcher: typeo
       return { input: data.input, winner: data.winner, ticks: data.ticks, loot: data.loot, trophies: data.trophies, rivalLevel: data.rival_level, report: data.report, state };
     },
     ranking: async () => { const data = await authed<{ top: RankEntry[]; me: RankEntry; reports: PvpReport[] }>('GET', '/ranking'); return { top: data.top, me: data.me, reports: data.reports }; },
+    // The server has no reset call yet, so the city is overwritten with a brand-new one. What the server keeps
+    // itself (banner, Kim ngân, trophies, the shield's start) stays until it offers a reset of its own.
+    async resetPlayer() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      pending = null; await saving;
+      const fresh = createInitialState(clock());
+      revision = (await authed<{ revision: number }>('PUT', '/city', { state: fresh, base_revision: revision })).revision;
+    },
     submitBattle: (_session, claim) => authed<{ accepted: boolean }>('POST', '/battles', { kind: claim.kind, input: claim.input, winner: claim.winner, ticks: claim.ticks, ...(claim.campId ? { camp_id: claim.campId } : {}) }),
   };
 }

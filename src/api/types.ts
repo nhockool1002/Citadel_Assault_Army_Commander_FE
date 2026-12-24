@@ -81,6 +81,8 @@ export interface GameApi {
   attackPlayer(session: Session, rivalId: string, picks: Picks): Promise<PvpAttack>;
   /** The leaderboard, this player's place on it, and recent attacks made and suffered. */
   ranking(session: Session): Promise<Ranking>;
+  /** Development only: wipe this player's progress so they start again as a new player. */
+  resetPlayer(session: Session): Promise<void>;
   /** Report a finished battle. The server replays it from the input; `accepted` is false when its result differs. */
   submitBattle(session: Session, claim: BattleClaim): Promise<{ accepted: boolean }>;
 }

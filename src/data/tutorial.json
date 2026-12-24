@@ -77,11 +77,11 @@
  },
  {
   "id": "train",
-  "title": "Luyện 3 binh lính",
-  "hint": "Mở Quân đội và bấm Luyện. Lính mới sẽ lên tường gác.",
+  "title": "Luyện 5 binh lính",
+  "hint": "Mở Quân đội và bấm Luyện. Mỗi lần luyện 5 lính và cần 5 dân chưa có việc: chờ dân mới dọn tới, hoặc bớt người ở bảng Dân.",
   "goal": {
    "stat": "train",
-   "target": 3
+   "target": 5
   },
   "rewards": [
    {

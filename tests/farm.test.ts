@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { eggAt, eggSpots } from '../src/world/herd';
 import { ANIMALS, CROPS, FARM_LIMITS } from '../src/game/data';
-import { buyAnimal, buyBlocker, collectEggs, cropProgress, eggsWaiting, harvestCrop, plantCrop, saleValue, sellAnimal, sellProduce } from '../src/game/farm';
+import { buyAnimal, buyBlocker, collectEgg, collectEggs, cropProgress, eggsWaiting, harvestCrop, plantCrop, saleValue, sellAnimal, sellProduce } from '../src/game/farm';
 import { createInitialState, tick } from '../src/game/state';
 
 const T0 = new Date(2026, 11, 24, 10, 0, 0).getTime();
@@ -65,5 +66,22 @@ describe('farm', () => {
     expect(harvestCrop(s, 0, T0 + 15 * MIN)).toBe(CROPS.cabbage.food);
     expect(s.resources.food).toBe(100 + CROPS.cabbage.food);
     expect(s.farm.plots[0].crop).toBeNull();
+  });
+
+  it('lays eggs out in the pasture, and a tap on one picks up just that egg', () => {
+    const s = createInitialState(T0); s.treasury = 1000;
+    buyAnimal(s, 'chicken'); buyAnimal(s, 'duck');
+    s.farm.animals[0].eggs = 2; s.farm.animals[1].eggs = 1;
+    const pasture = { x0: 11, y0: 7, x1: 16, y1: 12 }, spots = eggSpots(s.farm.animals, pasture);
+    expect(spots.length).toBe(3);
+    expect(spots.every((e) => e.x > 11 && e.x < 16 && e.y > 7 && e.y < 12)).toBe(true);
+    expect(eggSpots(s.farm.animals, pasture)).toEqual(spots); // they stay where they are
+    expect(eggAt(spots, 30, 30)).toBeNull();
+    const hit = eggAt(spots, spots[2].x + 0.2, spots[2].y - 0.2)!;
+    expect(hit.animalId).toBe(s.farm.animals[1].id);
+    expect(collectEgg(s, hit.animalId)).toBe('egg_duck');
+    expect(s.inventory.egg_duck).toBe(1);
+    expect(eggsWaiting(s)).toBe(2);
+    expect(collectEgg(s, hit.animalId)).toBeNull(); // that bird has none left
   });
 });

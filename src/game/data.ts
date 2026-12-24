@@ -87,7 +87,7 @@ export const BUILDING_TYPES = Object.keys(BUILDINGS) as BuildingType[];
 export interface WallLevel { material: string; cost: Cost; buildSec: number; gateHp: number; /** Share of enemy arrows that still hit a defender behind this wall. */ cover: number }
 export const WALLS = wallsJson as WallLevel[];
 
-export interface UnitDef { name: string; kind: UnitKind; gear: string[]; cost: Cost; trainSec: number; hp: number; attack: number; /** Building and level that unlock it. */ building: BuildingType; level: number }
+export interface UnitDef { name: string; kind: UnitKind; gear: string[]; cost: Cost; trainSec: number; hp: number; attack: number; /** Building and level that unlock it. */ building: BuildingType; level: number; /** How many one order trains. Each takes one idle citizen. */ batch: number }
 export const UNITS = unitsJson as Record<UnitId, UnitDef>;
 export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
 

@@ -8,6 +8,8 @@ import type { GameState } from './state';
  * cost and time. The menu that calls them is hidden unless the build has it switched on.
  */
 export interface DevAction { id: string; label: string; tip: string; run(s: GameState, now: number): string }
+/** Wiping the player is not a change to the city: the HUD asks the game to do it, after a second tap. */
+export const DEV_RESET = { id: 'reset', label: 'Xoá dữ liệu người chơi', tip: 'Xoá sạch thành, quân, dân và kho để chơi lại từ đầu. Không hoàn tác được. Bấm hai lần để xác nhận.' };
 
 const RECRUITS: Array<[UnitId, number]> = [['militia', 25], ['spearman', 25], ['archer', 25], ['shield', 25]];
 

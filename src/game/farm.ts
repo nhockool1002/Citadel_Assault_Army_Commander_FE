@@ -65,6 +65,15 @@ export function sellAnimal(s: GameState, id: number): number {
 }
 
 /** Move every waiting egg into the inventory. Returns how many were collected. */
+/** Pick up one egg from one bird. Returns the item it became, or null when that bird has none. */
+export function collectEgg(s: GameState, animalId: number): string | null {
+  const a = s.farm.animals.find((x) => x.id === animalId), item = a ? ANIMALS[a.kind].egg?.item : undefined;
+  if (!a || !item || a.eggs < 1) return null;
+  a.eggs--; s.inventory[item] = (s.inventory[item] ?? 0) + 1;
+  bump(s, 'eggsCollected');
+  return item;
+}
+
 export function collectEggs(s: GameState): number {
   let total = 0;
   for (const a of s.farm.animals) {

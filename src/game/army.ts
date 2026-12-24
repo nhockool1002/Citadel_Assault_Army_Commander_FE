@@ -32,17 +32,28 @@ export function trainBlocker(s: GameState, unit: UnitId): string | null {
   if (!level) return 'Cần xây nhà luyện binh';
   const need = UNITS[unit];
   if (buildingLevel(s, need.building) < need.level) return `Cần ${BUILDINGS[need.building].name.toLowerCase()} cấp ${need.level}`;
-  if (s.army.queue.length >= queueCap(s)) return 'Hàng đợi luyện binh đã đầy';
-  return shortfall(s, UNITS[unit].cost);
+  if (s.army.queue.length + need.batch > queueCap(s)) return s.army.queue.length ? 'Hàng đợi luyện binh đã đầy' : `Hàng đợi chỉ chứa ${queueCap(s)} lính`;
+  if (s.idle < need.batch) return `Cần ${need.batch} dân chưa có việc`;
+  return shortfall(s, batchCost(unit));
 }
 
-/** Queue one soldier. Training is sequential: each starts when the one before it finishes. */
+/** What one order costs: the unit's price times the number trained together. */
+export const batchCost = (unit: UnitId): Cost => Object.fromEntries(Object.entries(UNITS[unit].cost).map(([key, value]) => [key, (value ?? 0) * UNITS[unit].batch])) as Cost;
+
+/**
+ * Order one batch (five soldiers, or one siege engine). Each recruit is an idle citizen who leaves
+ * the population for good. Training is sequential: each starts when the one before it finishes.
+ */
 export function train(s: GameState, unit: UnitId, now: number): boolean {
   if (trainBlocker(s, unit)) return false;
-  pay(s, UNITS[unit].cost);
-  const last = s.army.queue[s.army.queue.length - 1];
-  s.army.queue.push({ unit, doneAt: Math.max(now, last?.doneAt ?? 0) + UNITS[unit].trainSec * 1000 });
-  bump(s, 'train');
+  const { batch, trainSec } = UNITS[unit];
+  pay(s, batchCost(unit));
+  s.idle -= batch;
+  for (let i = 0; i < batch; i++) {
+    const last = s.army.queue[s.army.queue.length - 1];
+    s.army.queue.push({ unit, doneAt: Math.max(now, last?.doneAt ?? 0) + trainSec * 1000 });
+  }
+  bump(s, 'train', batch);
   return true;
 }
 

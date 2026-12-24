@@ -1,5 +1,5 @@
 import { ANIMALS, CROPS, FARM_LIMITS, type AnimalKind, type CropKind } from '../../game/data';
-import { collectEggs, countOf, cropProgress, eggsWaiting, feedPerHour, harvestCrop, plantCrop, saleValue, sellAnimal } from '../../game/farm';
+import { countOf, cropProgress, eggsWaiting, feedPerHour, harvestCrop, plantCrop, saleValue, sellAnimal } from '../../game/farm';
 import { clock, num, rate, sprite } from '../format';
 import type { PanelDef } from './types';
 
@@ -13,7 +13,7 @@ export const farmPanel: PanelDef = {
     if (s.farm.animals.length && s.resources.food < 1) html += '<p class="warn">Hết lương thực: vật nuôi ngừng lớn và ngừng đẻ trứng.</p>';
     if (!s.farm.animals.length) html += '<p class="hint">Chưa có vật nuôi. Mua gia súc, gia cầm ở cửa hàng.</p><button type="button" class="primary" data-action="panel" data-panel="shop">Tới cửa hàng</button>';
     if (birds.length) {
-      html += `<h3>Gia cầm</h3><div class="row"><div class="row-main"><strong>${eggs} quả trứng chờ nhặt</strong><small>Mỗi con giữ tối đa ${FARM_LIMITS.eggsPerBird} quả</small></div><button type="button" class="primary" data-action="collect-eggs" ${eggs ? '' : 'disabled'}>Nhặt trứng</button></div><ul class="rows">` +
+      html += `<h3>Gia cầm</h3><div class="row"><div class="row-main"><strong>${eggs} quả trứng trong chuồng</strong><small>Chạm vào từng quả trên bản đồ để nhặt. Mỗi con giữ tối đa ${FARM_LIMITS.eggsPerBird} quả.</small></div><button type="button" class="ghost" data-action="find-eggs">Tới chuồng</button></div><ul class="rows">` +
         birds.map((b) => `<li class="row">${sprite(art.animals, b.kind, 0)}<div class="row-main"><strong>${ANIMALS[b.kind].name} × ${b.list.length}</strong><small>1 trứng mỗi ${ANIMALS[b.kind].egg!.everyMin} phút</small></div><button type="button" class="ghost" data-action="sell-bird" data-kind="${b.kind}">Bán 1 con<small>${saleValue(b.list[0])} vàng</small></button></li>`).join('') + '</ul>';
     }
     if (livestock.length) {
@@ -39,6 +39,6 @@ export const farmPanel: PanelDef = {
     crop: (el, c) => { c.ui.selectedCrop = el.dataset.crop as CropKind; },
     plant: (el, c) => { if (!plantCrop(c.state, Number(el.dataset.plot), c.ui.selectedCrop, c.now)) c.toast('Không đủ vàng mua hạt giống'); },
     harvest: (el, c) => { const got = harvestCrop(c.state, Number(el.dataset.plot), c.now); if (got) c.toast(`Thu hoạch được ${got} lương thực`); },
-    'collect-eggs': (_el, c) => { const got = collectEggs(c.state); if (got) c.toast(`Đã nhặt ${got} quả trứng vào kho đồ`); },
+    'find-eggs': (_el, c) => { c.close(); c.host.showFarm(); },
   },
 };

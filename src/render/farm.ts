@@ -27,3 +27,15 @@ export function drawCrops(g: CanvasRenderingContext2D, grid: IsoGrid, atlas: Gri
     }
   });
 }
+
+/** Eggs lying in the pasture: big enough to tap, with a glint so they catch the eye. */
+export function drawEggs(g: CanvasRenderingContext2D, grid: IsoGrid, spots: ReadonlyArray<{ x: number; y: number }>, time: number): void {
+  spots.forEach((spot, i) => {
+    const p = grid.project(spot.x, spot.y), x = Math.round(p.x), y = Math.round(p.y);
+    g.fillStyle = 'rgba(26,20,32,.35)'; g.fillRect(x - 4, y, 8, 2);
+    g.fillStyle = '#1a1420'; g.fillRect(x - 3, y - 8, 6, 9); g.fillRect(x - 4, y - 6, 8, 6);
+    g.fillStyle = '#f4efe2'; g.fillRect(x - 2, y - 7, 4, 7); g.fillRect(x - 3, y - 5, 6, 4);
+    g.fillStyle = '#d9d2c0'; g.fillRect(x - 2, y - 2, 5, 1);
+    if (Math.sin(time * 3 + i * 1.7) > 0.6) { g.fillStyle = '#ffd96a'; g.fillRect(x - 1, y - 12, 1, 3); g.fillRect(x - 2, y - 11, 3, 1); }
+  });
+}
