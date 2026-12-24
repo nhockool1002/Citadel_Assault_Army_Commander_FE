@@ -3,6 +3,7 @@ import json, math, sys
 import numpy as np
 from PIL import Image
 from render3d import box, cyl, prism, render
+import pose
 from build_all import *
 from build_all import soldier as S_
 
@@ -29,7 +30,8 @@ def submarine(L, r=0.16):
 def tel(camo, axles, L, r, tubes=1, up=0.0, tip=True, canister=WHITE):   # missile carrier on many wheels
     c, d = CAMO[camo]; xs = [(-L/2+0.14)+i*(L-0.28)/(axles-1) for i in range(axles)]
     t = wheels(xs, 0.5, 0.11) + box(0, 0, 0.13, L, 0.46, 0.12, d) + box(L/2-0.16, 0, 0.25, 0.3, 0.46, 0.2, c, 0.1) + box(L/2-0.03, 0, 0.33, 0.05, 0.4, 0.08, GLASS)
-    x0, x1 = -L/2+0.02, L/2-0.36; span = x1 - x0
+    x0, x1 = -L/2+0.02, L/2-0.36; span = x1 - x0; up = pose.RAISE * max(up, 1.2)   # flat on the road, raised to fire
+    if pose.RAISE: t += cyl((x0 + span*0.35, 0, 0.25), (x0 + span*0.3*math.cos(up), 0, 0.25 + r + span*0.3*math.sin(up)), 0.03, STEEL, 6) + box(x0, 0, 0.0, 0.12, 0.7, 0.04, DARK)
     for k in range(tubes):
         y = (k - (tubes-1)/2) * (r*2.15); a = (x0, y, 0.25+r); b = (x0 + span*math.cos(up), y, 0.25+r + span*math.sin(up)); t += cyl(a, b, r, canister, 10)
         if tip: t += cyl(b, (b[0]+0.14*math.cos(up), y, b[2]+0.14*math.sin(up)), r*0.55, TEAM, 8)

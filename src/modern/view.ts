@@ -11,7 +11,7 @@ const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696
 const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string }
+interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string; /** For a missile in flight: when it left, how long it flies (ms), whether it is a big one. */ t0?: number; dur?: number; big?: boolean }
 /** A puff of fire, smoke or a spark: a place on the map, a height above it, and how it drifts. */
 interface Part { k: 'fire' | 'smoke' | 'spark' | 'flak'; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; r0: number; r1: number; c?: string }
 const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16, missile: 14, flame: 3 };
@@ -21,13 +21,13 @@ export class View {
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
   private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>();
-  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {};
+  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {}; private rises = new Set<string>();
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
     this.ctx = canvas.getContext('2d')!; this.explored = new Uint8Array(world.w * world.h); this.visible = new Uint8Array(world.w * world.h);
     this.zoom = this.goalZoom = this.dpr > 1.4 ? 1.5 : 1; this.resize();
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6 });
-    void fetch(`${BASE}modern/manifest.json`).then(r => r.json()).then((m: { units: Record<string, { size: number; oy: number }>; buildings: Record<string, { size: number }> }) => { for (const [k, v] of Object.entries(m.units)) { this.sizes[k] = v.size; this.lift[k] = v.oy; } for (const [k, v] of Object.entries(m.buildings)) this.sizes[`b:${k}`] = v.size; });
+    void fetch(`${BASE}modern/manifest.json`).then(r => r.json()).then((m: { units: Record<string, { size: number; oy: number; up?: boolean }>; buildings: Record<string, { size: number }> }) => { for (const [k, v] of Object.entries(m.units)) { this.sizes[k] = v.size; this.lift[k] = v.oy; if (v.up) this.rises.add(k); } for (const [k, v] of Object.entries(m.buildings)) this.sizes[`b:${k}`] = v.size; });
   }
   /** How big a unit's picture is drawn, in game pixels (the file itself is twice that, for dense screens). */
   sizeOf(sprite: string): number { return this.sizes[sprite] ?? 0; }
@@ -91,7 +91,11 @@ export class View {
   }
   take(events: Event[]): void {
     for (const ev of events) {
-      if (ev.k === 'shot') {
+      if (ev.k === 'shot' && ev.flight) {   // a missile that really flies: leaves in a burst of smoke and is drawn all the way
+        this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: 9999, c: '#fff', air: ev.air, w: ev.w === 'aa' ? 'sam' : 'rocket', t0: performance.now(), dur: ev.flight * 50, big: ev.big });
+        for (let i = 0; i < 6; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * 0.6, ev.y + (Math.random() - 0.5) * 0.6, 6 + i * 3, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.03, 0.5, 30 + i * 6, 5, 16); this.puff('fire', ev.x, ev.y, 16, 0, 0, 0.4, 8, 6, 16);
+      }
+      else if (ev.k === 'shot') {
         this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: LIFE[ev.w] ?? 5, c: SHOT[ev.w] ?? '#fff', air: ev.air, w: ev.w });
         const lift = ev.air ? 44 : 12, dx = ev.tx - ev.x, dy = ev.ty - ev.y, far = Math.hypot(dx, dy) || 1;
         if (ev.w === 'flame') for (let i = 0; i < 9; i++) { const sp = (0.5 + Math.random() * 0.5) * far / 12; this.puff('fire', ev.x, ev.y, lift, dx / far * sp + (Math.random() - 0.5) * 0.05, dy / far * sp + (Math.random() - 0.5) * 0.05, 0.2, 13 + i, 3, 11); }
@@ -101,6 +105,7 @@ export class View {
       else if (ev.k === 'boom') this.blast(ev.x, ev.y, ev.r, false);
       else if (ev.k === 'die') { this.blast(ev.x, ev.y, ev.b ? 2.4 : 0.9, ev.b); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 1.6 : 0.5, age: 0, life: 900, c: '#000', air: false }); }
       else if (ev.k === 'razed') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.8, age: 0, life: 16, c: '#c9b48a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.45, age: 0, life: 600, c: '#000', air: false }); this.miniBase = null; }
+      else if (ev.k === 'promoted') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.8, age: 0, life: 26, c: '#ffd84a', air: false }); for (let i = 0; i < 6; i++) this.puff('spark', ev.x, ev.y, 10, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.05, 3 + Math.random() * 2, 18, 2, 0.6); }
       else if (ev.k === 'intercept') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.9, age: 0, life: 12, c: '#9fe0ff', air: false });
       else if (ev.k === 'drop') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.7, age: 0, life: 22, c: '#ffffff', air: false });
       else if (ev.k === 'incoming') this.fx.push({ k: 'mark', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 60, c: '#ff4d4d', air: false });
@@ -151,11 +156,13 @@ export class View {
         const d = defOf(w, e), size = this.sizes[d.sprite] ?? 96, k = 1, oy = this.lift[d.sprite] ?? 0.7;
         list.push({ d: e.x + e.y + (e.fly ? 40 : 0), draw: () => {
           if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * this.dpr; g.beginPath(); g.ellipse(sx, sy, (d.armour === 'inf' ? 11 : 28) * z, (d.armour === 'inf' ? 6 : 14) * z, 0, 0, 7); g.stroke(); }
-          const im = this.sprite(`modern/units/${d.sprite}.png`, colour);
+          const raised = this.rises.has(d.sprite) && (w.tick - e.shotAt < 50 || (e.target !== 0 && e.order.k !== 'move') || e.order.k === 'raze');
+          const im = this.sprite(`modern/units/${d.sprite}${raised ? '_up' : ''}.png`, colour);
           if (e.hidden) g.globalAlpha = 0.45;
           if (im) g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight, sx - size / 2 * z * k, sy - size * oy * z * k, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
           g.globalAlpha = 1; const top = sy - (e.fly ? 78 : d.armour === 'inf' ? 34 : d.sea ? 48 : 38) * z;
           if (sel || e.hp < e.max) this.bar(sx, top, (d.armour === 'inf' ? 16 : 30) * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
+          if (e.order.k === 'drill') this.bar(sx, top + 5 * z, 30 * z, 1 - (e.order.until - w.tick) / 120, '#ffd84a');
           if (e.kills >= 3) { g.fillStyle = e.kills >= 7 ? '#ffd24a' : '#d8d8d8'; g.font = `${9 * z}px sans-serif`; g.fillText(e.kills >= 7 ? '★★' : '★', sx - 6 * z, top - 3 * z); }
           if (d.role === 'harvester' && e.cargo > 0) this.bar(sx, top + 5 * z, 30 * z, e.cargo / 500, '#f2c94c');
           if (d.strike && e.owner === this.me) this.bar(sx, top + 5 * z, 30 * z, e.charge / (d.strike.reload * 20), '#ff6b6b');
@@ -171,14 +178,26 @@ export class View {
     g.lineWidth = 1.4 * this.dpr; g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineDashOffset = -this.frame * 0.6;
     for (const id of selected) {
       const e = w.byId.get(id); if (!e || e.b || e.owner !== this.me) continue; const o = e.order; let tx = 0, ty = 0, red = false;
-      if (o.k === 'move') { tx = o.x; ty = o.y; red = !!o.attack; } else if (o.k === 'attack') { const t = w.byId.get(o.id); if (!t || !this.shown(t)) continue; const c = centre(t); tx = c.x; ty = c.y; red = true; } else if (o.k === 'raze') { tx = o.x + 0.5; ty = o.y + 0.5; red = true; } else if (o.k === 'board') { const t = w.byId.get(o.id); if (!t) continue; tx = t.x; ty = t.y; } else continue;
+      if (o.k === 'move') { tx = o.x; ty = o.y; red = !!o.attack; } else if (o.k === 'attack') { const t = w.byId.get(o.id); if (!t || !this.shown(t)) continue; const c = centre(t); tx = c.x; ty = c.y; red = true; } else if (o.k === 'raze') { tx = o.x + 0.5; ty = o.y + 0.5; red = true; } else if (o.k === 'board') { const t = w.byId.get(o.id); if (!t) continue; tx = t.x; ty = t.y; } else if (o.k === 'enrol') { const t = w.byId.get(o.id); if (!t) continue; const c = centre(t); tx = c.x; ty = c.y; } else continue;
       const [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(tx, ty), lift = e.fly ? 50 * z : 6 * z; g.strokeStyle = red ? 'rgba(255,90,80,.85)' : 'rgba(110,255,130,.85)'; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(ax, ay - lift); g.lineTo(bx, by); g.stroke(); g.fillRect(bx - 2.5 * this.dpr, by - 2.5 * this.dpr, 5 * this.dpr, 5 * this.dpr);
     }
     g.setLineDash([]);
     // Shots and blasts
     for (const e of this.fx) {
       const t = e.age / e.life;
-      if (e.k === 'line') {
+      if (e.k === 'line' && e.t0 !== undefined) {
+        const u = Math.min(1, (performance.now() - e.t0) / e.dur!); if (u >= 1) e.age = e.life;
+        const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), far = Math.hypot(e.tx - e.x, e.ty - e.y), sam = e.w === 'sam', arc = sam ? 0 : Math.min(170, 26 + far * 13) * z, ay = ay0 - 22 * z, by = by0 - (e.air ? 44 : 4) * z;
+        const at = (v: number): [number, number] => [ax + (bx - ax) * v, ay + (by - ay) * v - Math.sin(v * Math.PI) * arc], [px, py] = at(u), [qx, qy] = at(Math.max(0, u - 0.02)), turn = Math.atan2(py - qy, px - qx) || -1.2, k = (e.big ? 2.6 : 1.6) * z, len = 15 * k, wide = 3.6 * k;
+        g.save(); g.translate(px, py); g.rotate(turn);
+        g.globalCompositeOperation = 'lighter'; const fl = g.createLinearGradient(-len * 1.9, 0, -len * 0.5, 0); fl.addColorStop(0, 'rgba(255,120,30,0)'); fl.addColorStop(0.6, 'rgba(255,170,60,.9)'); fl.addColorStop(1, '#fff6d0'); g.fillStyle = fl; g.beginPath(); g.moveTo(-len * 0.5, -wide * 0.55); g.lineTo(-len * (1.5 + Math.random() * 0.5), 0); g.lineTo(-len * 0.5, wide * 0.55); g.fill(); g.globalCompositeOperation = 'source-over';
+        g.fillStyle = '#2a2d33'; g.beginPath(); g.moveTo(-len * 0.5, -wide * 1.3); g.lineTo(-len * 0.22, -wide * 0.5); g.lineTo(-len * 0.22, wide * 0.5); g.lineTo(-len * 0.5, wide * 1.3); g.fill();   // fins
+        g.fillStyle = sam ? '#f2f4f6' : '#e9ebee'; g.strokeStyle = '#15171b'; g.lineWidth = Math.max(1, 0.9 * z); g.beginPath(); g.moveTo(-len * 0.5, -wide * 0.5); g.lineTo(len * 0.22, -wide * 0.5); g.lineTo(len * 0.5, 0); g.lineTo(len * 0.22, wide * 0.5); g.lineTo(-len * 0.5, wide * 0.5); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = sam ? '#3b7fd0' : '#c8322c'; g.beginPath(); g.moveTo(len * 0.22, -wide * 0.5); g.lineTo(len * 0.5, 0); g.lineTo(len * 0.22, wide * 0.5); g.fill(); g.fillStyle = '#8a8f98'; g.fillRect(-len * 0.1, -wide * 0.5, len * 0.07, wide);
+        g.restore();
+        if (this.frame % 2 === 0) { const v = Math.max(0, u - 0.03), wx = e.x + (e.tx - e.x) * v, wy = e.y + (e.ty - e.y) * v, zh = 22 * (1 - v) + (e.air ? 44 : 4) * v + Math.sin(v * Math.PI) * arc / z; this.puff('smoke', wx, wy, zh, 0, 0, 0.1, e.big ? 46 : 30, 3 * (e.big ? 1.6 : 1), 10 * (e.big ? 1.6 : 1)); }
+      }
+      else if (e.k === 'line') {
         const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), ay = ay0 - (e.air ? 44 : 12) * z, by = by0 - 8 * z, wp = e.w ?? 'small', arc = wp === 'he' ? 46 * z : wp === 'missile' ? 12 * z : 0;
         const at = (u: number): [number, number] => { const v = Math.max(0, Math.min(1, u)); return [ax + (bx - ax) * v, ay + (by - ay) * v - Math.sin(v * Math.PI) * arc]; }, head = (e.age + 1) / e.life;
         g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';

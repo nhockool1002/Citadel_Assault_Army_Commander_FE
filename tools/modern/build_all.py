@@ -4,6 +4,7 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from render3d import box, cyl, prism, render
+import pose
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out'
 for d in ('units', 'buildings', 'terrain'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
@@ -100,7 +101,9 @@ def spg(camo='olive', gl=0.9, elev=0.45, rockets=0, tracked=True, towed=False): 
     if rockets:
         t += box(-0.18, 0, 0.28, 0.2, 0.3, 0.08, d)
         for r in range(rockets // 4):
-            for k in range(4): t += cyl((-0.42, -0.135+k*0.09, 0.42+r*0.085), (0.16, -0.135+k*0.09, 0.42+r*0.085+0.58*math.tan(0.36)), 0.036, d if (r+k) % 2 else c, 6)
+            ang = 0.05 + pose.RAISE * 0.8
+            for k in range(4): t += cyl((-0.42, -0.135+k*0.09, 0.42+r*0.085*math.cos(ang)), (-0.42+0.58*math.cos(ang), -0.135+k*0.09, 0.42+r*0.085*math.cos(ang)+0.58*math.sin(ang)), 0.036, d if (r+k) % 2 else c, 6)
+        if pose.RAISE: t += cyl((-0.1, 0.12, 0.3), (-0.05, 0.12, 0.62), 0.016, STEEL, 5) + cyl((-0.1, -0.12, 0.3), (-0.05, -0.12, 0.62), 0.016, STEEL, 5)
         t += stripe(-0.42, 0.27, 0.1, 0.3)
     else: t += box(-0.16, 0, 0.26, 0.5, 0.42, 0.2, c, 0.12) + gun(0.0, 0.40, gl, 0.04, 0, elev) + stripe(-0.2, 0.465)
     return t
@@ -114,12 +117,16 @@ def apc(camo='olive', n=4, L=0.96, turret=None, tracked=False, high=False):   # 
     elif turret == 'aa': t += prism(0.0, 0, top, 0.17, 0.11, c, 8) + gun(0.05, top+0.07, 0.48, 0.012, -0.05, 0.5, False) + gun(0.05, top+0.07, 0.48, 0.012, 0.05, 0.5, False) + gun(0.05, top+0.11, 0.48, 0.012, -0.05, 0.5, False) + gun(0.05, top+0.11, 0.48, 0.012, 0.05, 0.5, False) + prism(-0.14, 0, top+0.11, 0.08, 0.02, GREY, 8)
     elif turret == 'sam':
         t += box(-0.1, 0, top, 0.2, 0.3, 0.1, d)
-        for k in (-1, 1): t += cyl((-0.34, k*0.1, top+0.12), (0.2, k*0.1, top+0.36), 0.045, WHITE, 8) + cyl((0.2, k*0.1, top+0.36), (0.27, k*0.1, top+0.39), 0.03, TEAM, 8)
+        ang = 0.08 + pose.RAISE * 0.9
+        for k in (-1, 1): e_ = (-0.34 + 0.58*math.cos(ang), k*0.1, top+0.12 + 0.58*math.sin(ang)); t += cyl((-0.34, k*0.1, top+0.12), e_, 0.045, WHITE, 8) + cyl(e_, (e_[0] + 0.08*math.cos(ang), k*0.1, e_[2] + 0.08*math.sin(ang)), 0.03, TEAM, 8)
     elif turret == 'dish': t += cyl((-0.1, 0, top), (-0.1, 0, top+0.2), 0.015, DARK, 5) + prism(-0.1, 0, top+0.2, 0.17, 0.02, GREY, 12, 1, -0.3) + cyl((0.2, 0.12, top), (0.2, 0.12, top+0.45), 0.006, DARK, 3) + cyl((0.2, -0.12, top), (0.2, -0.12, top+0.38), 0.006, DARK, 3)
     elif turret == 'crane': t += cyl((-0.25, 0, top), (0.25, 0, top+0.32), 0.022, YELLOW, 6) + cyl((0.25, 0, top+0.32), (0.25, 0, top+0.12), 0.006, DARK, 3) + box(-0.3, 0, top, 0.2, 0.3, 0.08, YELLOW)
     elif turret == 'bridge': t += box(0.05, 0, top+0.02, L+0.5, 0.3, 0.035, STEEL) + box(0.05, 0, top+0.07, L+0.3, 0.3, 0.035, GREY_D) + box(L/2+0.12, 0, 0.03, 0.05, 0.62, 0.2, DARK, 0.1)
     elif turret == 'flame': t += prism(0.0, 0, top, 0.14, 0.09, c, 8) + gun(0.1, top+0.04, 0.34, 0.03, brake=False) + cyl((-0.3, 0.1, top), (-0.3, 0.1, top+0.16), 0.06, (176,60,44), 8) + cyl((-0.3, -0.1, top), (-0.3, -0.1, top+0.16), 0.06, (176,60,44), 8) + prism(0.47, 0, top+0.02, 0.03, 0.05, (240,150,50), 6)
-    elif turret == 'missile': t += box(-0.1, 0, top, 0.3, 0.3, 0.05, d) + cyl((-0.42, 0, top+0.1), (0.36, 0, top+0.3), 0.07, WHITE, 10) + cyl((0.36, 0, top+0.3), (0.5, 0, top+0.335), 0.04, TEAM, 8)
+    elif turret == 'missile':
+        ang = 0.06 + pose.RAISE * 1.0; e_ = (-0.42 + 0.8*math.cos(ang), 0, top+0.1 + 0.8*math.sin(ang))
+        t += box(-0.1, 0, top, 0.3, 0.3, 0.05, d) + cyl((-0.42, 0, top+0.1), e_, 0.07, WHITE, 10) + cyl(e_, (e_[0] + 0.14*math.cos(ang), 0, e_[2] + 0.14*math.sin(ang)), 0.04, TEAM, 8)
+        if pose.RAISE: t += cyl((-0.05, 0, top+0.05), (-0.1, 0, top+0.45), 0.02, STEEL, 5)
     elif turret == 'drone': t += box(-0.1, 0, top, 0.5, 0.3, 0.03, d) + cyl((-0.3, 0, top+0.03), (0.2, 0, top+0.12), 0.012, DARK, 4)
     elif turret == 'harvest': t += box(-0.12, 0, top-0.05, 0.56, 0.42, 0.14, YELLOW, 0.1) + box(-0.12, 0, top+0.09, 0.46, 0.32, 0.02, (120,90,40)) + box(L/2+0.06, 0, 0.03, 0.1, 0.56, 0.16, DARK, 0.2)
     for sd in (-1, 1): t += box(L/2-0.02, sd*0.15, z+0.1, 0.02, 0.07, 0.04, (236, 226, 170)) + box(0.0, sd*0.225, z+0.11, L*0.7, 0.012, 0.025, d) + box(-L/2+0.2, sd*0.226, z+0.03, 0.16, 0.012, 0.14, d)
@@ -173,6 +180,17 @@ def building(kind):
     elif kind == 'wall': B(0, 0, 0, 1.0, 1.0, 0.55, CONC); B(0, 0, 0.55, 1.0, 1.0, 0.04, ROOF); [B(x, y, 0.59, 0.05, 0.05, 0.16, DARK) for x, y in ((-0.45, -0.45), (0.45, -0.45), (-0.45, 0.45), (0.45, 0.45))]
     elif kind == 'gate': B(0, -0.42, 0, 1.0, 0.16, 0.8, CONC); B(0, 0.42, 0, 1.0, 0.16, 0.8, CONC); B(0, 0, 0.66, 1.0, 1.0, 0.14, ROOF); B(0, 0, 0.05, 0.12, 0.66, 0.5, TEAM); B(0, 0, 0.8, 0.4, 0.4, 0.05, YELLOW)
     elif kind == 'silo': pad(2.6, 2.6); P(0, 0, 0.05, 0.95, 0.5, CONC, 14, 1, 0.1); P(0, 0, 0.55, 0.7, 0.04, DARK, 14); C((0, 0, 0.2), (0, 0, 1.5), 0.2, WHITE, 12); P(0, 0, 1.5, 0.2, 0.3, TEAM, 12, 1, 0.95); [t.extend(fin(0.0, 0.25, 0.3, 0.6, GREY_D, y)) for y in (-0.2, 0.2)]; B(-1.0, 0.9, 0.05, 0.5, 0.5, 0.4, YELLOW); [B(math.cos(a)*1.1, math.sin(a)*1.1, 0.05, 0.12, 0.12, 0.3, YELLOW) for a in (0.8, 2.4, 3.9, 5.5)]
+    elif kind == 'cloner':
+        pad(2.8, 2.8); B(-0.5, 0, 0.05, 1.3, 2.2, 0.7, CONC); B(-0.5, 0, 0.75, 1.36, 2.26, 0.07, ROOF)
+        for y in (-0.7, 0.0, 0.7): C((0.65, y, 0.05), (0.65, y, 0.15), 0.3, GREY_D, 12); C((0.65, y, 0.15), (0.65, y, 0.95), 0.25, (120, 230, 170), 12); C((0.65, y, 0.95), (0.65, y, 1.05), 0.3, GREY_D, 12); C((0.65, y, 0.25), (0.65, y, 0.75), 0.09, (40, 120, 80), 6); C((0.0, y, 0.6), (0.6, y, 0.95), 0.03, STEEL, 5)
+        C((-0.9, -0.8, 0.82), (-0.9, -0.8, 1.5), 0.02, DARK, 4); P(-0.9, -0.8, 1.5, 0.08, 0.08, (120, 230, 170), 8)
+    elif kind == 'academy':
+        pad(3.8, 2.8); B(-1.2, 0.6, 0.05, 1.2, 1.4, 0.6, (124, 134, 96)); B(-1.2, 0.6, 0.65, 1.26, 1.46, 0.07, ROOF); B(0.6, -0.2, 0.05, 2.2, 1.9, 0.02, (176, 156, 110))
+        for x in (0.0, 0.5, 1.0): B(x, -0.9, 0.07, 0.06, 0.4, 0.3, (120, 96, 60)); B(x, -0.9, 0.37, 0.3, 0.4, 0.03, (120, 96, 60))   # hurdles
+        for y in (0.1, 0.5): B(1.5, y, 0.07, 0.04, 0.26, 0.4, WHITE); B(1.52, y, 0.3, 0.012, 0.12, 0.12, (200, 50, 40) if False else (40, 40, 44))   # targets
+        for x in (-0.2, 0.3): B(x, 0.5, 0.07, 0.3, 0.2, 0.14, (160, 144, 104), taper=0.2)
+        C((0.2, -0.2, 0.07), (0.2, -0.2, 1.0), 0.03, STEEL, 5); C((0.9, -0.2, 0.07), (0.9, -0.2, 1.0), 0.03, STEEL, 5); C((0.2, -0.2, 1.0), (0.9, -0.2, 1.0), 0.03, STEEL, 5)   # climbing frame
+        P(-1.2, 0.6, 0.72, 0.2, 0.03, YELLOW, 5)
     elif kind == 'depot': pad(2.4, 2.0); B(0, 0, 0.05, 1.8, 1.4, 0.5, (124,134,96)); B(0, 0, 0.55, 1.9, 1.5, 0.25, ROOF, taper=0.6); B(0.91, 0, 0.05, 0.02, 0.8, 0.4, DARK); B(1.1, 0.6, 0.05, 0.3, 0.3, 0.3, (150,110,60)); B(1.1, -0.55, 0.05, 0.3, 0.3, 0.22, (150,110,60)); B(0, 0, 0.5, 1.84, 1.44, 0.05, ROOF)
     # Whose it is: a flag at the near corner, and a painted panel by the door
     WIN, LIT = (58, 92, 122), (232, 214, 150)
@@ -192,11 +210,13 @@ def building(kind):
     elif kind == 'airfield': wy(1.5, -2.1, -1.1, 0.22, 3); wx(-1.0, 0.6, 1.4, 0.22, 2); B(2.2, 1.0, 0.05, 0.016, 0.6, 0.3, DARK); [B(-1.6 + i * 0.9, 0.05, 0.071, 0.5, 0.05, 0.004, YELLOW) for i in range(5)]; C((0.6, 1.1, 1.33), (0.6, 1.1, 1.75), 0.012, DARK, 4); t.extend(wing(1.0, 0.3, 0.3, 0.14, GREY, 0.14, 0.3)); C((0.7, -0.5, 0.14), (1.4, -0.5, 0.14), 0.05, GREY, 8); t.extend(fin(0.74, 0.14, 0.14, 0.17, GREY_D, -0.5))
     elif kind == 'radar': wx(0.7, -0.5, 0.5, 0.22, 3); wy(0.7, -0.5, 0.5, 0.22, 3); B(0.71, 0, 0.05, 0.012, 0.2, 0.14, DARK); vents([(-0.4, 0.4, 0.6)])
     elif kind == 'tech': wy(1.1, -0.9, 0.9, 0.18, 5); wx(1.1, -0.9, 0.9, 0.18, 5); [B(0, 0, z, 1.84, 1.84, 0.02, WHITE) for z in (0.78, 1.0)]; [B(0, 0, z, 1.34, 1.34, 0.02, WHITE) for z in (1.42, 1.6)]; B(1.11, 0, 0.05, 0.012, 0.4, 0.34, DARK)
+    elif kind == 'cloner': wx(0.15, -0.9, 0.9, 0.35, 4); wy(1.1, -1.0, 0.0, 0.35, 3)
+    elif kind == 'academy': wx(-0.6, 0.05, 1.15, 0.28, 3); wy(1.3, -1.7, -0.7, 0.28, 3); B(-0.59, 0.6, 0.05, 0.012, 0.24, 0.3, DARK)
     elif kind == 'depot': wy(0.7, -0.7, 0.7, 0.26, 4); [B(1.15, 0.0 + i * 0.01, 0.05 + i * 0.3, 0.3, 0.3, 0.3, (150, 110, 60)) for i in range(1)]; C((-0.6, 0.85, 0.05), (-0.6, 0.85, 0.35), 0.11, (176, 60, 44), 10); C((-0.35, 0.85, 0.05), (-0.35, 0.85, 0.35), 0.11, (70, 90, 120), 10)
     elif kind == 'silo': [B(math.cos(a_) * 0.95, math.sin(a_) * 0.95, 0.05, 0.1, 0.1, 0.6, DARK) for a_ in (0.4, 2.0, 3.6, 5.2)]; [B(0, 0, 0.56 + 0.002, 1.5, 0.08, 0.004, YELLOW), B(0, 0, 0.56 + 0.002, 0.08, 1.5, 0.004, YELLOW)]
     elif kind == 'bunker': [B(0.6, y, 0.3, 0.3, 0.2, 0.1, (160, 144, 104), taper=0.2) for y in (-0.5, 0.5)]; t.extend(gun(0.7, 0.24, 0.3, 0.014, brake=False))
     elif kind == 'wall': [B(0, y, 0.59, 1.0, 0.04, 0.05, DARK) for y in (-0.45, 0.45)]; B(0.503, 0, 0.15, 0.004, 0.7, 0.04, CONC_D); B(0, 0.503, 0.15, 0.7, 0.004, 0.04, CONC_D)
-    corner = {'hq': 1.6, 'power': 1.2, 'refinery': 1.25, 'barracks': 1.0, 'factory': 1.45, 'airfield': 1.5, 'radar': 0.95, 'tech': 1.3, 'depot': 0.9, 'silo': 1.1}.get(kind)
+    corner = {'cloner': 1.15, 'academy': 1.2, 'hq': 1.6, 'power': 1.2, 'refinery': 1.25, 'barracks': 1.0, 'factory': 1.45, 'airfield': 1.5, 'radar': 0.95, 'tech': 1.3, 'depot': 0.9, 'silo': 1.1}.get(kind)
     if corner: C((corner, corner, 0.05), (corner, corner, 1.05), 0.022, DARK, 5); t.extend(fin(corner + 0.17, 0.26, 0.34, 0.78, TEAM, corner)); B(corner - 0.25, corner - 0.25, 0.05, 0.5, 0.5, 0.012, TEAM)
     return t
 def prop(kind):
@@ -256,7 +276,7 @@ UNITS = [  # id, Vietnamese name, model, sprite size, scale
  ('au_recon', 'Úc · Trinh sát đặc nhiệm', lambda: S_((160,146,104), (120,108,76), 'boonie', (120,108,76), 'sniper'), 56, 1.7), ('ca_sniper', 'Canada · Bắn tỉa tầm cực xa', lambda: S_((150,156,150), (112,118,112), 'hood', (200,204,200), 'sniper'), 56, 1.7), ('br_jungle', 'Brazil · Biệt kích rừng rậm', lambda: S_((60,90,56), (42,66,40), 'boonie', (42,66,40), 'flame'), 56, 1.7),
  ('mx_light', 'Mexico · Xe tấn công hạng nhẹ', lambda: apc('tan', 2, 0.7, 'mg') + cyl((-0.2, 0.2, 0.3), (0.1, 0.2, 0.5), 0.012, DARK, 4), 88, 1.0), ('za_mrap', 'Nam Phi · Xe bọc thép chống mìn', lambda: lift(apc('tan', 2, 0.9, 'mg', high=True), 0.05) + wheels([-0.3, 0.3], 0.5, 0.14), 100, 0.95), ('cu_guerrilla', 'Cuba · Du kích', lambda: S_((110,120,84), (82,90,60), 'cap', (82,90,60), 'rifle'), 48, 1.7),
 ]
-BUILDINGS = [('hq', 'Sở chỉ huy', 352, 1.0), ('power', 'Nhà máy điện', 288, 1.0), ('refinery', 'Nhà máy lọc quặng', 336, 1.0), ('barracks', 'Trại lính', 272, 1.0), ('factory', 'Xưởng xe', 400, 1.0), ('airfield', 'Sân bay', 448, 1.0), ('radar', 'Trạm radar', 256, 1.0), ('tech', 'Trung tâm công nghệ', 320, 1.0), ('depot', 'Kho quân nhu', 240, 1.0), ('bunker', 'Lô cốt', 176, 1.0), ('aa', 'Trận địa phòng không', 176, 1.0), ('wall', 'Tường', 112, 1.0), ('gate', 'Cổng', 112, 1.0), ('silo', 'Bệ phóng tên lửa', 288, 1.0)]
+BUILDINGS = [('hq', 'Sở chỉ huy', 352, 1.0), ('power', 'Nhà máy điện', 288, 1.0), ('refinery', 'Nhà máy lọc quặng', 336, 1.0), ('barracks', 'Trại lính', 272, 1.0), ('factory', 'Xưởng xe', 400, 1.0), ('airfield', 'Sân bay', 448, 1.0), ('radar', 'Trạm radar', 256, 1.0), ('tech', 'Trung tâm công nghệ', 320, 1.0), ('depot', 'Kho quân nhu', 240, 1.0), ('bunker', 'Lô cốt', 176, 1.0), ('aa', 'Trận địa phòng không', 176, 1.0), ('wall', 'Tường', 112, 1.0), ('gate', 'Cổng', 112, 1.0), ('silo', 'Bệ phóng tên lửa', 288, 1.0), ('cloner', 'Nhà nhân đôi', 272, 1.0), ('academy', 'Nhà huấn luyện', 336, 1.0)]
 PROPS = [('tree_a', 'Cây lá rộng'), ('tree_b', 'Cây thông'), ('tree_c', 'Cây cọ'), ('rock', 'Đá'), ('ore', 'Quặng'), ('oil', 'Giếng dầu'), ('bridge', 'Nhịp cầu'), ('house', 'Nhà dân'), ('crate', 'Thùng tiếp tế'), ('crate_money', 'Thùng tiền'), ('crate_medic', 'Thùng cứu thương'), ('barrel', 'Thùng phuy')]
 TILES = ['grass', 'grass2', 'dirt', 'sand', 'water', 'road', 'ore', 'snow']
 

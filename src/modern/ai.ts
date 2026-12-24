@@ -33,6 +33,7 @@ export function botThink(w: World, owner: number): void {
     const wanted: Partial<Record<BuildingId, number>> = {}; let pick: BuildingId | null = lowPower(p) || p.made - p.used < 20 ? 'power' : null;
     if (!pick) for (const t of ORDER) { wanted[t] = (wanted[t] ?? 0) + 1; if (count(t) < wanted[t]!) { pick = t; break; } }
     if (!pick && w.setup.nukes && !count('silo') && p.credits > 7000) pick = 'silo';
+    if (!pick && count('tech') && !count('cloner') && p.credits > 5000) pick = 'cloner';
     if (!pick && w.sea && !count('shipyard') && count('tech') && p.credits > 2500) pick = 'shipyard';
     if (pick) { const why = buildBlocker(w, owner, pick, 0, 0, false); if (!why) { const at = spot(w, owner, pick, hq); if (at) apply(w, owner, { k: 'build', type: pick, x: at.x, y: at.y }); } else if (why === 'Không đủ tiền') saving = BUILDINGS[pick].cost; }
   }

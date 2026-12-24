@@ -139,3 +139,27 @@ describe('test aids', () => {
     addBuilding(w, 0, 'silo', hq.x + 9, hq.y - 5, true); expect(buildBlocker(w, 0, 'silo', 0, 0, false)).toBe('');
   });
 });
+
+describe('the special buildings and flying missiles', () => {
+  it('doubles every soldier and vehicle bought once the doubling house stands', () => {
+    const w = still(2, ['vn', 'us']), mcv = w.ents.find(e => e.owner === 0 && e.type === 'mcv')!; apply(w, 0, { k: 'deploy', id: mcv.id }); tick(w, 12);
+    const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!; for (const [t, dx, dy] of [['power', 5, 0], ['barracks', -4, 0], ['refinery', 0, 5], ['factory', 0, -4], ['radar', 5, 4], ['tech', -4, 4]] as const) addBuilding(w, 0, t, hq.x + dx, hq.y + dy, true);
+    apply(w, 0, { k: 'cheat', what: 'power' }); tick(w, 12); const b = w.ents.find(e => e.owner === 0 && e.type === 'barracks')!, f = w.ents.find(e => e.owner === 0 && e.type === 'factory')!, n = (t: string) => w.ents.filter(e => e.owner === 0 && e.type === t).length;
+    const men = n('rifleman'); apply(w, 0, { k: 'train', at: b.id, type: 'rifleman' }); tick(w, 100); expect(n('rifleman')).toBe(men + 1);
+    addBuilding(w, 0, 'cloner', hq.x + 9, hq.y - 4, true); tick(w, 12); apply(w, 0, { k: 'train', at: b.id, type: 'rifleman' }); apply(w, 0, { k: 'train', at: f.id, type: 'mbt' }); tick(w, 300);
+    expect(n('rifleman')).toBe(men + 3); expect(n('mbt')).toBe(2); expect(buildBlocker(w, 0, 'cloner', 0, 0, false)).toBe('Mỗi nước chỉ có một Nhà nhân đôi');
+  });
+  it('sells a star at the training house: several at once, half price then full price, two stars at most', () => {
+    const w = still(2, ['vn', 'us']), s = w.field.starts[0], yard = addBuilding(w, 0, 'academy', s.x + 4, s.y + 3, true), tank = addUnit(w, 0, 'mbt', s.x + 1.5, s.y + 8.5), man = addUnit(w, 0, 'rifleman', s.x + 2.5, s.y + 8.5), jet = addUnit(w, 0, 'fighter', s.x + 3.5, s.y + 8.5), money = w.players[0].credits;
+    apply(w, 0, { k: 'enrol', ids: [tank.id, man.id, jet.id], at: yard.id }); expect(jet.order.k).toBe('idle'); tick(w, 400);
+    expect(tank.kills).toBe(3); expect(man.kills).toBe(3); expect(w.players[0].credits).toBe(money - 500 - 50);
+    apply(w, 0, { k: 'enrol', ids: [tank.id], at: yard.id }); tick(w, 200); expect(tank.kills).toBe(7); expect(w.players[0].credits).toBe(money - 550 - 1000);
+    apply(w, 0, { k: 'enrol', ids: [tank.id], at: yard.id }); expect(tank.order.k).toBe('idle');
+    w.players[0].credits = 10; apply(w, 0, { k: 'enrol', ids: [man.id], at: yard.id }); tick(w, 200); expect(man.kills).toBe(3); expect(w.players[0].credits).toBe(10);
+  });
+  it('makes a rocket take time to arrive and do its harm only when it lands', () => {
+    const w = still(2, ['vn', 'us']), s = w.field.starts[0], gun = addUnit(w, 0, 'mlrs', s.x + 0.5, s.y + 6.5), foe = addUnit(w, 1, 'mbt', s.x + 9.5, s.y + 6.5); foe.max = foe.hp = 5000; foe.order = { k: 'move', x: foe.x, y: foe.y };
+    apply(w, 0, { k: 'attack', ids: [gun.id], target: foe.id }); let fired = -1, hit = -1; for (let i = 0; i < 120 && hit < 0; i++) { step(w); if (fired < 0 && w.shells.length) fired = w.tick; if (foe.hp < 5000) hit = w.tick; w.events = []; }
+    expect(fired).toBeGreaterThan(0); expect(hit - fired).toBeGreaterThanOrEqual(15);
+  });
+});
