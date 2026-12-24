@@ -63,22 +63,70 @@ const drum = (at: number, peak = 0.9) => { tone(at, 'sine', 118, 46, peak, 0.004
 const gong = (at: number, peak = 0.5) => { for (const [ratio, level, length] of [[1, 1, 4.5], [1.48, 0.5, 3.2], [2.02, 0.4, 2.6], [2.74, 0.25, 1.8], [4.1, 0.12, 1.1]]) tone(at, 'sine', 92 * ratio, 90 * ratio, peak * level, 0.012, length, 0.6); };
 const clang = (at: number, peak = 0.16) => { const base = 1500 + Math.random() * 1400; for (const [ratio, level] of [[1, 1], [1.53, 0.7], [2.31, 0.5], [3.17, 0.3]]) tone(at, 'triangle', base * ratio, base * ratio * 0.985, peak * level, 0.002, 0.16 + Math.random() * 0.2, 0.5); hiss(at, 'highpass', 5000, 1, peak * 0.6, 0.001, 0.04); };
 
-/** The background tune: wanders up and down the five notes, never the same twice. */
+/** Brass: two saws a shade apart, opened and closed by a filter the way a horn swells. */
+function brass(at: number, semitones: number, length: number, peak: number): void {
+  const f = ctx!.createBiquadFilter(), g = ctx!.createGain(), freq = hz(semitones);
+  f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(freq * 1.5, at); f.frequency.linearRampToValueAtTime(freq * 5, at + Math.min(0.12, length * 0.4)); f.frequency.linearRampToValueAtTime(freq * 2.6, at + length);
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + 0.04); g.gain.setValueAtTime(peak * 0.85, at + Math.max(0.05, length - 0.08)); g.gain.linearRampToValueAtTime(0.0001, at + length + 0.05);
+  for (const cents of [-7, 7]) { const o = ctx!.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = cents; o.connect(f); o.start(at); o.stop(at + length + 0.1); }
+  f.connect(g); out(g, 0.6);
+}
+const rim = (at: number, peak: number) => { hiss(at, 'bandpass', 1900, 4, peak, 0.001, 0.05); tone(at, 'triangle', 420, 300, peak * 0.6, 0.001, 0.04, 0.2); };
+
+export type Music = 'calm' | 'march' | 'battle';
+let music: Music = 'calm';
+/** Which score plays: the quiet zither tune, the marching theme, or the same theme driven harder for a fight. */
+export function setMusic(mode: Music): void { if (mode !== music) { music = mode; } }
+
+/** The quiet tune: wanders up and down the five notes, never the same twice. */
+function calm(): void {
+  const beat = 0.62, bar = step % 16;
+  if (bar === 0 || (bar === 8 && Math.random() < 0.5)) pluck(nextNote, SCALE[degree % 5] + 12 * Math.floor(degree / 5) - 24, 0.2);
+  if (Math.random() < (bar % 4 === 0 ? 0.95 : 0.55)) {
+    degree = Math.max(3, Math.min(13, degree + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)]));
+    const note = SCALE[degree % 5] + 12 * Math.floor(degree / 5) - 12;
+    pluck(nextNote, note, 0.16); if (Math.random() < 0.18) pluck(nextNote + beat / 2, note + (Math.random() < 0.5 ? 0 : SCALE[(degree + 1) % 5] - SCALE[degree % 5]), 0.1);
+  }
+  if (bar === 4 && Math.random() < 0.4) flute(nextNote, SCALE[(degree + 2) % 5] + 12 * Math.floor(degree / 5) - 12, beat * 6, 0.05);
+  if (bar === 0 && Math.random() < 0.3) drum(nextNote, 0.25);
+  nextNote += beat; step++;
+}
+// The marching theme, in A minor on the five-note scale. Each note: [step in the phrase, semitones above A, length in steps]; 16 steps to the bar, four bars to a phrase.
+const THEMES: Array<Array<[number, number, number]>> = [
+  [[0, 0, 4], [4, 7, 4], [8, 5, 2], [10, 7, 2], [12, 10, 4], [16, 12, 6], [22, 10, 2], [24, 7, 8], [32, 5, 4], [36, 7, 2], [38, 10, 2], [40, 12, 4], [44, 15, 4], [48, 12, 6], [54, 10, 2], [56, 12, 8]],
+  [[0, 7, 2], [2, 10, 2], [4, 12, 4], [8, 15, 4], [12, 12, 4], [16, 10, 4], [20, 7, 4], [24, 5, 8], [32, 7, 2], [34, 10, 2], [36, 12, 4], [40, 17, 4], [44, 15, 4], [48, 12, 12]],
+  [[0, 12, 3], [3, 12, 1], [4, 15, 4], [8, 17, 6], [14, 15, 2], [16, 12, 4], [20, 10, 2], [22, 12, 2], [24, 7, 8], [32, 10, 3], [35, 10, 1], [36, 12, 4], [40, 15, 4], [44, 17, 4], [48, 19, 8], [56, 12, 8]],
+];
+const ROOTS = [0, 5, -2, 0]; // the bass under each bar: A, D, G, A
+/** The heroic score: war drums, a low brass drone, and the theme on horns, with the zither answering. */
+function march(hard: boolean): void {
+  const tick = hard ? 0.215 : 0.255, phrase = Math.floor(step / 64), at = step % 64, bar = Math.floor(at / 16), beat = at % 16, t = nextNote, intro = phrase === 0;
+  // Drums: the big one on the strong beats, sticks on the rim between
+  if (beat === 0 || beat === 8) drum(t, 0.75); else if (beat === 6 || beat === 12 || (beat === 14 && bar % 2 === 1)) drum(t, 0.42);
+  if (beat % 2 === 1 && (hard || beat % 4 === 3)) rim(t, hard ? 0.09 : 0.06);
+  if (hard && (beat === 3 || beat === 11)) drum(t, 0.3);
+  if (bar === 3 && beat >= 12) drum(t + tick / 2, 0.3 + (beat - 12) * 0.08); // a roll into the next phrase
+  if (at === 0 && phrase % 2 === 0) gong(t, 0.28);
+  // Bass: root and fifth, held for the bar and struck again halfway
+  if (beat === 0 || beat === 8) { brass(t, ROOTS[bar] - 24, tick * 7.5, 0.11); brass(t, ROOTS[bar] - 17, tick * 7.5, 0.05); }
+  // The theme: horns, an octave doubling on every other phrase, and a fifth under the long notes
+  if (!intro) for (const [when, note, length] of THEMES[(phrase - 1) % THEMES.length]) {
+    if (when !== at) continue;
+    brass(t, note - 12, length * tick * 0.92, 0.1);
+    if (phrase % 2 === 0) brass(t, note, length * tick * 0.92, 0.045);
+    if (length >= 6) brass(t, note - 17, length * tick * 0.92, 0.04);
+  }
+  // Zither: runs up the chord on the off-beats
+  if (beat % 4 === 2 && (phrase + bar) % 2 === 0) { const r = ROOTS[bar]; [0, 7, 12].forEach((n, i) => pluck(t + i * tick * 0.5, r + n, 0.07)); }
+  if (intro && bar >= 2 && beat === 0) flute(t, 12, tick * 14, 0.05);
+  nextNote += tick; step++;
+}
 function compose(): void {
   if (!ctx || !enabled) return;
-  while (nextNote < ctx.currentTime + 0.6) {
-    const beat = 0.62, bar = step % 16;
-    if (bar === 0 || (bar === 8 && Math.random() < 0.5)) pluck(nextNote, SCALE[degree % 5] + 12 * Math.floor(degree / 5) - 24, 0.2); // a low string under the tune
-    if (Math.random() < (bar % 4 === 0 ? 0.95 : 0.55)) {
-      degree = Math.max(3, Math.min(13, degree + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)]));
-      const note = SCALE[degree % 5] + 12 * Math.floor(degree / 5) - 12;
-      pluck(nextNote, note, 0.16); if (Math.random() < 0.18) pluck(nextNote + beat / 2, note + (Math.random() < 0.5 ? 0 : SCALE[(degree + 1) % 5] - SCALE[degree % 5]), 0.1);
-    }
-    if (bar === 4 && Math.random() < 0.4) flute(nextNote, SCALE[(degree + 2) % 5] + 12 * Math.floor(degree / 5) - 12, beat * 6, 0.05);
-    if (bar === 0 && Math.random() < 0.3) drum(nextNote, 0.25);
-    nextNote += beat; step++;
-  }
+  if (music !== playing) { playing = music; step = 0; nextNote = Math.max(nextNote, ctx.currentTime + 0.15); }
+  while (nextNote < ctx.currentTime + 0.6) { if (playing === 'calm') calm(); else march(playing === 'battle'); }
 }
+let playing: Music = 'calm';
 
 /** Call from the first tap or key press: the browser lets sound start only then. */
 export function unlockSound(): void {

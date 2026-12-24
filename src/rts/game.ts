@@ -1,5 +1,5 @@
 import type { Assets } from '../engine/assets';
-import { play as sound, setSound, soundOn, unlockSound } from '../engine/sound';
+import { play as sound, setMusic, setSound, soundOn, unlockSound } from '../engine/sound';
 import { BUILDING_TYPES, BUILDINGS, TICKS_PER_SEC, UNIT_TYPES, UNITS, type BuildingType, type UnitType } from './data';
 import { FOREST } from './map';
 import { BUILDING, MINE, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, type Command, type Ent, type Setup, type World } from './sim';
@@ -27,6 +27,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   let look = 0, mouseSeen = false;
   const lastLook: Partial<Record<BuildingType, number>> = {};
   let tab: 'b' | 'u' = 'b', placing: BuildingType | null = null, amove = false, mouse = { x: 0, y: 0 }, drag: { x0: number; y0: number; moved: boolean } | null = null, panning: { x: number; y: number } | null = null;
+  let fightAt = -1e9;
+  setMusic('march');
   let speed = 1, paused = false, over = false, alertText = '', alertUntil = 0, lastAlert = { x: 0, y: 0 }, lastClick = { t: 0, id: 0 };
   const held = new Set<string>();
   const start = w.ents.find((e) => e.owner === me && e.kind === BUILDING)!;
@@ -206,7 +208,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     resolve({ won: w.winner === team, world: w, me, seconds: w.tick / TICKS_PER_SEC });
   };
   const finish = (won: boolean) => {
-    over = true; paused = false; view.fogOn = false; view.updateFog(); sound(won ? 'victory' : 'alarm');
+    over = true; paused = false; setMusic(won ? 'march' : 'calm'); view.fogOn = false; view.updateFog(); sound(won ? 'victory' : 'alarm');
     const rows = w.players.filter((p) => p.id).map((p) => `<tr class="${p.team === w.winner ? 'win' : ''}"><td><span style="color:${p.colour}">■</span> ${p.name}</td><td>${p.team}</td><td>${p.stats.unitsBuilt}</td><td>${p.stats.unitsKilled}</td><td>${p.stats.unitsLost}</td><td>${p.stats.buildingsDestroyed}</td><td>${p.stats.goldGathered}</td><td>${p.stats.woodGathered}</td></tr>`).join('');
     const o = slot('over'); o.hidden = false;
     o.innerHTML = `<div class="card wide"><h2 class="${won ? 'won' : 'lost'}">${won ? 'Chiến thắng' : 'Thất bại'}</h2><p>Thời gian trận: ${clock(w.tick / TICKS_PER_SEC)}</p>
@@ -228,7 +230,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
         owed -= 1; step(w, pending.splice(0)); view.addEvents(w.events);
         for (const ev of w.events) {
           if (ev.k === 'attacked' && ev.owner === me) { const p = view.toScreen(ev.x, ev.y); if (p.x < 0 || p.y < 0 || p.x > canvas.width || p.y > canvas.height) { if (performance.now() > alertUntil) sound('alarm'); say('Quân ta đang bị tấn công! (dấu cách để tới)', ev.x, ev.y); } }
-          else if (ev.k === 'shot' && Math.random() < 0.15) { const p = view.toScreen(ev.x1, ev.y1); if (p.x > 0 && p.y > 0 && p.x < canvas.width && p.y < canvas.height) sound('clash'); }
+          if ((ev.k === 'hit' || ev.k === 'shot') && w.tick % 4 === 0) { const p = view.toScreen(ev.k === 'hit' ? ev.x : ev.x1, ev.k === 'hit' ? ev.y : ev.y1); if (p.x > 0 && p.y > 0 && p.x < canvas.width && p.y < canvas.height) fightAt = now; }
+          if (ev.k === 'shot' && Math.random() < 0.15) { const p = view.toScreen(ev.x1, ev.y1); if (p.x > 0 && p.y > 0 && p.x < canvas.width && p.y < canvas.height) sound('clash'); }
           else if (ev.k === 'built' && ev.owner === me && ev.type in BUILDINGS) say(`${BUILDINGS[ev.type as BuildingType].name} đã xây xong`);
         }
         if (w.tick % 5 === 0) view.updateFog();
@@ -236,6 +239,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       }
       if (ran > 8) owed = 0;
     }
+    // The score drives harder while there is fighting on screen, and eases off a few seconds after.
+    if (!over) setMusic(now - fightAt < 6000 ? 'battle' : 'march');
     const box = drag?.moved ? { x0: drag.x0, y0: drag.y0, x1: mouse.x, y1: mouse.y } : null;
     view.render(selected, ghostAt(), box, me);
     if (frame++ % 6 === 0) panels();

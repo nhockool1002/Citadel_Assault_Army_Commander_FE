@@ -1,6 +1,7 @@
 import { COLOURS, DIFFICULTIES, BOTS, type Difficulty } from './data';
 import { MAPS, makeMap, WATER, FOREST, ROCK, BRIDGE, type GameMap } from './map';
 import type { Setup } from './sim';
+import { setMusic, unlockSound } from '../engine/sound';
 
 export interface Skirmish { setup: Setup; me: number; fog: boolean }
 interface Saved { map: string; colour: string; team: number; name: string; res: number; fog: boolean; bots: Array<{ level: Difficulty; team: number }> }
@@ -59,7 +60,9 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
       else if (el.dataset.f === 'colour') saved.colour = el.value; else if (el.dataset.f === 'team') saved.team = Number(el.value); else if (el.dataset.f === 'name') { saved.name = el.value.trim() || 'Thống lĩnh'; save(); return; }
       save(); draw();
     };
+    setMusic('march');
     const click = (e: Event) => {
+      unlockSound();
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return;
       switch (b.dataset.a) {
         case 'single': screen = 'setup'; break; case 'keys': screen = 'keys'; break; case 'back': screen = 'title'; break;
