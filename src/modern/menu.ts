@@ -56,7 +56,7 @@ export function showMenu(root: HTMLElement): Promise<{ setup: Setup; me: number;
           <label><input type="checkbox" data-set="nukes"${c.nukes ? ' checked' : ''}> Cho phép vũ khí hạt nhân</label><label><input type="checkbox" data-set="fog"${c.fog ? ' checked' : ''}> Sương mù chiến tranh</label>
           <button class="primary" id="m-start">Vào trận</button></section></div>
         ${saves.length ? `<h3>Trận đã lưu</h3><div class="m-saves">${saves.map(s => `<div><span><b>${s.id === 'auto' ? 'Tự lưu' : 'Lưu tay'}</b> · ${s.name} · ${s.at}</span><button data-load="${s.id}">Chơi tiếp</button><button data-del="${s.id}">Xoá</button></div>`).join('')}</div>` : ''}
-        <p class="m-keys">Chuột trái: chọn, ra lệnh · kéo chuột trái: chọn nhiều · chuột phải: bỏ chọn, kéo để cuộn bản đồ · lăn chuột: phóng to · D bung Xe nhà chính · A tiến công · S dừng · U xuống xe · P nhảy dù · B bắc cầu · H về căn cứ · Ctrl+số lưu nhóm · Delete bán nhà</p></div>`;
+        <p class="m-keys">Chuột trái: chọn, ra lệnh · kéo chuột trái: chọn nhiều · chuột phải: bỏ chọn, kéo để cuộn bản đồ · lăn chuột: phóng to · D bung Xe nhà chính · A tiến công · S dừng · U xuống xe · P nhảy dù · B bắc cầu · H về căn cứ · Ctrl+số lưu nhóm · Delete bán nhà · bấm vào nhà dân để bắn phá, Ctrl+bấm vào cây hay đá để phá, dọn chỗ xây</p></div>`;
       const list = root.querySelector<HTMLElement>('.m-maps')!; if (keep >= 0) list.scrollTop = keep; else list.querySelector<HTMLElement>('option[selected]')?.scrollIntoView({ block: 'center' }); root.querySelector<HTMLElement>('.m-foes')!.scrollTop = keepFoes; paint();
     };
     render();

@@ -75,6 +75,7 @@ export class View {
       if (ev.k === 'shot') this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: ev.w === 'missile' || ev.w === 'he' ? 9 : 4, c: SHOT[ev.w] ?? '#fff', air: ev.air });
       else if (ev.k === 'boom') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 14, c: '#ffb347', air: false });
       else if (ev.k === 'die') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 2.4 : 0.8, age: 0, life: ev.b ? 26 : 14, c: '#ff8a3a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 1.6 : 0.5, age: 0, life: 900, c: '#000', air: false }); }
+      else if (ev.k === 'razed') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.8, age: 0, life: 16, c: '#c9b48a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.45, age: 0, life: 600, c: '#000', air: false }); this.miniBase = null; }
       else if (ev.k === 'intercept') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.9, age: 0, life: 12, c: '#9fe0ff', air: false });
       else if (ev.k === 'drop') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.7, age: 0, life: 22, c: '#ffffff', air: false });
       else if (ev.k === 'incoming') this.fx.push({ k: 'mark', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 60, c: '#ff4d4d', air: false });

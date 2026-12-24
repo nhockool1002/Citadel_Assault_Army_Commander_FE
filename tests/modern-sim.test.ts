@@ -103,3 +103,17 @@ describe('landing ships and saved battles', () => {
     const c = restore(a.setup, old); expect(c.ents.some(e => e.type === 'a_unit_that_no_longer_exists')).toBe(false); expect(c.ents[0].ammo).toBe(0); run(c, 200); expect(c.tick).toBe(2700);
   }, 120000);
 });
+
+import { O } from '../src/modern/maps';
+describe('clearing the land', () => {
+  it('lets troops shoot down houses, trees and rocks so the ground can be built on, and shells clear what they land on', () => {
+    const w = still(2, ['vn', 'us']), s = w.field.starts[0], mcv = w.ents.find(e => e.owner === 0 && e.type === 'mcv')!; apply(w, 0, { k: 'deploy', id: mcv.id }); tick(w, 2);
+    const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!, x = hq.x + 5, y = hq.y; addBuilding(w, 0, 'power', hq.x - 4, hq.y, true); tick(w, 12);
+    for (let ty = y; ty < y + 3; ty++) for (let tx = x; tx < x + 3; tx++) w.field.object[ty * w.w + tx] = O.NONE; w.field.object[(y + 1) * w.w + x + 1] = O.HOUSE; w.field.object[(y + 6) * w.w + x] = O.TREE; w.field.object[(y + 6) * w.w + x + 1] = O.ROCK;
+    expect(buildBlocker(w, 0, 'barracks', x, y)).toBe('Chỗ này bị chắn');
+    const tank = addUnit(w, 0, 'mbt', s.x + 0.5, s.y + 6.5), medic = addUnit(w, 0, 'medic', s.x + 1.5, s.y + 6.5);
+    apply(w, 0, { k: 'raze', ids: [tank.id, medic.id], x: x + 1.5, y: y + 1.5 }); expect(tank.order.k).toBe('raze'); expect(medic.order.k).toBe('idle');
+    tick(w, 900); expect(w.field.object[(y + 1) * w.w + x + 1]).toBe(O.NONE); expect(tank.order.k).toBe('idle'); expect(buildBlocker(w, 0, 'barracks', x, y)).toBe('');
+    const gun = addUnit(w, 0, 'spg', x + 0.5, y + 12.5); apply(w, 0, { k: 'raze', ids: [gun.id], x: x + 1.5, y: y + 6.5 }); tick(w, 1500); expect(w.field.object[(y + 6) * w.w + x]).toBe(O.NONE); expect(w.field.object[(y + 6) * w.w + x + 1]).toBe(O.NONE);
+  });
+});

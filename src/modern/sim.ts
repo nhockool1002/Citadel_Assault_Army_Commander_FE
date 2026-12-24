@@ -4,7 +4,7 @@ import { BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FL
 import { G, O, grow, type Battlefield, type MapSpec } from './maps';
 
 export type Order =
-  | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number };
+  | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number };
 export interface Ent {
   id: number; owner: number; b: boolean; type: string; x: number; y: number; hp: number; max: number; dir: number;
   order: Order; path: number[] | null; repath: number; wait: number; target: number; cool: number; kills: number; cargo: number;
@@ -19,17 +19,17 @@ export type Command =
   | { k: 'move'; ids: number[]; x: number; y: number; attack?: boolean } | { k: 'attack'; ids: number[]; target: number } | { k: 'stop'; ids: number[] }
   | { k: 'deploy'; id: number } | { k: 'build'; type: BuildingId; x: number; y: number } | { k: 'train'; at: number; type: string } | { k: 'cancel'; at: number }
   | { k: 'sell'; id: number } | { k: 'rally'; at: number; x: number; y: number } | { k: 'harvest'; ids: number[] } | { k: 'nuke'; at: number; x: number; y: number }
-  | { k: 'pack'; id: number } | { k: 'launch'; id: number; x: number; y: number } | { k: 'support'; x: number; y: number } | { k: 'drop'; ids: number[]; x: number; y: number }
+  | { k: 'raze'; ids: number[]; x: number; y: number } | { k: 'pack'; id: number } | { k: 'launch'; id: number; x: number; y: number } | { k: 'support'; x: number; y: number } | { k: 'drop'; ids: number[]; x: number; y: number }
   | { k: 'load'; ids: number[]; into: number } | { k: 'unload'; id: number } | { k: 'bridge'; id: number } | { k: 'cheat'; what: 'credits' | 'finish' | 'reveal' };
 export type Event =
   | { k: 'shot'; x: number; y: number; tx: number; ty: number; w: string; air: boolean } | { k: 'boom'; x: number; y: number; r: number } | { k: 'die'; x: number; y: number; b: boolean; owner: number }
   | { k: 'built'; owner: number; type: string } | { k: 'ready'; owner: number; type: string } | { k: 'attacked'; owner: number; x: number; y: number } | { k: 'nuke'; x: number; y: number; owner: number } | { k: 'siren'; owner: number }
-  | { k: 'intercept'; x: number; y: number } | { k: 'terrain' } | { k: 'incoming'; x: number; y: number; r: number; owner: number } | { k: 'drop'; x: number; y: number } | { k: 'crate'; owner: number };
+  | { k: 'razed'; x: number; y: number } | { k: 'intercept'; x: number; y: number } | { k: 'terrain' } | { k: 'incoming'; x: number; y: number; r: number; owner: number } | { k: 'drop'; x: number; y: number } | { k: 'crate'; owner: number };
 export interface Setup { map: MapSpec; seed: number; nukes: boolean; credits: number; players: { country: string; colour: string; team: number; bot: BotLevel | null }[]; /** Which of the map's starting places each side takes; in order when left out. */ slots?: number[] }
 export interface World {
   setup: Setup; field: Battlefield; w: number; h: number; tick: number; seed: number; ents: Ent[]; byId: Map<number, Ent>; next: number; players: Player[];
   /** 0 free, otherwise the id of the building standing on the tile. */ solid: Int32Array; ore: Uint16Array; oreTiles: number[];
-  events: Event[]; strikes: Strike[]; winner: number; paths: number; cells: Map<number, Ent[]>; reveal: boolean; /** Whether the map has enough water for ships. */ sea: boolean; /** Team + 1 of the gate on a tile. */ gate: Int8Array;
+  events: Event[]; strikes: Strike[]; winner: number; paths: number; cells: Map<number, Ent[]>; reveal: boolean; /** Whether the map has enough water for ships. */ sea: boolean; /** Team + 1 of the gate on a tile. */ gate: Int8Array; /** Damage taken so far by the house, tree or rock on a tile. */ worn: Uint16Array;
 }
 
 export interface Strike { owner: number; x: number; y: number; at: number; nuke: boolean; damage: number; radius: number; blasts: number; spread: number; troops?: boolean; open?: boolean }
@@ -44,7 +44,7 @@ export function createWorld(setup: Setup): World {
   for (let i = 0; i < w * h; i++) if (field.object[i] === O.ORE) { ore[i] = ORE_PER_TILE; oreTiles.push(i); }
   let wet = 0; for (let i = 0; i < w * h; i++) if (field.ground[i] === G.WATER) wet++;
   const sea = wet >= w * h * 0.05;
-  const world: World = { setup, field, w, h, tick: 0, seed: setup.seed >>> 0, ents: [], byId: new Map(), next: 1, players: [], solid: new Int32Array(w * h), ore, oreTiles, events: [], strikes: [], winner: -1, paths: 0, cells: new Map(), reveal: false, sea, gate: new Int8Array(w * h) };
+  const world: World = { setup, field, w, h, tick: 0, seed: setup.seed >>> 0, ents: [], byId: new Map(), next: 1, players: [], solid: new Int32Array(w * h), ore, oreTiles, events: [], strikes: [], winner: -1, paths: 0, cells: new Map(), reveal: false, sea, gate: new Int8Array(w * h), worn: new Uint16Array(w * h) };
   setup.players.forEach((p, i) => {
     world.players.push({ id: i, team: p.team, country: p.country, colour: p.colour, credits: setup.credits, made: 0, used: 0, alive: true, bot: p.bot, units: Object.fromEntries(unitsOf(p.country, sea).map(u => [u.id, u])), has: {}, stats: { built: 0, trained: 0, killed: 0, lost: 0, mined: 0 }, support: supportOf(p.country, sea), supportAt: 60 * TPS });
     const s = field.starts[setup.slots?.[i] ?? i]; addUnit(world, i, 'mcv', s.x + 0.5, s.y + 0.5);
@@ -81,6 +81,13 @@ export function walkable(w: World, x: number, y: number, mode = 0, team = -1): b
 /** Seats a unit takes aboard: one for a soldier, two for a vehicle. */
 export const seats = (d: UnitDef): number => d.armour === 'inf' ? 1 : 2;
 export const loadOf = (w: World, e: Ent): number => e.riders.reduce((n, r) => n + seats(defOf(w, r)), 0);
+/** How much battering the things standing on the land take before they are cleared away. Ore, oil and crates cannot be shot. */
+export const TOUGH: Record<number, number> = { [O.HOUSE]: 260, [O.TREE]: 70, [O.ROCK]: 420 };
+function batter(w: World, x: number, y: number, amount: number): void {
+  if (x < 0 || y < 0 || x >= w.w || y >= w.h) return; const i = y * w.w + x, need = TOUGH[w.field.object[i]]; if (!need) return;
+  if (w.worn[i] + amount >= need) { w.field.object[i] = O.NONE; w.worn[i] = 0; w.events.push({ k: 'razed', x: x + 0.5, y: y + 0.5 }); } else w.worn[i] += amount;
+}
+const batterRound = (w: World, x: number, y: number, r: number, amount: number): void => { for (let ty = Math.floor(y - r); ty <= Math.floor(y + r); ty++) for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) <= r) batter(w, tx, ty, amount); };
 const besideTree = (w: World, e: Ent): boolean => { const i = Math.floor(e.y) * w.w + Math.floor(e.x), o = w.field.object; return o[i + 1] === O.TREE || o[i - 1] === O.TREE || o[i + w.w] === O.TREE || o[i - w.w] === O.TREE; };
 
 // ---------------------------------------------------------------- building rules
@@ -164,6 +171,7 @@ export function apply(w: World, owner: number, c: Command): void {
       break;
     }
     case 'attack': { const t = w.byId.get(c.target); if (!t) break; for (const id of c.ids) { const e = mine(id); if (e && !e.b && canHit(w, e, t)) { e.order = { k: 'attack', id: t.id }; e.path = null; e.target = t.id; } } break; }
+    case 'raze': { const x = Math.floor(c.x), y = Math.floor(c.y); if (x < 0 || y < 0 || x >= w.w || y >= w.h || !TOUGH[w.field.object[y * w.w + x]]) break; for (const id of c.ids) { const e = mine(id), wp = e && !e.b ? defOf(w, e).weapon : undefined; if (e && wp && VERSUS[wp].building > 0) { e.order = { k: 'raze', x, y }; e.path = null; e.target = 0; } } break; }
     case 'stop': for (const id of c.ids) { const e = mine(id); if (e && !e.b) { e.order = { k: 'idle' }; e.path = null; e.target = 0; } } break;
     case 'harvest': for (const id of c.ids) { const e = mine(id); if (e && defOf(w, e)?.role === 'harvester') { e.order = { k: 'harvest' }; e.path = null; } } break;
     case 'deploy': {
@@ -236,7 +244,7 @@ function fire(w: World, a: Ent, t: Ent, wp: Weapon, damage: number, splash: numb
   w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: a.fly });
   // Long-range shells can be shot down over a missile-defence battery
   if (splash && d && d.range >= 8 && !a.fly && d.intercept !== 'never' && intercepted(w, a.owner, to.x, to.y, d.intercept === 'half' ? 0.45 : 0.9)) return;
-  if (splash && !t.fly) { w.events.push({ k: 'boom', x: to.x, y: to.y, r: splash }); for (const o of around(w, to.x, to.y, splash + 2)) if (!o.fly && o.hp > 0 && (enemies(w, a.owner, o.owner)) && dist2(o, to.x, to.y) <= splash) hurt(w, a, o, amount * VERSUS[wp][armourOf(w, o)] / 100 * (o === t ? 1 : 0.6)); }
+  if (splash && !t.fly) { w.events.push({ k: 'boom', x: to.x, y: to.y, r: splash }); batterRound(w, to.x, to.y, splash, amount * VERSUS[wp].building / 100 * 0.5); for (const o of around(w, to.x, to.y, splash + 2)) if (!o.fly && o.hp > 0 && (enemies(w, a.owner, o.owner)) && dist2(o, to.x, to.y) <= splash) hurt(w, a, o, amount * VERSUS[wp][armourOf(w, o)] / 100 * (o === t ? 1 : 0.6)); }
   else hurt(w, a, t, amount * VERSUS[wp][ta] / 100);
 }
 function intercepted(w: World, shooter: number, x: number, y: number, chance: number): boolean {
@@ -330,6 +338,12 @@ export function step(w: World): void {
       if (Math.hypot(into.x - e.x, into.y - e.y) <= (ship ? 4.2 : 1.6)) { e.inside = true; e.path = null; e.order = { k: 'idle' }; into.riders.push(e); w.byId.delete(e.id); continue; }
       if (e.path && w.tick > e.repath) e.path = null; if (walk(w, e, Math.floor(into.x), Math.floor(into.y), 1, 1, ship ? 3 : 1, speed) && Math.hypot(into.x - e.x, into.y - e.y) > (ship ? 4.2 : 1.6)) e.order = { k: 'idle' }; continue;
     }
+    if (e.order.k === 'raze') {
+      const tx = e.order.x, ty = e.order.y; if (!d.weapon || !TOUGH[w.field.object[ty * w.w + tx]]) { e.order = { k: 'idle' }; continue; }
+      if (Math.hypot(tx + 0.5 - e.x, ty + 0.5 - e.y) <= d.range) { e.path = null; face(e, tx + 0.5 - e.x, ty + 0.5 - e.y); if (e.cool <= 0) { e.cool = d.cooldown; e.shotAt = w.tick; w.events.push({ k: 'shot', x: e.x, y: e.y, tx: tx + 0.5, ty: ty + 0.5, w: d.weapon, air: e.fly }); const hit = d.damage * VERSUS[d.weapon].building / 100; if (d.splash) { w.events.push({ k: 'boom', x: tx + 0.5, y: ty + 0.5, r: d.splash }); batterRound(w, tx + 0.5, ty + 0.5, d.splash, hit); } else batter(w, tx, ty, hit); if (d.ammo && --e.ammo <= 0) e.order = { k: 'rearm' }; } }
+      else walk(w, e, tx, ty, 1, 1, Math.max(1, Math.floor((d.range - 0.5) * 0.7)), speed);
+      continue;
+    }
     if (d.role === 'harvester' && e.order.k === 'harvest') { harvest(w, e, speed); continue; }
     // Who to shoot
     let t = e.target ? w.byId.get(e.target) : undefined;
@@ -349,11 +363,11 @@ export function step(w: World): void {
 
   // Strikes landing: nuclear, conventional, or troops set down
   for (const n of w.strikes) if (n.at === w.tick) {
-    if (n.nuke) { w.events.push({ k: 'nuke', x: n.x, y: n.y, owner: n.owner }); for (const e of w.ents) { if (e.hp <= 0) continue; const far = dist2(e, n.x, n.y); if (far <= n.radius) hurt(w, null, e, n.damage * (1 - far / n.radius * 0.6)); } continue; }
+    if (n.nuke) { w.events.push({ k: 'nuke', x: n.x, y: n.y, owner: n.owner }); batterRound(w, n.x, n.y, n.radius * 0.8, 9999); for (const e of w.ents) { if (e.hp <= 0) continue; const far = dist2(e, n.x, n.y); if (far <= n.radius) hurt(w, null, e, n.damage * (1 - far / n.radius * 0.6)); } continue; }
     if (n.troops) { for (const type of ['rifleman', 'rifleman', 'rifleman', 'rifleman', 'antitank', 'antitank']) { const t = nearFree(w, Math.floor(n.x + rand(w) * 4 - 2), Math.floor(n.y + rand(w) * 4 - 2)); addUnit(w, n.owner, type, t.x + 0.5, t.y + 0.5); w.events.push({ k: 'drop', x: t.x + 0.5, y: t.y + 0.5 }); } continue; }
     for (let b = 0; b < n.blasts; b++) {
       const x = n.x + (rand(w) * 2 - 1) * n.spread, y = n.y + (rand(w) * 2 - 1) * n.spread; if (n.open && intercepted(w, n.owner, x, y, 0.9)) continue;
-      w.events.push({ k: 'boom', x, y, r: n.radius }); for (const e of around(w, x, y, n.radius + 3)) if (e.hp > 0 && !e.fly && enemies(w, n.owner, e.owner) && dist2(e, x, y) <= n.radius) hurt(w, null, e, n.damage * (e.b ? 1.2 : 1));
+      w.events.push({ k: 'boom', x, y, r: n.radius }); batterRound(w, x, y, n.radius, n.damage * 0.6); for (const e of around(w, x, y, n.radius + 3)) if (e.hp > 0 && !e.fly && enemies(w, n.owner, e.owner) && dist2(e, x, y) <= n.radius) hurt(w, null, e, n.damage * (e.b ? 1.2 : 1));
     }
   }
   w.strikes = w.strikes.filter(n => n.at > w.tick);

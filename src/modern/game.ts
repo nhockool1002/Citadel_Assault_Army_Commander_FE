@@ -4,6 +4,7 @@ import { play, setMusic, unlockSound } from '../engine/sound';
 import { botThink } from './ai';
 import { BUILDINGS, COUNTRIES, NUKE_CHARGE, TPS, type BuildingId, type UnitDef } from './data';
 import { apply, bdef, buildBlocker, centre, createWorld, defOf, enemies, loadOf, lowPower, pack, restore, snapshot, step, trainBlocker, unpack, type Command, type Ent, type Setup, type Snapshot } from './sim';
+import { O } from './maps';
 import { View } from './view';
 import { speak } from './voice';
 
@@ -73,7 +74,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
           + (!own ? '' : (d?.role === 'mcv' ? act('deploy', 'Bung ra (D)') : '') + (e.type === 'hq' ? act('pack', 'Gói lại thành xe') : '') + (e.b && e.type !== 'hq' ? act('sell', 'Bán (Delete)') : '') + (e.type === 'silo' && e.charge >= NUKE_CHARGE ? act('nuke', 'Phóng') : '')
             + (d?.strike ? (e.charge >= d.strike.reload * TPS ? act('launch', 'Phóng tên lửa') : ` · nạp ${clock(d.strike.reload * TPS - e.charge)}`) : '') + (e.riders.length ? act('unload', 'Xuống xe (U)') : '') + (d?.bridge ? (e.charge >= 60 * TPS ? act('bridge', 'Bắc cầu (B)') : ` · cầu ${clock(60 * TPS - e.charge)}`) : '') + (d?.traits?.includes('paradrop') ? (e.charge >= 60 * TPS ? act('drop', 'Nhảy dù (P)') : ` · dù ${clock(60 * TPS - e.charge)}`) : ''))
           + (e.queue.length ? ` · đang làm: ${e.queue.map(q => my.units[q.type].name).join(', ')}` : '') + (d?.note ? `<br><small>${d.note}</small>` : '');
-      } else info.innerHTML = `<b>${s.length} đơn vị</b> · S dừng · A tiến công · U xuống xe · P nhảy dù`;
+      } else info.innerHTML = `<b>${s.length} đơn vị</b> · S dừng · A tiến công · U xuống xe · P nhảy dù · bấm vào nhà dân để phá · Ctrl+bấm vào cây, đá để phá`;
       if (performance.now() > msgUntil) msg.textContent = '';
     };
     fillGrid();
@@ -107,11 +108,13 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       return best;
     };
     const spotFor = (px: number, py: number, type: BuildingId): { x: number; y: number } => { const [wx, wy] = view.toWorld(px, py), d = BUILDINGS[type]; return { x: Math.round(wx - d.w / 2), y: Math.round(wy - d.h / 2) }; };
-    const order = (px: number, py: number) => {
+    const order = (px: number, py: number, force = false) => {
       const s = sel().filter(e => e.owner === me); if (!s.length) return; const t = pick(px, py), [wx, wy] = view.toWorld(px, py), ids = s.filter(e => !e.b).map(e => e.id);
       if (s.length === 1 && s[0].b) { send({ k: 'rally', at: s[0].id, x: wx, y: wy }); say('Đã đặt điểm tập kết'); return; }
       if (!ids.length) return; const lead = s.find(e => !e.b)!;
+      const thing = wx >= 0 && wy >= 0 && wx < world.w && wy < world.h ? world.field.object[Math.floor(wy) * world.w + Math.floor(wx)] : O.NONE;
       if (t && enemies(world, me, t.owner)) { send({ k: 'attack', ids, target: t.id }); speak(kindOf(lead), 'attack'); }
+      else if (!t && (thing === O.HOUSE || (force && (thing === O.TREE || thing === O.ROCK)))) { send({ k: 'raze', ids, x: wx, y: wy }); speak(kindOf(lead), 'attack'); say(s.some(e => !e.b && defOf(world, e).weapon) ? 'Phá dọn mục tiêu' : 'Đơn vị này không có vũ khí để phá', 1800); }
       else { const hv = s.filter(e => !e.b && defOf(world, e).role === 'harvester'), i = Math.floor(wy) * world.w + Math.floor(wx); if (hv.length && world.ore[i] > 0) send({ k: 'harvest', ids: hv.map(e => e.id) }); else send({ k: 'move', ids, x: wx, y: wy, attack: attackMove }); speak(kindOf(lead), attackMove ? 'attack' : 'go'); }
       attackMove = false;
     };
@@ -127,7 +130,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       const t = pick(ev.clientX, ev.clientY), mine = sel().filter(e => e.owner === me), ship = !!t && !t.b && !!defOf(world, t).sea, foot = mine.filter(e => !e.b && !e.fly && !defOf(world, e).sea && (ship || defOf(world, e).armour === 'inf'));
       if (t && t.owner === me && !t.b && defOf(world, t).carry && foot.length && !selected.has(t.id)) { send({ k: 'load', ids: foot.map(e => e.id), into: t.id }); say(ship ? 'Lên tàu: quân sẽ ra bờ gần tàu rồi lên' : 'Lên xe'); }
       else if (t && t.owner === me && !attackMove) { if (ev.detail >= 2 && !t.b) { for (const e of world.ents) if (e.owner === me && e.type === t.type) { const [sx, sy] = view.toScreen(e.x, e.y); if (sx > 0 && sy > 0 && sx < canvas.width && sy < canvas.height) selected.add(e.id); } } else { if (!ev.shiftKey) selected.clear(); selected.add(t.id); } if (!t.b) speak(kindOf(t), 'pick'); }
-      else if (mine.length) order(ev.clientX, ev.clientY);
+      else if (mine.length) order(ev.clientX, ev.clientY, ev.ctrlKey || ev.metaKey);
       else if (t) { selected.clear(); selected.add(t.id); }
     };
     const wheel = (ev: WheelEvent) => { ev.preventDefault(); view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.0012)); };
