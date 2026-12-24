@@ -1,6 +1,6 @@
 // Draws the modern battle: ground, things on it, the fog of war, shots and weather. It only reads the world.
 import { tintReds } from '../engine/tint';
-import { BUILDINGS, NUKE_RADIUS, type BuildingId } from './data';
+import { BUILDINGS, NUKE_RADIUS, rankOf, type BuildingId } from './data';
 import { G, O } from './maps';
 import { bdef, centre, defOf, enemies, type Ent, type Event, type World } from './sim';
 
@@ -11,7 +11,7 @@ const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696
 const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string; /** For a missile in flight: when it left, how long it flies (ms), whether it is a big one. */ t0?: number; dur?: number; big?: boolean }
+interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string; /** For a missile in flight: when it left, how long it flies (ms), whether it is a big one. */ t0?: number; dur?: number; big?: boolean; high?: boolean; bomb?: boolean }
 /** A puff of fire, smoke or a spark: a place on the map, a height above it, and how it drifts. */
 interface Part { k: 'fire' | 'smoke' | 'spark' | 'flak'; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; r0: number; r1: number; c?: string }
 const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16, missile: 14, flame: 3 };
@@ -21,7 +21,7 @@ export class View {
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
   private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>();
-  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {}; private rises = new Set<string>();
+  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {}; private rises = new Set<string>(); /** Which numbered group each of the player's units is in, for the badge above it. */ groups = new Map<number, number>();
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
     this.ctx = canvas.getContext('2d')!; this.explored = new Uint8Array(world.w * world.h); this.visible = new Uint8Array(world.w * world.h);
@@ -92,8 +92,8 @@ export class View {
   take(events: Event[]): void {
     for (const ev of events) {
       if (ev.k === 'shot' && ev.flight) {   // a missile that really flies: leaves in a burst of smoke and is drawn all the way
-        this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: 9999, c: '#fff', air: ev.air, w: ev.w === 'aa' ? 'sam' : 'rocket', t0: performance.now(), dur: ev.flight * 50, big: ev.big });
-        for (let i = 0; i < 6; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * 0.6, ev.y + (Math.random() - 0.5) * 0.6, 6 + i * 3, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.03, 0.5, 30 + i * 6, 5, 16); this.puff('fire', ev.x, ev.y, 16, 0, 0, 0.4, 8, 6, 16);
+        this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: 9999, c: '#fff', air: ev.air, w: ev.w === 'aa' ? 'sam' : 'rocket', t0: performance.now(), dur: ev.flight * 50, big: ev.big, high: ev.high, bomb: ev.bomb });
+        if (!ev.high) for (let i = 0; i < 6; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * 0.6, ev.y + (Math.random() - 0.5) * 0.6, 6 + i * 3, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.03, 0.5, 30 + i * 6, 5, 16); if (!ev.bomb) this.puff('fire', ev.x, ev.y, ev.high ? 56 : 16, 0, 0, 0.4, 8, 6, 16);
       }
       else if (ev.k === 'shot') {
         this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: LIFE[ev.w] ?? 5, c: SHOT[ev.w] ?? '#fff', air: ev.air, w: ev.w });
@@ -103,7 +103,14 @@ export class View {
         if (ev.w === 'ap' || ev.w === 'he') this.puff('smoke', ev.x + dx / far * 0.4, ev.y + dy / far * 0.4, lift, 0, 0, 0.5, 16, 4, 10);
       }
       else if (ev.k === 'boom') this.blast(ev.x, ev.y, ev.r, false);
-      else if (ev.k === 'die') { this.blast(ev.x, ev.y, ev.b ? 2.4 : 0.9, ev.b); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 1.6 : 0.5, age: 0, life: 900, c: '#000', air: false }); }
+      else if (ev.k === 'die') {
+        if (!ev.b) { this.blast(ev.x, ev.y, 0.9, false); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.5, age: 0, life: 900, c: '#000', air: false }); }
+        else {   // a building goes up in several blasts, a tall column of smoke, and leaves the ground burnt black for a while
+          const r = ev.s / 2; for (let i = 0; i < 2 + Math.round(ev.s); i++) this.blast(ev.x + (Math.random() - 0.5) * ev.s * 0.8, ev.y + (Math.random() - 0.5) * ev.s * 0.8, 1.4 + r * 0.5, true);
+          for (let i = 0; i < 22; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * r, ev.y + (Math.random() - 0.5) * r, 10 + i * 7, (Math.random() - 0.5) * 0.012, (Math.random() - 0.5) * 0.012, 1.1 + Math.random() * 0.6, 130 + i * 9, 14 + r * 4, 40 + r * 8);
+          this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: r * 1.5, age: 0, life: 2400, c: '#000', air: false });
+        }
+      }
       else if (ev.k === 'razed') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.8, age: 0, life: 16, c: '#c9b48a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.45, age: 0, life: 600, c: '#000', air: false }); this.miniBase = null; }
       else if (ev.k === 'promoted') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.8, age: 0, life: 26, c: '#ffd84a', air: false }); for (let i = 0; i < 6; i++) this.puff('spark', ev.x, ev.y, 10, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.05, 3 + Math.random() * 2, 18, 2, 0.6); }
       else if (ev.k === 'intercept') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.9, age: 0, life: 12, c: '#9fe0ff', air: false });
@@ -128,7 +135,7 @@ export class View {
       const c = this.chunk(cx, cy); if (c) g.drawImage(c, Math.floor(left), Math.floor(sy), Math.ceil(c.width * z) + 1, Math.ceil(c.height * z) + 1);
     }
     // Burn marks lie on the ground
-    for (const e of this.fx) if (e.k === 'scar') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = `rgba(20,16,12,${0.45 * (1 - e.age / e.life)})`; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.fill(); }
+    for (const e of this.fx) if (e.k === 'scar') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = `rgba(14,11,9,${(e.life > 1000 ? 0.7 : 0.45) * Math.min(1, (1 - e.age / e.life) * 3)})`; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.fill(); }
 
     // Everything standing on the ground, far to near
     const list: { d: number; draw: () => void }[] = [], fog = this.fogOn && !w.reveal, treeSet = f.spec.biome === 'snow' ? ['tree_b'] : f.spec.biome === 'desert' || f.spec.biome === 'islands' ? ['tree_c', 'tree_c', 'tree_a'] : ['tree_a', 'tree_a', 'tree_b'];
@@ -148,6 +155,7 @@ export class View {
           const im = this.sprite(`modern/buildings/${e.type}.png`, colour); if (!im) return;
           if (sel) this.footprint(e.x, e.y, d.w, d.h, 'rgba(255,255,255,.9)', null);
           g.globalAlpha = e.built < 1 ? 0.45 + e.built * 0.4 : 1; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1;
+          const hurt = e.hp / e.max; if (e.built >= 1 && hurt < 0.66 && (this.frame + e.id * 7) % (hurt < 0.33 ? 5 : 11) === 0) { const fx = e.x + 0.4 + hash(e.id, this.frame >> 6) * (d.w - 0.8), fy = e.y + 0.4 + hash(e.id + 3, this.frame >> 6) * (d.h - 0.8); this.puff('smoke', fx, fy, 22, 0.004, -0.004, 0.9, 70, 5, 20); if (hurt < 0.33) this.puff('fire', fx, fy, 16, 0, 0, 0.5, 16, 7, 15); }
           if (e.built < 1) this.bar(sx, sy - d.h * 14 * z, 46 * z, e.built, '#f2c94c'); else if (sel || e.hp < e.max) this.bar(sx, sy - (d.h * 16 + 34) * z, 46 * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
           if (e.queue.length) this.bar(sx, sy - (d.h * 16 + 26) * z, 46 * z, 1 - e.queue[0].left / e.queue[0].total, '#6fb7ff');
           if (e.type === 'silo' && e.built >= 1) this.bar(sx, sy - (d.h * 16 + 42) * z, 46 * z, e.charge / (600 * 20), '#ff6b6b');
@@ -159,11 +167,15 @@ export class View {
           const raised = this.rises.has(d.sprite) && (w.tick - e.shotAt < 50 || (e.target !== 0 && e.order.k !== 'move') || e.order.k === 'raze');
           const im = this.sprite(`modern/units/${d.sprite}${raised ? '_up' : ''}.png`, colour);
           if (e.hidden) g.globalAlpha = 0.45;
-          if (im) g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight, sx - size / 2 * z * k, sy - size * oy * z * k, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
-          g.globalAlpha = 1; const top = sy - (e.fly ? 78 : d.armour === 'inf' ? 34 : d.sea ? 48 : 38) * z;
+          const down = e.landed ? 34 * z : 0;   // the picture is drawn in flight: set it down on its shadow
+          if (im) g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight, sx - size / 2 * z * k, sy - size * oy * z * k + down, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
+          g.globalAlpha = 1; const top = sy - (e.fly && !e.landed ? 78 : e.fly ? 44 : d.armour === 'inf' ? 34 : d.sea ? 48 : 38) * z;
           if (sel || e.hp < e.max) this.bar(sx, top, (d.armour === 'inf' ? 16 : 30) * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
           if (e.order.k === 'drill') this.bar(sx, top + 5 * z, 30 * z, 1 - (e.order.until - w.tick) / 120, '#ffd84a');
-          if (e.kills >= 3) { g.fillStyle = e.kills >= 7 ? '#ffd24a' : '#d8d8d8'; g.font = `${9 * z}px sans-serif`; g.fillText(e.kills >= 7 ? '★★' : '★', sx - 6 * z, top - 3 * z); }
+          const rank = rankOf(e.kills);
+          if (rank === 4) { g.save(); g.font = `bold ${15 * z}px sans-serif`; g.textAlign = 'center'; g.shadowColor = `hsl(${(this.frame * 5 + 180) % 360} 100% 60%)`; g.shadowBlur = (8 + 4 * Math.sin(this.frame / 6)) * z; g.fillStyle = `hsl(${(this.frame * 5) % 360} 100% 62%)`; g.fillText('★', sx, top - 3 * z); g.restore(); }
+          else if (rank) { g.save(); g.font = `bold ${10 * z}px sans-serif`; g.textAlign = 'center'; g.lineWidth = 2 * z; g.strokeStyle = '#000'; g.fillStyle = '#ffd24a'; const stars = '★'.repeat(rank); g.strokeText(stars, sx, top - 3 * z); g.fillText(stars, sx, top - 3 * z); g.restore(); }
+          const grp = e.owner === this.me ? this.groups.get(e.id) : undefined; if (grp) { g.save(); g.font = `bold ${9 * z}px sans-serif`; g.textAlign = 'center'; g.fillStyle = '#10141b'; g.fillRect(sx - (d.armour === 'inf' ? 14 : 22) * z - 5 * z, top - 4 * z, 10 * z, 10 * z); g.fillStyle = '#fff'; g.fillText(String(grp), sx - (d.armour === 'inf' ? 14 : 22) * z, top + 4 * z); g.restore(); }
           if (d.role === 'harvester' && e.cargo > 0) this.bar(sx, top + 5 * z, 30 * z, e.cargo / 500, '#f2c94c');
           if (d.strike && e.owner === this.me) this.bar(sx, top + 5 * z, 30 * z, e.charge / (d.strike.reload * 20), '#ff6b6b');
           if (d.ammo && e.owner === this.me) this.bar(sx, top + 5 * z, 30 * z, e.ammo / d.ammo, '#9fe0ff');
@@ -181,21 +193,24 @@ export class View {
       if (o.k === 'move') { tx = o.x; ty = o.y; red = !!o.attack; } else if (o.k === 'attack') { const t = w.byId.get(o.id); if (!t || !this.shown(t)) continue; const c = centre(t); tx = c.x; ty = c.y; red = true; } else if (o.k === 'raze') { tx = o.x + 0.5; ty = o.y + 0.5; red = true; } else if (o.k === 'board') { const t = w.byId.get(o.id); if (!t) continue; tx = t.x; ty = t.y; } else if (o.k === 'enrol') { const t = w.byId.get(o.id); if (!t) continue; const c = centre(t); tx = c.x; ty = c.y; } else continue;
       const [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(tx, ty), lift = e.fly ? 50 * z : 6 * z; g.strokeStyle = red ? 'rgba(255,90,80,.85)' : 'rgba(110,255,130,.85)'; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(ax, ay - lift); g.lineTo(bx, by); g.stroke(); g.fillRect(bx - 2.5 * this.dpr, by - 2.5 * this.dpr, 5 * this.dpr, 5 * this.dpr);
     }
+    for (const id of selected) { const e = w.byId.get(id); if (!e || !e.b || e.owner !== this.me || !e.rally) continue; const c = centre(e), [ax, ay] = this.toScreen(c.x, c.y), [bx, by] = this.toScreen(e.rally.x, e.rally.y); g.strokeStyle = 'rgba(255,220,90,.9)'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]); g.strokeStyle = '#1b1b1b'; g.lineWidth = 2 * this.dpr; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by - 26 * z); g.stroke(); g.fillStyle = '#ffd84a'; g.beginPath(); g.moveTo(bx, by - 26 * z); g.lineTo(bx + 15 * z, by - 20 * z); g.lineTo(bx, by - 14 * z); g.fill(); g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineWidth = 1.4 * this.dpr; }
     g.setLineDash([]);
     // Shots and blasts
     for (const e of this.fx) {
       const t = e.age / e.life;
       if (e.k === 'line' && e.t0 !== undefined) {
         const u = Math.min(1, (performance.now() - e.t0) / e.dur!); if (u >= 1) e.age = e.life;
-        const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), far = Math.hypot(e.tx - e.x, e.ty - e.y), sam = e.w === 'sam', arc = sam ? 0 : Math.min(170, 26 + far * 13) * z, ay = ay0 - 22 * z, by = by0 - (e.air ? 44 : 4) * z;
+        const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), far = Math.hypot(e.tx - e.x, e.ty - e.y), sam = e.w === 'sam', arc = sam || e.high ? 0 : Math.min(170, 26 + far * 13) * z, ay = ay0 - (e.high ? 56 : 22) * z, by = by0 - (e.air ? 44 : 4) * z;
         const at = (v: number): [number, number] => [ax + (bx - ax) * v, ay + (by - ay) * v - Math.sin(v * Math.PI) * arc], [px, py] = at(u), [qx, qy] = at(Math.max(0, u - 0.02)), turn = Math.atan2(py - qy, px - qx) || -1.2, k = (e.big ? 2.6 : 1.6) * z, len = 15 * k, wide = 3.6 * k;
         g.save(); g.translate(px, py); g.rotate(turn);
+        if (e.bomb) { g.fillStyle = '#2b2f2a'; g.strokeStyle = '#0c0d0c'; g.lineWidth = Math.max(1, 0.9 * z); g.beginPath(); g.ellipse(0, 0, len * 0.42, wide * 0.85, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#6b7068'; g.beginPath(); g.moveTo(-len * 0.3, 0); g.lineTo(-len * 0.62, -wide * 1.1); g.lineTo(-len * 0.62, wide * 1.1); g.fill(); g.restore(); }
+        else {
         g.globalCompositeOperation = 'lighter'; const fl = g.createLinearGradient(-len * 1.9, 0, -len * 0.5, 0); fl.addColorStop(0, 'rgba(255,120,30,0)'); fl.addColorStop(0.6, 'rgba(255,170,60,.9)'); fl.addColorStop(1, '#fff6d0'); g.fillStyle = fl; g.beginPath(); g.moveTo(-len * 0.5, -wide * 0.55); g.lineTo(-len * (1.5 + Math.random() * 0.5), 0); g.lineTo(-len * 0.5, wide * 0.55); g.fill(); g.globalCompositeOperation = 'source-over';
         g.fillStyle = '#2a2d33'; g.beginPath(); g.moveTo(-len * 0.5, -wide * 1.3); g.lineTo(-len * 0.22, -wide * 0.5); g.lineTo(-len * 0.22, wide * 0.5); g.lineTo(-len * 0.5, wide * 1.3); g.fill();   // fins
         g.fillStyle = sam ? '#f2f4f6' : '#e9ebee'; g.strokeStyle = '#15171b'; g.lineWidth = Math.max(1, 0.9 * z); g.beginPath(); g.moveTo(-len * 0.5, -wide * 0.5); g.lineTo(len * 0.22, -wide * 0.5); g.lineTo(len * 0.5, 0); g.lineTo(len * 0.22, wide * 0.5); g.lineTo(-len * 0.5, wide * 0.5); g.closePath(); g.fill(); g.stroke();
         g.fillStyle = sam ? '#3b7fd0' : '#c8322c'; g.beginPath(); g.moveTo(len * 0.22, -wide * 0.5); g.lineTo(len * 0.5, 0); g.lineTo(len * 0.22, wide * 0.5); g.fill(); g.fillStyle = '#8a8f98'; g.fillRect(-len * 0.1, -wide * 0.5, len * 0.07, wide);
-        g.restore();
-        if (this.frame % 2 === 0) { const v = Math.max(0, u - 0.03), wx = e.x + (e.tx - e.x) * v, wy = e.y + (e.ty - e.y) * v, zh = 22 * (1 - v) + (e.air ? 44 : 4) * v + Math.sin(v * Math.PI) * arc / z; this.puff('smoke', wx, wy, zh, 0, 0, 0.1, e.big ? 46 : 30, 3 * (e.big ? 1.6 : 1), 10 * (e.big ? 1.6 : 1)); }
+        g.restore(); }
+        if (!e.bomb && this.frame % 2 === 0) { const v = Math.max(0, u - 0.03), wx = e.x + (e.tx - e.x) * v, wy = e.y + (e.ty - e.y) * v, zh = (e.high ? 56 : 22) * (1 - v) + (e.air ? 44 : 4) * v + Math.sin(v * Math.PI) * arc / z; this.puff('smoke', wx, wy, zh, 0, 0, 0.1, e.big ? 46 : 30, 3 * (e.big ? 1.6 : 1), 10 * (e.big ? 1.6 : 1)); }
       }
       else if (e.k === 'line') {
         const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), ay = ay0 - (e.air ? 44 : 12) * z, by = by0 - 8 * z, wp = e.w ?? 'small', arc = wp === 'he' ? 46 * z : wp === 'missile' ? 12 * z : 0;

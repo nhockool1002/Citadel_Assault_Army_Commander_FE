@@ -35,7 +35,7 @@ describe('the modern battle', () => {
   }, 120000);
 });
 
-import { addBuilding, addUnit, canHit, walkable, findPath } from '../src/modern/sim';
+import { addBuilding, addUnit, canHit, walkable, findPath, trainBlocker } from '../src/modern/sim';
 import { supportOf } from '../src/modern/data';
 import { G } from '../src/modern/maps';
 const still = (n: number, codes: string[], pick = (m: (typeof MODERN_MAPS)[number]) => m.players === n, nukes = false): World => createWorld({ map: MODERN_MAPS.find(pick)!, seed: 3, nukes, credits: 50000, players: codes.map((c, i) => ({ country: c, colour: COLOURS[i], team: i, bot: null })) });
@@ -71,9 +71,8 @@ describe('the rest of the modern rules', () => {
     let bx = -1, by = -1; for (let y = 2; y < w.h - 2 && bx < 0; y++) for (let x = 2; x < w.w - 16; x++) if (w.field.ground[y * w.w + x] !== G.WATER && walkable(w, x, y) && w.field.ground[y * w.w + x + 1] === G.WATER) { let k = x + 1; while (k < w.w && w.field.ground[y * w.w + k] === G.WATER) k++; if (k - x - 1 <= 14 && k < w.w) { bx = x; by = y; break; } }
     const layer = addUnit(w, 0, 'bridgelayer', bx + 0.5, by + 0.5); layer.dir = 0; apply(w, 0, { k: 'bridge', id: layer.id }); expect(w.field.ground[by * w.w + bx + 1]).toBe(G.BRIDGE);
   });
-  it('sends aircraft home when out of ammunition, shoots down shells over missile defence, and fires strategic missiles', () => {
+  it('shoots down shells over missile defence, and fires strategic missiles', () => {
     const w = still(2, ['il', 'ru'], m => m.players === 2 && m.water === 'none' && m.biome !== 'delta', true), s = w.field.starts[0], t = w.field.starts[1];
-    const jet = addUnit(w, 0, 'fighter', t.x + 0.5, t.y - 3.5), prey = addBuilding(w, 1, 'power', t.x + 4, t.y - 6, true); prey.max = prey.hp = 100000; apply(w, 0, { k: 'attack', ids: [jet.id], target: prey.id }); tick(w, 400); expect(jet.order.k).toBe('rearm');
     const dome = addUnit(w, 0, 'sp_il_eq', s.x + 0.5, s.y + 5.5), guns = [0, 1, 2, 3].map(i => addUnit(w, 1, 'spg', s.x + 9.5, s.y + 3.5 + i)), mark = addUnit(w, 0, 'mbt', s.x + 1.5, s.y + 5.5); mark.max = mark.hp = 100000;
     const before = mark.hp; apply(w, 1, { k: 'attack', ids: guns.map(g => g.id), target: mark.id }); let caught = 0; for (let i = 0; i < 600; i++) { step(w); caught += w.events.filter(e => e.k === 'intercept').length; w.events = []; } expect(caught).toBeGreaterThan(3); expect(before - mark.hp).toBeGreaterThan(0); expect(dome.hp).toBeGreaterThan(0);
     const silo = addUnit(w, 1, 'sp_ru_eq', t.x + 0.5, t.y + 4.5); apply(w, 1, { k: 'cheat', what: 'finish' }); apply(w, 1, { k: 'launch', id: silo.id, x: s.x, y: s.y }); expect(w.strikes.length).toBe(1); expect(w.strikes[0].nuke).toBe(true);
@@ -161,5 +160,38 @@ describe('the special buildings and flying missiles', () => {
     const w = still(2, ['vn', 'us']), s = w.field.starts[0], gun = addUnit(w, 0, 'mlrs', s.x + 0.5, s.y + 6.5), foe = addUnit(w, 1, 'mbt', s.x + 9.5, s.y + 6.5); foe.max = foe.hp = 5000; foe.order = { k: 'move', x: foe.x, y: foe.y };
     apply(w, 0, { k: 'attack', ids: [gun.id], target: foe.id }); let fired = -1, hit = -1; for (let i = 0; i < 120 && hit < 0; i++) { step(w); if (fired < 0 && w.shells.length) fired = w.tick; if (foe.hp < 5000) hit = w.tick; w.events = []; }
     expect(fired).toBeGreaterThan(0); expect(hit - fired).toBeGreaterThanOrEqual(15);
+  });
+});
+
+import { padOf } from '../src/modern/sim';
+import { rankOf } from '../src/modern/data';
+describe('aircraft, ranks and the doubling house past its limits', () => {
+  const base = (codes = ['vn', 'us']) => { const w = still(2, codes), mcv = w.ents.find(e => e.owner === 0 && e.type === 'mcv')!; apply(w, 0, { k: 'deploy', id: mcv.id }); tick(w, 12); const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!; for (const [t, dx, dy] of [['power', 5, 0], ['barracks', -4, 0], ['refinery', 0, 5], ['factory', 0, -4], ['radar', 5, 4], ['tech', -4, 4]] as const) addBuilding(w, 0, t, hq.x + dx, hq.y + dy, true); apply(w, 0, { k: 'cheat', what: 'power' }); w.players[0].credits = 200000; tick(w, 12); return { w, hq }; };
+  it('parks new aircraft on the airfield, four to a field, and sells no more than there are pads', () => {
+    const { w, hq } = base(), field = addBuilding(w, 0, 'airfield', hq.x + 10, hq.y - 6, true); tick(w, 12);
+    for (let i = 0; i < 6; i++) apply(w, 0, { k: 'train', at: field.id, type: 'fighter' }); expect(field.queue.length).toBe(4); expect(trainBlocker(w, 0, 'fighter')).toMatch(/Hết chỗ đỗ/);
+    apply(w, 0, { k: 'cheat', what: 'finish' }); tick(w, 30); const jets = w.ents.filter(e => e.type === 'fighter' && e.owner === 0); expect(jets.length).toBe(4);
+    expect(jets.every(j => j.landed && j.home === field.id)).toBe(true); expect(new Set(jets.map(j => j.slot)).size).toBe(4); expect(jets[0].x).toBeCloseTo(padOf(field, jets[0].slot).x);
+    addBuilding(w, 0, 'airfield', hq.x + 10, hq.y + 9, true); tick(w, 12); expect(trainBlocker(w, 0, 'fighter')).toBe('');
+  });
+  it('sends a plane straight home once its target is dead, without picking new fights, and rearms it on its pad', () => {
+    const { w, hq } = base(), field = addBuilding(w, 0, 'airfield', hq.x + 10, hq.y - 6, true); tick(w, 12); apply(w, 0, { k: 'train', at: field.id, type: 'fighter' }); apply(w, 0, { k: 'cheat', what: 'finish' }); tick(w, 10);
+    const jet = w.ents.find(e => e.type === 'fighter' && e.owner === 0)!, prey = addUnit(w, 1, 'rifleman', hq.x + 22.5, hq.y + 0.5), other = addUnit(w, 1, 'mbt', hq.x + 23.5, hq.y + 1.5); other.max = other.hp = 9000;
+    apply(w, 0, { k: 'attack', ids: [jet.id], target: prey.id }); let left = false; for (let i = 0; i < 900 && !(left && jet.landed); i++) { step(w); w.events = []; if (!jet.landed) left = true; }
+    expect(prey.hp).toBeLessThanOrEqual(0); expect(left).toBe(true); expect(jet.landed).toBe(true); expect(other.hp).toBe(9000); tick(w, 120); expect(jet.ammo).toBe(6); expect(jet.order.k).toBe('idle');
+  });
+  it('burns parked aircraft with their airfield, and brings down on its own buildings a plane with nowhere left to land', () => {
+    const { w, hq } = base(), field = addBuilding(w, 0, 'airfield', hq.x + 10, hq.y - 6, true); tick(w, 12); for (let i = 0; i < 2; i++) apply(w, 0, { k: 'train', at: field.id, type: 'fighter' }); apply(w, 0, { k: 'cheat', what: 'finish' }); tick(w, 40);
+    const [a, b] = w.ents.filter(e => e.type === 'fighter' && e.owner === 0); apply(w, 0, { k: 'move', ids: [a.id], x: hq.x + 30, y: hq.y }); tick(w, 30); expect(a.landed).toBe(false);
+    const before = w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0) - field.hp; field.hp = 0; tick(w, 2); expect(w.byId.has(b.id)).toBe(false);
+    tick(w, 600); expect(w.byId.has(a.id)).toBe(false); expect(w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0)).toBeLessThan(before);
+  });
+  it('doubles special troops past their limit but never aircraft, and counts stars up to three and beyond', () => {
+    const { w, hq } = base(); addBuilding(w, 0, 'cloner', hq.x + 9, hq.y - 4, true); const field = addBuilding(w, 0, 'airfield', hq.x + 10, hq.y + 9, true); tick(w, 12);
+    const b = w.ents.find(e => e.owner === 0 && e.type === 'barracks')!; for (let i = 0; i < 5; i++) apply(w, 0, { k: 'train', at: b.id, type: 'sp_vn_inf' }); for (let i = 0; i < 8; i++) { apply(w, 0, { k: 'cheat', what: 'finish' }); tick(w, 3); }
+    expect(w.ents.filter(e => e.type === 'sp_vn_inf').length).toBe(10);
+    apply(w, 0, { k: 'train', at: field.id, type: 'heli_attack' }); apply(w, 0, { k: 'cheat', what: 'finish' }); tick(w, 5); expect(w.ents.filter(e => e.type === 'heli_attack').length).toBe(1);
+    expect([0, 3, 7, 12, 20].map(rankOf)).toEqual([0, 1, 2, 3, 4]);
+    const yard = addBuilding(w, 0, 'academy', hq.x - 9, hq.y - 4, true), man = w.ents.find(e => e.type === 'sp_vn_inf')!; man.kills = 7; apply(w, 0, { k: 'enrol', ids: [man.id], at: yard.id }); expect(man.order.k).not.toBe('enrol');
   });
 });

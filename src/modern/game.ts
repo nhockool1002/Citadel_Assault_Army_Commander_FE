@@ -40,7 +40,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
     let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
-    const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
+    const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let lastGroup = { n: -1, t: 0 }; let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
     const send = (c: Command) => apply(world, me, c), say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
     const save = (auto = true): boolean => { if (over || world.winner !== -1) return false; const now = new Date(); return writeSave({ v: SAVE_VERSION, id: auto ? 'auto' : String(now.getTime()), name: `${country.name} · ${setup.map.name} · phút ${Math.floor(world.tick / (60 * TPS))}`, at: now.toLocaleString('vi-VN'), setup, me, fog, tick: world.tick, snap: snapshot(world), explored: pack(view.explored) }); };
     const sel = (): Ent[] => [...selected].map(id => world.byId.get(id)).filter((e): e is Ent => !!e && e.hp > 0);
@@ -70,11 +70,11 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       if (!s.length) info.innerHTML = aim ? `<b>${aim.k === 'drop' ? 'Chọn nơi nhảy dù' : aim.k === 'support' ? 'Chọn mục tiêu chi viện' : 'Chọn mục tiêu cho tên lửa'}</b> — chuột phải để huỷ` : placing ? `<b>Đặt ${BUILDINGS[placing].name}</b> — chuột trái để đặt, chuột phải để huỷ` : attackMove ? '<b>Tiến công:</b> bấm vào nơi cần đánh tới' : '';
       else if (s.length === 1) {
         const e = s[0], d = e.b ? null : defOf(world, e), own = e.owner === me;
-        info.innerHTML = `<b>${e.b ? bdef(e).name : d!.name}</b> ${Math.ceil(e.hp)}/${e.max}` + (d?.weapon ? ` · sát thương ${d.damage} · tầm ${d.range} ô` : '') + (e.kills ? ` · hạ ${e.kills}` : '') + (d?.ammo ? ` · đạn ${e.ammo}/${d.ammo}` : '') + (d?.carry ? ` · chở ${loadOf(world, e)}/${d.carry} chỗ` : '')
+        info.innerHTML = `<b>${e.b ? bdef(e).name : d!.name}</b> ${Math.ceil(e.hp)}/${e.max}` + (d?.weapon ? ` · sát thương ${d.damage} · tầm ${d.range} ô` : '') + (e.kills ? ` · hạ ${e.kills}` : '') + (e.b && ['barracks', 'factory', 'shipyard'].includes(e.type) && own ? ' · <i>bấm ra bản đồ để đặt điểm tập kết</i>' : '') + (d?.ammo ? ` · đạn ${e.ammo}/${d.ammo}` : '') + (d?.carry ? ` · chở ${loadOf(world, e)}/${d.carry} chỗ` : '')
           + (!own ? '' : (d?.role === 'mcv' ? act('deploy', 'Bung ra (D)') : '') + (e.type === 'hq' ? act('pack', 'Gói lại thành xe') : '') + (e.b && e.type !== 'hq' ? act('sell', 'Bán (Delete)') : '') + (e.type === 'silo' && e.charge >= NUKE_CHARGE ? act('nuke', 'Phóng') : '')
             + (d?.strike ? (e.charge >= d.strike.reload * TPS ? act('launch', 'Phóng tên lửa') : ` · nạp ${clock(d.strike.reload * TPS - e.charge)}`) : '') + (e.riders.length ? act('unload', 'Xuống xe (U)') : '') + (d?.bridge ? (e.charge >= 60 * TPS ? act('bridge', 'Bắc cầu (B)') : ` · cầu ${clock(60 * TPS - e.charge)}`) : '') + (d?.traits?.includes('paradrop') ? (e.charge >= 60 * TPS ? act('drop', 'Nhảy dù (P)') : ` · dù ${clock(60 * TPS - e.charge)}`) : ''))
           + (e.queue.length ? ` · đang làm: ${e.queue.map(q => my.units[q.type].name).join(', ')}` : '') + (d?.note ? `<br><small>${d.note}</small>` : '');
-      } else info.innerHTML = `<b>${s.length} đơn vị</b> · S dừng · A tiến công · U xuống xe · P nhảy dù · bấm vào nhà dân để phá · Ctrl+bấm vào cây, đá để phá`;
+      } else info.innerHTML = `<b>${s.length} đơn vị</b> · S dừng · A tiến công · Ctrl+số gán nhóm, bấm số để chọn · U xuống xe · P nhảy dù · bấm vào nhà dân để phá · Ctrl+bấm vào cây, đá để phá`;
       if (performance.now() > msgUntil) msg.textContent = '';
     };
     fillGrid();
@@ -111,7 +111,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const spotFor = (px: number, py: number, type: BuildingId): { x: number; y: number } => { const [wx, wy] = view.toWorld(px, py), d = BUILDINGS[type]; return { x: Math.round(wx - d.w / 2), y: Math.round(wy - d.h / 2) }; };
     const order = (px: number, py: number, force = false) => {
       const s = sel().filter(e => e.owner === me); if (!s.length) return; const t = pick(px, py), [wx, wy] = view.toWorld(px, py), ids = s.filter(e => !e.b).map(e => e.id);
-      if (s.length === 1 && s[0].b) { send({ k: 'rally', at: s[0].id, x: wx, y: wy }); say('Đã đặt điểm tập kết'); return; }
+      const makers = s.filter(e => e.b && ['barracks', 'factory', 'shipyard'].includes(e.type)); if (makers.length && !s.some(e => !e.b)) { for (const m of makers) send({ k: 'rally', at: m.id, x: wx, y: wy }); view.ping(wx, wy, false); say('Đã đặt điểm tập kết: quân mới ra sẽ tự chạy tới đây'); return; }
       if (!ids.length) return; const lead = s.find(e => !e.b)!;
       const thing = wx >= 0 && wy >= 0 && wx < world.w && wy < world.h ? world.field.object[Math.floor(wy) * world.w + Math.floor(wx)] : O.NONE;
       if (t && enemies(world, me, t.owner)) { send({ k: 'attack', ids, target: t.id }); speak(kindOf(lead), 'attack'); const c = centre(t); view.ping(c.x, c.y, true); }
@@ -145,7 +145,12 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       else if (k === 'delete') { for (const e of sel()) if (e.b && e.owner === me) send({ k: 'sell', id: e.id }); }
       else if (k === 'h') { const hq = world.ents.find(e => e.owner === me && (e.type === 'hq' || e.type === 'mcv')); if (hq) { const c = centre(hq); view.lookAt(c.x, c.y); } }
       else if (k === ' ') { ev.preventDefault(); if (alertAt) view.lookAt(alertAt.x, alertAt.y); }
-      else if (/^[1-9]$/.test(k)) { const n = +k; if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); groups[n] = [...selected]; say(`Đã lưu nhóm ${n}`, 1200); } else if (groups[n]?.length) { selected.clear(); for (const id of groups[n]) if (world.byId.has(id)) selected.add(id); } }
+      else if (/^Digit[0-9]$/.test(ev.code) || /^[0-9]$/.test(k)) {   // by the key itself, so Alt and Shift do not change which number it is
+        const n = /^Digit[0-9]$/.test(ev.code) ? +ev.code.slice(5) : +k, now = performance.now();
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) { ev.preventDefault(); const ids = sel().filter(e => e.owner === me && !e.b).map(e => e.id); if (!ids.length) { say('Chọn quân trước rồi mới gán nhóm'); return; } for (let i = 0; i < 10; i++) if (groups[i]) groups[i] = groups[i].filter(id => !ids.includes(id)); groups[n] = ids; say(`Đã gán ${ids.length} đơn vị vào nhóm ${n} — bấm ${n} để chọn, bấm hai lần để tới nơi`, 2600); }
+        else if (groups[n]?.length) { groups[n] = groups[n].filter(id => world.byId.has(id)); selected.clear(); for (const id of groups[n]) selected.add(id); const g0 = world.byId.get(groups[n][0]); if (g0) { speak(kindOf(g0), 'pick'); if (lastGroup.n === n && now - lastGroup.t < 450) view.lookAt(g0.x, g0.y); } lastGroup = { n, t: now }; }
+        view.groups.clear(); groups.forEach((list, i) => list?.forEach(id => view.groups.set(id, i)));
+      }
     };
     const keyUp = (ev: KeyboardEvent) => keys.delete(ev.key.toLowerCase()), noMenu = (ev: Event) => ev.preventDefault(), resize = () => view.resize(), leave = () => save();
     const miniGo = (ev: MouseEvent) => { if (ev.buttons & 1) { const r = mini.getBoundingClientRect(), [x, y] = view.miniToWorld(mini, ev.clientX - r.left, ev.clientY - r.top); view.lookAt(x, y); } };

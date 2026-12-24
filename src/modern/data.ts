@@ -18,7 +18,7 @@ export interface UnitDef {
   weapon?: Weapon; damage: number; range: number; cooldown: number; speed: number; sight: number;
   needs?: BuildingId; splash?: number; heals?: Armour; limit?: number; role?: 'harvester' | 'mcv'; note?: string; national?: 'unique' | 'elite' | 'gear';
   sea?: boolean; traits?: Trait[]; /** How many foot soldiers it carries. */ carry?: number; /** Shots before it must fly home. */ ammo?: number; /** Aircraft it launches and replaces. */ wing?: { type: string; n: number };
-  /** A strike anywhere on the map: seconds to ready, blast radius, damage when not nuclear. */ strike?: { reload: number; radius: number; damage: number }; aura?: boolean; bridge?: boolean; dome?: boolean; stealth?: boolean; /** Fires a missile that is seen to fly: its speed in tiles a second. The launcher rises to fire. */ rocket?: number; /** How shells from this are met by missile defence. */ intercept?: 'half' | 'never';
+  /** A strike anywhere on the map: seconds to ready, blast radius, damage when not nuclear. */ strike?: { reload: number; radius: number; damage: number }; aura?: boolean; bridge?: boolean; dome?: boolean; stealth?: boolean; /** Fires a missile that is seen to fly: its speed in tiles a second. The launcher rises to fire. */ rocket?: number; /** The missile is a bomb let fall from above. */ bomb?: boolean; /** How shells from this are met by missile defence. */ intercept?: 'half' | 'never';
 }
 type Row = [string, string, Maker, Armour, number, number, number, Weapon | null, number, number, number, number, number, Partial<UnitDef>?];
 // id, name, made in, armour, cost, seconds, health, weapon, damage, range (tiles), ticks between shots, tiles per second, sight
@@ -55,11 +55,11 @@ const ROWS: Row[] = [
   ['uav_scout', 'Máy bay trinh sát không người lái', 'airfield', 'air', 400, 7, 100, null, 0, 0, 0, 4.4, 14, { note: 'Không vũ khí, nhìn rất xa' }],
   ['heli_transport', 'Trực thăng vận tải', 'airfield', 'air', 900, 11, 360, null, 0, 0, 0, 3.4, 9, { carry: 8, note: 'Chở 8 bộ binh qua mọi địa hình; phím U để thả quân' }],
   ['transport_plane', 'Máy bay vận tải thả dù', 'airfield', 'air', 1600, 16, 420, null, 0, 0, 0, 4.4, 9, { needs: 'tech', carry: 12, note: 'Chở 12 bộ binh, thả dù xuống chỗ đang bay (phím U)' }],
-  ['uav_armed', 'Máy bay không người lái vũ trang', 'airfield', 'air', 900, 12, 160, 'missile', 60, 6, 50, 4, 10],
-  ['heli_attack', 'Trực thăng vũ trang', 'airfield', 'air', 1300, 15, 320, 'missile', 70, 6, 36, 3.6, 9],
-  ['fighter', 'Tiêm kích', 'airfield', 'air', 1500, 16, 260, 'missile', 110, 7, 40, 5, 10, { ammo: 6 }],
-  ['attacker', 'Cường kích', 'airfield', 'air', 1500, 16, 340, 'he', 120, 5, 50, 4.2, 9, { splash: 1.5, ammo: 4 }],
-  ['bomber', 'Máy bay ném bom', 'airfield', 'air', 2200, 22, 420, 'he', 300, 2, 60, 3.6, 9, { needs: 'tech', splash: 3, ammo: 2 }],
+  ['uav_armed', 'Máy bay không người lái vũ trang', 'airfield', 'air', 900, 12, 160, 'missile', 60, 6, 50, 4, 10, { rocket: 14 }],
+  ['heli_attack', 'Trực thăng vũ trang', 'airfield', 'air', 1300, 15, 320, 'missile', 70, 6, 36, 3.6, 9, { rocket: 14 }],
+  ['fighter', 'Tiêm kích', 'airfield', 'air', 1500, 16, 260, 'missile', 110, 7, 40, 5, 10, { ammo: 6, rocket: 16 }],
+  ['attacker', 'Cường kích', 'airfield', 'air', 1500, 16, 340, 'he', 120, 5, 50, 4.2, 9, { splash: 1.5, ammo: 4, rocket: 7, bomb: true }],
+  ['bomber', 'Máy bay ném bom', 'airfield', 'air', 2200, 22, 420, 'he', 300, 2, 60, 3.6, 9, { needs: 'tech', splash: 3, ammo: 2, rocket: 7, bomb: true }],
   ['gunboat', 'Tàu tuần tra', 'shipyard', 'heavy', 900, 11, 420, 'he', 55, 8, 40, 2, 9, { sea: true, splash: 1 }],
 ];
 const def = (r: Row): UnitDef => ({ id: r[0], name: r[1], sprite: r[0], from: r[2], armour: r[3], cost: r[4], time: r[5], hp: r[6], weapon: r[7] ?? undefined, damage: r[8], range: r[9], cooldown: r[10], speed: r[11], sight: r[12], ...r[13] });
@@ -76,7 +76,7 @@ const UNIQUE: Record<string, [string, string, string]> = {
 };
 const GEAR_WEAPON: Record<string, [Maker, Armour, Weapon, number, number, Partial<UnitDef>?]> = {   // made in, armour, weapon, ticks between shots, splash
   theatre: ['factory', 'light', 'he', 0, 2.5, { rocket: 10 }], coastal: ['factory', 'light', 'he', 0, 1.5, { intercept: 'half', rocket: 13 }], tank: ['factory', 'heavy', 'ap', 44, 0], artillery: ['factory', 'light', 'he', 80, 2], rockets: ['factory', 'light', 'he', 50, 2.8, { rocket: 9 }],
-  fighter: ['airfield', 'air', 'missile', 36, 0, { ammo: 8 }], stealth_fighter: ['airfield', 'air', 'missile', 36, 0, { ammo: 6, stealth: true }], bomber: ['airfield', 'air', 'he', 40, 3.5, { ammo: 2, stealth: true }], drone: ['airfield', 'air', 'missile', 44, 0], gunship: ['airfield', 'air', 'missile', 30, 0],
+  fighter: ['airfield', 'air', 'missile', 36, 0, { ammo: 8, rocket: 16 }], stealth_fighter: ['airfield', 'air', 'missile', 36, 0, { ammo: 6, stealth: true, rocket: 16 }], bomber: ['airfield', 'air', 'he', 40, 3.5, { ammo: 2, stealth: true, rocket: 7, bomb: true }], drone: ['airfield', 'air', 'missile', 44, 0, { rocket: 14 }], gunship: ['airfield', 'air', 'missile', 30, 0, { rocket: 14 }],
   defence: ['factory', 'light', 'aa', 0, 0, { dome: true, rocket: 18 }], strategic: ['factory', 'heavy', 'he', 0, 0], frigate: ['shipyard', 'heavy', 'missile', 36, 0, { sea: true }], submarine: ['shipyard', 'heavy', 'ap', 60, 0, { sea: true, stealth: true }],
   carrier: ['shipyard', 'heavy', 'he', 0, 0, { sea: true }], assault_ship: ['shipyard', 'heavy', 'small', 8, 0, { sea: true }], missile_sub: ['shipyard', 'heavy', 'he', 0, 0, { sea: true, stealth: true }],
 };
@@ -126,11 +126,11 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   factory: B('factory', 'Xưởng xe', 2000, 16, 1200, 4, 3, -25, ['barracks', 'refinery'], 'Chế tạo xe và pháo'),
   depot: B('depot', 'Kho quân nhu', 800, 10, 800, 3, 2, -10, ['factory'], 'Sửa xe đứng gần'),
   radar: B('radar', 'Trạm radar', 1000, 12, 800, 2, 2, -40, ['factory'], 'Bật bản đồ nhỏ; mở đơn vị bậc hai', { sight: 14 }),
-  airfield: B('airfield', 'Sân bay', 1500, 14, 1000, 5, 4, -30, ['radar'], 'Chế tạo máy bay'),
+  airfield: B('airfield', 'Sân bay', 1500, 14, 1000, 5, 4, -30, ['radar'], 'Chế tạo máy bay. Mỗi sân bay đỗ được 4 chiếc; hết chỗ thì không mua thêm được'),
   shipyard: B('shipyard', 'Xưởng đóng tàu', 1500, 14, 1000, 4, 3, -25, ['factory'], 'Đặt trên mặt nước, cách căn cứ không quá 14 ô; đóng tàu', { extends: false }),
   tech: B('tech', 'Trung tâm công nghệ', 2000, 18, 900, 3, 3, -60, ['radar', 'factory'], 'Mở đơn vị bậc cao và khí tài đặc biệt'),
-  academy: B('academy', 'Nhà huấn luyện', 1500, 14, 900, 4, 3, -30, ['barracks', 'factory'], 'Chọn lính hoặc xe rồi bấm vào nhà này: lên một sao sau 6 giây. Sao thứ nhất tốn nửa giá đơn vị, sao thứ hai tốn bằng giá. Nhiều đơn vị cùng lúc được', { extends: false }),
-  cloner: B('cloner', 'Nhà nhân đôi', 3000, 20, 900, 3, 3, -80, ['tech'], 'Mỗi lính hay xe mua ra được thêm một bản sao miễn phí. Mỗi nước chỉ có một', { extends: false }),
+  academy: B('academy', 'Nhà huấn luyện', 1500, 14, 900, 4, 3, -30, ['barracks', 'factory'], 'Chọn lính hoặc xe rồi bấm vào nhà này: lên một sao sau 6 giây, tối đa hai sao (sao thứ ba phải tự chiến đấu mà có). Sao thứ nhất tốn nửa giá đơn vị, sao thứ hai tốn bằng giá. Nhiều đơn vị cùng lúc được', { extends: false }),
+  cloner: B('cloner', 'Nhà nhân đôi', 3000, 20, 900, 3, 3, -80, ['tech'], 'Mỗi lính hay xe mua ra được thêm một bản sao miễn phí, kể cả vượt giới hạn của đơn vị đặc biệt. Không áp dụng cho máy bay và tàu. Mỗi nước chỉ có một', { extends: false }),
   bunker: B('bunker', 'Lô cốt', 500, 7, 700, 2, 2, 0, ['barracks'], 'Bắn bộ binh và xe nhẹ; không cần điện', { extends: false, defence: true, weapon: 'small', damage: 16, range: 6, cooldown: 5 }),
   aa: B('aa', 'Trận địa phòng không', 800, 9, 600, 2, 2, -20, ['factory'], 'Bắn máy bay; cần đủ điện', { extends: false, defence: true, weapon: 'aa', damage: 40, range: 9, cooldown: 10 }),
   wall: B('wall', 'Tường', 50, 1, 400, 1, 1, 0, ['barracks'], 'Chặn đường bộ', { extends: false, defence: true, sight: 2 }),
@@ -141,7 +141,10 @@ export const BUILD_REACH = 4;          // how far from one of your buildings a n
 export const NUKE_CHARGE = 600 * TPS;  // ten minutes
 export const NUKE_FLIGHT = 5 * TPS, NUKE_RADIUS = 6, NUKE_DAMAGE = 1500;
 /** Stars and what they take: kills earn them in battle; the academy sells them. */
-export const STARS = [3, 7], DRILL_TICKS = 6 * TPS;
+export const STARS = [3, 7, 12], PRISM = 20, DRILL_TICKS = 6 * TPS, PADS = 4;
+/** 0 to 3 stars, 4 for the seven-coloured star of a unit that has gone past three. */
+export const rankOf = (kills: number): number => kills >= PRISM ? 4 : kills >= STARS[2] ? 3 : kills >= STARS[1] ? 2 : kills >= STARS[0] ? 1 : 0;
+export const RANK_DAMAGE = [1, 1.15, 1.3, 1.45, 1.6];
 export const drillFee = (cost: number, kills: number): number => Math.round(cost * (kills >= STARS[0] ? 1 : 0.5) / 10) * 10;
 export const HARVEST_LOAD = 500, ORE_PER_TILE = 1000;
 

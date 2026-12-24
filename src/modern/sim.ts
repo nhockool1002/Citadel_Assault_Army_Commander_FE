@@ -1,15 +1,15 @@
 // The modern battle itself. The world only ever changes through step() and the commands given to it, with its own
 // random numbers, so the same commands always give the same battle (needed later for saved games and online play).
-import { DRILL_TICKS, STARS, drillFee, BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FLIGHT, NUKE_RADIUS, ORE_PER_TILE, TPS, VERSUS, edge, supportOf, unitsOf, type BotLevel, type BuildingDef, type BuildingId, type Support, type UnitDef, type Weapon } from './data';
+import { DRILL_TICKS, PADS, RANK_DAMAGE, STARS, drillFee, rankOf, BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FLIGHT, NUKE_RADIUS, ORE_PER_TILE, TPS, VERSUS, edge, supportOf, unitsOf, type BotLevel, type BuildingDef, type BuildingId, type Support, type UnitDef, type Weapon } from './data';
 import { G, O, grow, type Battlefield, type MapSpec } from './maps';
 
 export type Order =
-  | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number } | { k: 'enrol'; id: number } | { k: 'drill'; until: number };
+  | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number } | { k: 'enrol'; id: number } | { k: 'drill'; until: number } | { k: 'crash'; id: number };
 export interface Ent {
   id: number; owner: number; b: boolean; type: string; x: number; y: number; hp: number; max: number; dir: number;
   order: Order; path: number[] | null; repath: number; wait: number; target: number; cool: number; kills: number; cargo: number;
   /** Buildings: 0..1 while going up, then 1. */ built: number; queue: { type: string; left: number; total: number }[]; rally: { x: number; y: number } | null; charge: number; hitAt: number; fly: boolean;
-  ammo: number; hidden: boolean; buff: boolean; inside: boolean; riders: Ent[]; home: number; shotAt: number;
+  ammo: number; hidden: boolean; buff: boolean; inside: boolean; riders: Ent[]; home: number; shotAt: number; /** Aircraft: sitting on its pad, and which pad. */ landed: boolean; slot: number;
 }
 export interface Player {
   id: number; team: number; country: string; colour: string; credits: number; made: number; used: number; alive: boolean; bot: BotLevel | null;
@@ -22,7 +22,7 @@ export type Command =
   | { k: 'enrol'; ids: number[]; at: number } | { k: 'raze'; ids: number[]; x: number; y: number } | { k: 'pack'; id: number } | { k: 'launch'; id: number; x: number; y: number } | { k: 'support'; x: number; y: number } | { k: 'drop'; ids: number[]; x: number; y: number }
   | { k: 'load'; ids: number[]; into: number } | { k: 'unload'; id: number } | { k: 'bridge'; id: number } | { k: 'cheat'; what: 'credits' | 'finish' | 'reveal' | 'power' | 'nolimit' };
 export type Event =
-  | { k: 'shot'; x: number; y: number; tx: number; ty: number; w: string; air: boolean; /** A missile seen in flight: how many ticks until it lands, and whether it is a big one. */ flight?: number; big?: boolean } | { k: 'boom'; x: number; y: number; r: number } | { k: 'die'; x: number; y: number; b: boolean; owner: number }
+  | { k: 'shot'; x: number; y: number; tx: number; ty: number; w: string; air: boolean; /** A missile seen in flight: how many ticks until it lands, whether it is a big one, whether it left from the air, whether it is a bomb. */ flight?: number; big?: boolean; high?: boolean; bomb?: boolean } | { k: 'boom'; x: number; y: number; r: number } | { k: 'die'; x: number; y: number; b: boolean; owner: number; /** How many tiles across the thing was. */ s: number }
   | { k: 'built'; owner: number; type: string } | { k: 'ready'; owner: number; type: string } | { k: 'attacked'; owner: number; x: number; y: number } | { k: 'nuke'; x: number; y: number; owner: number } | { k: 'siren'; owner: number }
   | { k: 'promoted'; x: number; y: number; owner: number } | { k: 'razed'; x: number; y: number } | { k: 'intercept'; x: number; y: number } | { k: 'terrain' } | { k: 'incoming'; x: number; y: number; r: number; owner: number } | { k: 'drop'; x: number; y: number } | { k: 'crate'; owner: number };
 export interface Setup { map: MapSpec; seed: number; nukes: boolean; credits: number; players: { country: string; colour: string; team: number; bot: BotLevel | null }[]; /** Which of the map's starting places each side takes; in order when left out. */ slots?: number[] }
@@ -54,7 +54,7 @@ export function createWorld(setup: Setup): World {
   return world;
 }
 function blank(w: World, owner: number, type: string, x: number, y: number, hp: number): Ent {
-  const e: Ent = { id: w.next++, owner, b: false, type, x, y, hp, max: hp, dir: 1, order: { k: 'idle' }, path: null, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, riders: [], home: 0, shotAt: -99 };
+  const e: Ent = { id: w.next++, owner, b: false, type, x, y, hp, max: hp, dir: 1, order: { k: 'idle' }, path: null, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, riders: [], home: 0, shotAt: -99, landed: false, slot: 0 };
   w.ents.push(e); w.byId.set(e.id, e); return e;
 }
 export function addUnit(w: World, owner: number, type: string, x: number, y: number): Ent {
@@ -121,6 +121,7 @@ export function trainBlocker(w: World, owner: number, type: string): string {
   if (!p.has[d.from]) return `Cần ${BUILDINGS[d.from].name}`;
   if (d.needs && !p.has[d.needs]) return `Cần ${BUILDINGS[d.needs].name}`;
   if (d.limit && !p.free && countOf(w, owner, type) >= d.limit) return `Tối đa ${d.limit}`;
+  if (d.from === 'airfield') { let n = 0; for (const e of w.ents) if (e.owner === owner && e.hp > 0) { if (!e.b && p.units[e.type]?.from === 'airfield' && !(e.home && !w.byId.get(e.home)?.b)) n++; for (const q of e.queue) if (p.units[q.type]?.from === 'airfield') n++; } if (n >= PADS * (p.has.airfield ?? 0)) return `Hết chỗ đỗ: mỗi sân bay chỉ chứa ${PADS} máy bay`; }
   if (p.credits < d.cost) return 'Không đủ tiền';
   return '';
 }
@@ -222,7 +223,14 @@ export function apply(w: World, owner: number, c: Command): void {
 }
 
 // ---------------------------------------------------------------- fighting
-const armourOf = (w: World, e: Ent) => e.b ? 'building' as const : defOf(w, e).armour;
+const armourOf = (w: World, e: Ent) => e.b ? 'building' as const : e.landed ? 'light' as const : defOf(w, e).armour;
+/** Where an aircraft's pad is: along the runway of its airfield, or on the ship that carries it. */
+export const padOf = (home: Ent, slot: number): { x: number; y: number } => home.b ? { x: home.x + 1 + slot, y: home.y + 1.5 } : { x: home.x, y: home.y };
+/** Finds an aircraft a free pad at one of its side's airfields, or a place aboard a carrier. False if there is none. */
+function rehome(w: World, e: Ent): boolean {
+  for (const h of w.ents) { if (h.owner !== e.owner || h.hp <= 0 || !(h.b ? h.type === 'airfield' && h.built >= 1 : !!defOf(w, h).wing)) continue; const cap = h.b ? PADS : defOf(w, h).wing!.n, used = new Set<number>(); for (const o of w.ents) if (o !== e && o.home === h.id && o.hp > 0) used.add(o.slot); if (used.size >= cap) continue; let slot = 0; while (used.has(slot)) slot++; e.home = h.id; e.slot = slot; return true; }
+  return false;
+}
 export function canHit(w: World, a: Ent, t: Ent): boolean {
   const wp = a.b ? bdef(a).weapon : defOf(w, a).weapon;
   if (!wp || t.hp <= 0 || t.hidden || !enemies(w, a.owner, t.owner)) return false;
@@ -236,10 +244,10 @@ function hurt(w: World, by: Ent | null, t: Ent, amount: number): void {
   if (!t.b && defOf(w, t).armour === 'inf' && besideTree(w, t)) amount *= defOf(w, t).traits?.includes('forest') ? 0.6 : 0.75;
   t.hp -= amount; if (w.tick - t.hitAt > 100) w.events.push({ k: 'attacked', owner: t.owner, x: t.x, y: t.y }); t.hitAt = w.tick;
   if (t.hp <= 0 && by) { by.kills++; w.players[by.owner].stats.killed++; }
-  if (t.hp > 0 && by && !t.b && t.order.k === 'idle' && !t.target && canHit(w, t, by)) { t.target = by.id; t.order = { k: 'attack', id: by.id }; }
+  if (t.hp > 0 && by && !t.b && t.order.k === 'idle' && !t.target && !t.landed && !defOf(w, t).ammo && canHit(w, t, by)) { t.target = by.id; t.order = { k: 'attack', id: by.id }; }
 }
 function fire(w: World, a: Ent, t: Ent, wp: Weapon, damage: number, splash: number | undefined): void {
-  const from = centre(a), to = centre(t), rank = a.kills >= 7 ? 1.3 : a.kills >= 3 ? 1.15 : 1, d = a.b ? null : defOf(w, a), ta = armourOf(w, t);
+  const from = centre(a), to = centre(t), rank = RANK_DAMAGE[rankOf(a.kills)], d = a.b ? null : defOf(w, a), ta = armourOf(w, t);
   if (d?.traits?.includes('antitank') && (ta === 'light' || ta === 'heavy')) { wp = 'missile'; damage = 45; }
   let amount = damage * rank * edge(w.players[a.owner].country, wp) * (a.buff ? 1.1 : 1);
   if (t.b && d?.traits?.includes('demolition')) amount *= 8; if (t.b && bdef(t).weapon && d?.traits?.includes('storm')) amount *= 3;
@@ -247,8 +255,8 @@ function fire(w: World, a: Ent, t: Ent, wp: Weapon, damage: number, splash: numb
   a.shotAt = w.tick; if (d?.ammo && --a.ammo <= 0) { a.order = { k: 'rearm' }; a.target = 0; }
   const catchable = splash && d && d.range >= 8 && !a.fly && d.intercept !== 'never' ? (d.intercept === 'half' ? 0.45 : 0.9) : 0;
   if (d?.rocket) {   // a missile takes time to arrive, and does its harm where and when it lands
-    const flight = Math.max(8, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / d.rocket * TPS));
-    w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: t.fly, flight, big: d.national === 'gear' && wp !== 'aa' });
+    const flight = Math.max(d.bomb ? 14 : 8, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / d.rocket * TPS));
+    w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: t.fly && !t.landed, flight, big: d.national === 'gear' && wp !== 'aa', high: a.fly, bomb: d.bomb });
     w.shells.push({ owner: a.owner, by: a.id, target: t.id, x: to.x, y: to.y, at: w.tick + flight, wp, amount, splash: splash ?? 0, catchable }); return;
   }
   w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: a.fly });
@@ -278,7 +286,7 @@ function seek(w: World, a: Ent, range: number): Ent | null {
 }
 function remove(w: World, e: Ent, loud = true): void {
   if (e.b) { const d = bdef(e); for (let ty = e.y; ty < e.y + d.h; ty++) for (let tx = e.x; tx < e.x + d.w; tx++) if (w.solid[ty * w.w + tx] === e.id) { w.solid[ty * w.w + tx] = 0; w.gate[ty * w.w + tx] = 0; } }
-  if (loud) { const c = centre(e); w.events.push({ k: 'die', x: c.x, y: c.y, b: e.b, owner: e.owner }); w.players[e.owner].stats.lost++; }
+  if (loud) { const c = centre(e); w.events.push({ k: 'die', x: c.x, y: c.y, b: e.b, owner: e.owner, s: e.b ? Math.max(bdef(e).w, bdef(e).h) : defOf(w, e).armour === 'inf' ? 0.5 : 1 }); w.players[e.owner].stats.lost++; }
   w.byId.delete(e.id);
 }
 
@@ -316,7 +324,7 @@ export function step(w: World): void {
       if (e.queue.length) {
         const q = e.queue[0]; q.left -= low ? 0.5 : 1;
         if (q.left <= 0) { e.queue.shift(); const t = nearFree(w, e.x + Math.floor(d.w / 2), e.y + d.h, modeOf(p.units[q.type])), u = addUnit(w, e.owner, q.type, t.x + 0.5, t.y + 0.5); p.stats.trained++; w.events.push({ k: 'ready', owner: e.owner, type: q.type });
-          const made = p.units[q.type]; if (p.has.cloner && (e.type === 'barracks' || e.type === 'factory') && !made.role && (p.free || !made.limit || countOf(w, e.owner, q.type) < made.limit)) { const t2 = nearFree(w, t.x + 1, t.y + 1, modeOf(made)), twin = addUnit(w, e.owner, q.type, t2.x + 0.5, t2.y + 0.5); p.stats.trained++; if (e.rally) twin.order = { k: 'move', x: e.rally.x + 1, y: e.rally.y }; } if (e.rally && !defOf(w, u).role) { u.order = { k: 'move', x: e.rally.x, y: e.rally.y }; } else if (u.fly) { u.order = { k: 'move', x: t.x + 0.5, y: t.y + 2.5 }; } }
+          const made = p.units[q.type]; if (p.has.cloner && (e.type === 'barracks' || e.type === 'factory') && !made.role) { const t2 = nearFree(w, t.x + 1, t.y + 1, modeOf(made)), twin = addUnit(w, e.owner, q.type, t2.x + 0.5, t2.y + 0.5); p.stats.trained++; if (e.rally) twin.order = { k: 'move', x: e.rally.x + 1, y: e.rally.y }; } if (e.type === 'airfield') { u.home = e.id; const used = new Set<number>(); for (const o of w.ents) if (o !== u && o.home === e.id && o.hp > 0) used.add(o.slot); while (used.has(u.slot)) u.slot++; const pad = padOf(e, u.slot); u.x = pad.x; u.y = pad.y; u.landed = true; u.dir = 0; } else if (e.rally && !defOf(w, u).role) { u.order = { k: 'move', x: e.rally.x, y: e.rally.y }; } }
       }
       if (e.type === 'silo' && !low && e.charge < NUKE_CHARGE) e.charge++;
       if (e.type === 'depot' && w.tick % 10 === 0) for (const o of around(w, e.x + 1.5, e.y + 1, 5)) if (!o.b && o.owner === e.owner && o.hp > 0 && o.hp < o.max && defOf(w, o).armour !== 'inf' && dist2(e, o.x, o.y) < 3) o.hp = Math.min(o.max, o.hp + 8);
@@ -327,7 +335,7 @@ export function step(w: World): void {
       continue;
     }
     const d = defOf(w, e), speed = d.speed / TPS * (d.traits?.includes('desert') && w.field.ground[Math.floor(e.y) * w.w + Math.floor(e.x)] === G.SAND ? 1.25 : 1);
-    if (e.kills >= 7 && e.hp < e.max && w.tick % 20 === 0) e.hp = Math.min(e.max, e.hp + 2);
+    if (e.kills >= STARS[1] && e.hp < e.max && w.tick % 20 === 0) e.hp = Math.min(e.max, e.hp + 2);
     if (d.heals && w.tick % d.cooldown === 0) {
       for (const o of around(w, e.x, e.y, d.range + 3)) { if (o.owner !== e.owner || o.hp <= 0 || o.hp >= o.max || o === e) continue; const a = armourOf(w, o), fits = d.heals === 'building' ? o.b && o.built >= 1 : d.heals === 'inf' ? a === 'inf' : (a === 'light' || a === 'heavy'); if (fits && dist2(o, e.x, e.y) <= d.range) { o.hp = Math.min(o.max, o.hp + d.damage); break; } }
     }
@@ -337,15 +345,27 @@ export function step(w: World): void {
       const hides = d.stealth || (d.traits?.includes('stealth') && e.order.k === 'idle') || (d.traits?.includes('forest') && besideTree(w, e)); let near = false, boss = false;
       for (const o of around(w, e.x, e.y, 6)) { if (o.hp <= 0) continue; if (o.owner === e.owner) { if (!o.b && defOf(w, o).aura && Math.hypot(o.x - e.x, o.y - e.y) <= 6) boss = true; } else if (hides && enemies(w, e.owner, o.owner) && dist2(o, e.x, e.y) <= (d.armour === 'inf' ? 2.5 : 4)) near = true; }
       e.hidden = !!hides && !near && w.tick - e.shotAt > 40; e.buff = boss;
-      if (d.wing && e.charge >= 30 * TPS) { let n = 0; for (const o of w.ents) if (o.home === e.id && o.hp > 0) n++; if (n < d.wing.n) { const u = addUnit(w, e.owner, d.wing.type, e.x, e.y + 0.6); u.home = e.id; e.charge = 0; } }
+      if (d.wing && e.charge >= 30 * TPS) { let n = 0; for (const o of w.ents) if (o.home === e.id && o.hp > 0) n++; if (n < d.wing.n) { const u = addUnit(w, e.owner, d.wing.type, e.x, e.y); u.home = e.id; const used = new Set<number>(); for (const o of w.ents) if (o !== u && o.home === e.id && o.hp > 0) used.add(o.slot); while (used.has(u.slot)) u.slot++; u.landed = true; e.charge = 0; } }
       // Ground troops standing on top of one another shuffle apart
       if (!e.fly && !e.path && e.order.k === 'idle') for (const o of around(w, e.x, e.y, 1)) { if (o === e || o.b || o.fly || o.id > e.id) continue; const dx = e.x - o.x, dy = e.y - o.y, far = Math.hypot(dx, dy); if (far < 0.45) { const a = far > 0.01 ? Math.atan2(dy, dx) : rand(w) * 6.283, nx = e.x + Math.cos(a) * 0.25, ny = e.y + Math.sin(a) * 0.25; if (walkable(w, Math.floor(nx), Math.floor(ny), modeOf(d), w.players[e.owner].team)) { e.x = nx; e.y = ny; } break; } }
     }
-    if (e.order.k === 'rearm') {
-      let base: Ent | null = null, bd = Infinity; for (const o of w.ents) { if (o.owner !== e.owner || o.hp <= 0 || !(o.b ? o.type === 'airfield' && o.built >= 1 : !!defOf(w, o).wing)) continue; const c = centre(o), far = Math.hypot(c.x - e.x, c.y - e.y); if (far < bd) { bd = far; base = o; } }
-      if (!base) { if (w.tick % (15 * TPS) === 0) { e.ammo++; e.order = { k: 'idle' }; } continue; }
-      const c = centre(base); if (bd > 1.5) { walk(w, e, c.x - 0.5, c.y - 0.5, 1, 1, 1, speed); e.wait = w.tick + 5 * TPS; } else if (w.tick >= e.wait) { e.ammo = d.ammo ?? 0; e.order = { k: 'idle' }; }
-      continue;
+    if (e.fly) {
+      // An aircraft belongs to a pad. If its airfield is gone it burns on the ground, or looks for another, or comes down on its own side's buildings
+      let home = e.home ? w.byId.get(e.home) : undefined;
+      if (e.home && (!home || home.hp <= 0)) { if (e.landed && e.order.k !== 'crash') { e.hp = 0; continue; } home = undefined; e.home = 0; }
+      if (!home && (e.order.k === 'rearm' || (w.tick + e.id) % 20 === 0) && e.order.k !== 'crash' && p.units[e.type].from === 'airfield') {
+        if (rehome(w, e)) home = w.byId.get(e.home);
+        else if (e.order.k === 'rearm') { let near: Ent | null = null, bd = Infinity; for (const o of w.ents) if (o.b && o.owner === e.owner && o.hp > 0) { const far = dist2(o, e.x, e.y); if (far < bd) { bd = far; near = o; } } if (near) e.order = { k: 'crash', id: near.id }; else { e.hp = 0; continue; } }
+      }
+      if (e.order.k === 'crash') { const at = w.byId.get(e.order.id); if (!at || at.hp <= 0) { e.hp = 0; continue; } const c = centre(at); if (Math.hypot(c.x - e.x, c.y - e.y) <= 0.6) { w.events.push({ k: 'boom', x: c.x, y: c.y, r: 1.6 }); hurt(w, null, at, 220); e.hp = 0; } else walk(w, e, c.x - 0.5, c.y - 0.5, 1, 1, 0.4, speed * 1.2); continue; }
+      if (e.order.k === 'rearm') {
+        if (!home) { e.order = { k: 'idle' }; continue; }
+        const pad = padOf(home, e.slot), far = Math.hypot(pad.x - e.x, pad.y - e.y);
+        if (far > 0.25) { e.landed = false; const dx = pad.x - e.x, dy = pad.y - e.y, hop = Math.min(far, speed); e.x += dx / far * hop; e.y += dy / far * hop; face(e, dx, dy); e.wait = w.tick + 5 * TPS; }
+        else { e.x = pad.x; e.y = pad.y; e.landed = true; e.target = 0; if (home.b) e.dir = 0; if (!d.ammo || e.ammo >= d.ammo) e.order = { k: 'idle' }; else if (w.tick >= e.wait) { e.ammo = d.ammo; e.order = { k: 'idle' }; } }
+        continue;
+      }
+      if (e.landed) { if (e.order.k === 'idle') { if (home && !home.b) { e.x = home.x; e.y = home.y; if (d.weapon && (w.tick + e.id) % 20 === 0) { const foe = seek(w, e, 9); if (foe) { e.order = { k: 'attack', id: foe.id }; e.target = foe.id; e.landed = false; } } } continue; } e.landed = false; }   // a ship's aircraft scramble by themselves; an airfield's wait for orders
     }
     if (e.order.k === 'board') {
       const into = w.byId.get(e.order.id), cap = into && !into.b ? defOf(w, into).carry ?? 0 : 0, ship = !!into && !into.b && !!defOf(w, into).sea; if (!into || into.hp <= 0 || loadOf(w, into) + seats(d) > cap) { e.order = { k: 'idle' }; continue; }
@@ -367,7 +387,9 @@ export function step(w: World): void {
     if (d.role === 'harvester' && e.order.k === 'harvest') { harvest(w, e, speed); continue; }
     // Who to shoot
     let t = e.target ? w.byId.get(e.target) : undefined;
-    if (t && (t.hp <= 0 || !canHit(w, e, t))) { t = undefined; e.target = 0; if (e.order.k === 'attack') e.order = { k: 'idle' }; }
+    const plane = e.fly && !!d.ammo;   // strikes and returns: it does not loiter
+    if ((t && (t.hp <= 0 || !canHit(w, e, t))) || (!t && (e.target || e.order.k === 'attack'))) { t = undefined; e.target = 0; if (e.order.k === 'attack') e.order = plane ? { k: 'rearm' } : { k: 'idle' }; }   // the target is dead, gone or out of sight: stand down
+    if (plane && e.order.k === 'idle') { e.order = { k: 'rearm' }; continue; }
     if (d.weapon && !t && e.order.k !== 'attack' && (e.order.k !== 'move' || e.order.attack) && (w.tick + e.id) % 6 === 0) { const s = seek(w, e, e.order.k === 'idle' ? d.range : d.sight); if (s) { t = s; e.target = s.id; } }
     if (d.weapon && t) {
       const far = dist(e, t), chase = e.order.k === 'attack' || (e.order.k === 'move' && e.order.attack);
@@ -375,7 +397,7 @@ export function step(w: World): void {
       else if (chase) { if (e.path && w.tick > e.repath && !t.b) e.path = null; const bd = t.b ? bdef(t) : null; walk(w, e, t.b ? t.x : Math.floor(t.x), t.b ? t.y : Math.floor(t.y), bd ? bd.w : 1, bd ? bd.h : 1, Math.max(1, Math.floor((d.range - 0.5) * 0.7)), speed); continue; }
       else if (e.order.k === 'idle') { e.target = 0; }
     }
-    if (e.order.k === 'move') { if (walk(w, e, Math.floor(e.order.x), Math.floor(e.order.y), 1, 1, 0, speed)) e.order = { k: 'idle' }; }
+    if (e.order.k === 'move') { if (walk(w, e, Math.floor(e.order.x), Math.floor(e.order.y), 1, 1, 0, speed)) e.order = plane ? { k: 'rearm' } : { k: 'idle' }; }
   }
 
   // Ore slowly comes back where it was mined, so a long war never runs dry
@@ -442,7 +464,7 @@ export function restore(setup: Setup, snap: Snapshot): World {
   unpack(snap.ground, w.field.ground); unpack(snap.object, w.field.object); unpack(snap.ore, w.ore);
   const fresh = (raw: Partial<Ent>): Ent | null => {
     const owner = raw.owner ?? -1, p = w.players[owner]; if (!p || !raw.type || !(raw.b ? raw.type in BUILDINGS : raw.type in p.units)) return null;   // something this version no longer has: leave it out
-    const e: Ent = { id: 0, owner, b: false, type: raw.type, x: 0, y: 0, hp: 1, max: 1, dir: 1, order: { k: 'idle' }, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, home: 0, shotAt: -99, path: null, ...raw, riders: [] }; if (!Array.isArray(e.path)) e.path = null;
+    const e: Ent = { id: 0, owner, b: false, type: raw.type, x: 0, y: 0, hp: 1, max: 1, dir: 1, order: { k: 'idle' }, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, home: 0, shotAt: -99, landed: false, slot: 0, path: null, ...raw, riders: [] }; if (!Array.isArray(e.path)) e.path = null;
     e.queue = e.queue.filter(q => q.type in p.units); e.riders = (raw.riders ?? []).map(r => fresh(r)).filter((r): r is Ent => !!r); return e;
   };
   for (const raw of snap.ents as Partial<Ent>[]) {
