@@ -1,0 +1,487 @@
+{
+ "units": {
+  "rifleman": {
+   "name": "Lính bộ binh",
+   "size": 48,
+   "facings": 8
+  },
+  "mg": {
+   "name": "Lính súng máy",
+   "size": 56,
+   "facings": 8
+  },
+  "antitank": {
+   "name": "Lính chống tăng",
+   "size": 56,
+   "facings": 8
+  },
+  "sniper": {
+   "name": "Lính bắn tỉa",
+   "size": 56,
+   "facings": 8
+  },
+  "mortar": {
+   "name": "Lính súng cối",
+   "size": 56,
+   "facings": 8
+  },
+  "flamer": {
+   "name": "Lính phun lửa",
+   "size": 56,
+   "facings": 8
+  },
+  "manpads": {
+   "name": "Lính phòng không vác vai",
+   "size": 56,
+   "facings": 8
+  },
+  "engineer": {
+   "name": "Công binh",
+   "size": 48,
+   "facings": 8
+  },
+  "medic": {
+   "name": "Quân y",
+   "size": 48,
+   "facings": 8
+  },
+  "scout": {
+   "name": "Trinh sát",
+   "size": 48,
+   "facings": 8
+  },
+  "commando": {
+   "name": "Đặc nhiệm",
+   "size": 48,
+   "facings": 8
+  },
+  "para": {
+   "name": "Lính dù",
+   "size": 64,
+   "facings": 8
+  },
+  "harvester": {
+   "name": "Xe khai thác",
+   "size": 104,
+   "facings": 8
+  },
+  "recon": {
+   "name": "Xe trinh sát",
+   "size": 88,
+   "facings": 8
+  },
+  "apc": {
+   "name": "Xe bọc thép chở quân",
+   "size": 100,
+   "facings": 8
+  },
+  "ifv": {
+   "name": "Xe chiến đấu bộ binh",
+   "size": 100,
+   "facings": 8
+  },
+  "light_tank": {
+   "name": "Xe tăng hạng nhẹ",
+   "size": 96,
+   "facings": 8
+  },
+  "mbt": {
+   "name": "Xe tăng chủ lực",
+   "size": 104,
+   "facings": 8
+  },
+  "heavy_tank": {
+   "name": "Xe tăng hạng nặng",
+   "size": 112,
+   "facings": 8
+  },
+  "tank_destroyer": {
+   "name": "Pháo chống tăng tự hành",
+   "size": 112,
+   "facings": 8
+  },
+  "spg": {
+   "name": "Pháo tự hành",
+   "size": 112,
+   "facings": 8
+  },
+  "mlrs": {
+   "name": "Pháo phản lực",
+   "size": 104,
+   "facings": 8
+  },
+  "flame_tank": {
+   "name": "Xe phun lửa",
+   "size": 104,
+   "facings": 8
+  },
+  "spaag": {
+   "name": "Xe phòng không",
+   "size": 100,
+   "facings": 8
+  },
+  "sam": {
+   "name": "Xe tên lửa phòng không",
+   "size": 104,
+   "facings": 8
+  },
+  "repair": {
+   "name": "Xe sửa chữa",
+   "size": 100,
+   "facings": 8
+  },
+  "bridgelayer": {
+   "name": "Xe rà phá, bắc cầu",
+   "size": 128,
+   "facings": 8
+  },
+  "command": {
+   "name": "Xe chỉ huy",
+   "size": 104,
+   "facings": 8
+  },
+  "uav_scout": {
+   "name": "Máy bay trinh sát không người lái",
+   "size": 96,
+   "facings": 8
+  },
+  "uav_armed": {
+   "name": "Máy bay không người lái vũ trang",
+   "size": 112,
+   "facings": 8
+  },
+  "heli_transport": {
+   "name": "Trực thăng vận tải",
+   "size": 128,
+   "facings": 8
+  },
+  "heli_attack": {
+   "name": "Trực thăng vũ trang",
+   "size": 120,
+   "facings": 8
+  },
+  "fighter": {
+   "name": "Tiêm kích",
+   "size": 120,
+   "facings": 8
+  },
+  "attacker": {
+   "name": "Cường kích",
+   "size": 128,
+   "facings": 8
+  },
+  "bomber": {
+   "name": "Máy bay ném bom",
+   "size": 144,
+   "facings": 8
+  },
+  "transport_plane": {
+   "name": "Máy bay vận tải thả dù",
+   "size": 152,
+   "facings": 8
+  },
+  "vn_dac_cong": {
+   "name": "VN · Đặc công",
+   "size": 48,
+   "facings": 8
+  },
+  "vn_dia_dao": {
+   "name": "VN · Cửa địa đạo",
+   "size": 80,
+   "facings": 8
+  },
+  "us_airborne": {
+   "name": "Hoa Kỳ · Lính dù",
+   "size": 64,
+   "facings": 8
+  },
+  "ru_heavy": {
+   "name": "Nga · Xe tăng hạng nặng",
+   "size": 112,
+   "facings": 8
+  },
+  "cn_mlrs": {
+   "name": "Trung Quốc · Pháo phản lực tầm xa",
+   "size": 112,
+   "facings": 8
+  },
+  "uk_sas": {
+   "name": "Anh · Lính đặc nhiệm",
+   "size": 48,
+   "facings": 8
+  },
+  "fr_gun": {
+   "name": "Pháp · Đại pháo cố định",
+   "size": 128,
+   "facings": 8
+  },
+  "de_td": {
+   "name": "Đức · Pháo chống tăng tự hành",
+   "size": 120,
+   "facings": 8
+  },
+  "it_recon": {
+   "name": "Ý · Xe trinh sát bánh lốp",
+   "size": 104,
+   "facings": 8
+  },
+  "es_legion": {
+   "name": "Tây Ban Nha · Lính lê dương",
+   "size": 48,
+   "facings": 8
+  },
+  "pl_cav": {
+   "name": "Ba Lan · Kỵ binh cơ giới",
+   "size": 104,
+   "facings": 8
+  },
+  "se_stank": {
+   "name": "Thuỵ Điển · Xe tăng không tháp pháo",
+   "size": 112,
+   "facings": 8
+  },
+  "tr_uav": {
+   "name": "Thổ Nhĩ Kỳ · UAV vũ trang",
+   "size": 120,
+   "facings": 8
+  },
+  "il_intercept": {
+   "name": "Israel · Hệ thống đánh chặn",
+   "size": 104,
+   "facings": 8
+  },
+  "eg_tank": {
+   "name": "Ai Cập · Xe tăng sa mạc",
+   "size": 104,
+   "facings": 8
+  },
+  "sa_heavy_apc": {
+   "name": "Ả Rập Xê Út · Xe bọc thép hạng nặng",
+   "size": 104,
+   "facings": 8
+  },
+  "ir_missile": {
+   "name": "Iran · Tên lửa đạn đạo tầm ngắn",
+   "size": 120,
+   "facings": 8
+  },
+  "in_mountain": {
+   "name": "Ấn Độ · Bộ binh sơn cước",
+   "size": 48,
+   "facings": 8
+  },
+  "pk_gun": {
+   "name": "Pakistan · Pháo kéo hạng nặng",
+   "size": 128,
+   "facings": 8
+  },
+  "jp_tank": {
+   "name": "Nhật Bản · Xe tăng công nghệ cao",
+   "size": 104,
+   "facings": 8
+  },
+  "kr_spg": {
+   "name": "Hàn Quốc · Pháo tự hành bắn loạt",
+   "size": 120,
+   "facings": 8
+  },
+  "kp_aa": {
+   "name": "Triều Tiên · Pháo cao xạ tự hành",
+   "size": 100,
+   "facings": 8
+  },
+  "th_hauler": {
+   "name": "Thái Lan · Xe kéo hạng nặng",
+   "size": 108,
+   "facings": 8
+  },
+  "id_marine": {
+   "name": "Indonesia · Lính thuỷ đánh bộ",
+   "size": 48,
+   "facings": 8
+  },
+  "sg_ew": {
+   "name": "Singapore · Xe tác chiến điện tử",
+   "size": 104,
+   "facings": 8
+  },
+  "au_recon": {
+   "name": "Úc · Trinh sát đặc nhiệm",
+   "size": 56,
+   "facings": 8
+  },
+  "ca_sniper": {
+   "name": "Canada · Bắn tỉa tầm cực xa",
+   "size": 56,
+   "facings": 8
+  },
+  "br_jungle": {
+   "name": "Brazil · Biệt kích rừng rậm",
+   "size": 56,
+   "facings": 8
+  },
+  "mx_light": {
+   "name": "Mexico · Xe tấn công hạng nhẹ",
+   "size": 88,
+   "facings": 8
+  },
+  "za_mrap": {
+   "name": "Nam Phi · Xe bọc thép chống mìn",
+   "size": 100,
+   "facings": 8
+  },
+  "cu_guerrilla": {
+   "name": "Cuba · Du kích",
+   "size": 48,
+   "facings": 8
+  }
+ },
+ "buildings": {
+  "hq": {
+   "name": "Sở chỉ huy",
+   "size": 352
+  },
+  "power": {
+   "name": "Nhà máy điện",
+   "size": 288
+  },
+  "refinery": {
+   "name": "Nhà máy lọc quặng",
+   "size": 336
+  },
+  "barracks": {
+   "name": "Trại lính",
+   "size": 272
+  },
+  "factory": {
+   "name": "Xưởng xe",
+   "size": 400
+  },
+  "airfield": {
+   "name": "Sân bay",
+   "size": 448
+  },
+  "radar": {
+   "name": "Trạm radar",
+   "size": 256
+  },
+  "tech": {
+   "name": "Trung tâm công nghệ",
+   "size": 320
+  },
+  "depot": {
+   "name": "Kho quân nhu",
+   "size": 240
+  },
+  "bunker": {
+   "name": "Lô cốt",
+   "size": 176
+  },
+  "aa": {
+   "name": "Trận địa phòng không",
+   "size": 176
+  },
+  "wall": {
+   "name": "Tường",
+   "size": 112
+  },
+  "gate": {
+   "name": "Cổng",
+   "size": 112
+  },
+  "silo": {
+   "name": "Bệ phóng tên lửa",
+   "size": 288
+  }
+ },
+ "terrain": {
+  "tree_a": {
+   "name": "Cây lá rộng",
+   "size": 96
+  },
+  "tree_b": {
+   "name": "Cây thông",
+   "size": 96
+  },
+  "tree_c": {
+   "name": "Cây cọ",
+   "size": 96
+  },
+  "rock": {
+   "name": "Đá",
+   "size": 96
+  },
+  "ore": {
+   "name": "Quặng",
+   "size": 96
+  },
+  "oil": {
+   "name": "Giếng dầu",
+   "size": 96
+  },
+  "bridge": {
+   "name": "Nhịp cầu",
+   "size": 96
+  },
+  "house": {
+   "name": "Nhà dân",
+   "size": 96
+  },
+  "crate": {
+   "name": "Thùng tiếp tế",
+   "size": 96
+  },
+  "crate_money": {
+   "name": "Thùng tiền",
+   "size": 96
+  },
+  "crate_medic": {
+   "name": "Thùng cứu thương",
+   "size": 96
+  },
+  "barrel": {
+   "name": "Thùng phuy",
+   "size": 96
+  },
+  "tile_grass": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_grass2": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_dirt": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_sand": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_water": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_road": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_ore": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  },
+  "tile_snow": {
+   "variants": 3,
+   "w": 64,
+   "h": 32
+  }
+ }
+}
