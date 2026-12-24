@@ -138,12 +138,40 @@ async function start(): Promise<void> {
     battle: battle ? { name: battle.name, mine: battle.kind === 'raid' ? 'defender' : 'attacker', attackers: battle.playback.alive('attacker'), defenders: battle.playback.alive('defender'), gateHp: battle.playback.gateHp, gateMax: battle.gateMax } : null,
   });
 
+  /** Put the building being placed with its far corner on this tile. */
+  const placeAt = (cornerX: number, cornerY: number) => {
+    if (!placing || (placing.x === cornerX && placing.y === cornerY)) return;
+    placing.x = cornerX; placing.y = cornerY;
+    placing.valid = canPlace(home.city, home.objects, placing.type, cornerX, cornerY);
+    hud.update(now(), view());
+  };
+  /** Centre the building being placed on a point of the map. */
   const movePlacement = (x: number, y: number) => {
     if (!placing) return;
     const [w, h] = BUILDINGS[placing.type].size;
-    placing.x = Math.round(x - w / 2); placing.y = Math.round(y - h / 2);
-    placing.valid = canPlace(home.city, home.objects, placing.type, placing.x, placing.y);
-    hud.update(now(), view());
+    placeAt(Math.round(x - w / 2), Math.round(y - h / 2));
+  };
+  /** The free spot nearest a point, so a new building starts somewhere it can actually stand. */
+  const nearestFree = (type: BuildingType, x: number, y: number): [number, number] | null => {
+    const [w, h] = BUILDINGS[type].size, cx = Math.round(x - w / 2), cy = Math.round(y - h / 2);
+    for (let r = 0; r <= 16; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++)
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && canPlace(home.city, home.objects, type, cx + dx, cy + dy)) return [cx + dx, cy + dy];
+    return null;
+  };
+  // Dragging the building itself moves it; dragging anywhere else still pans the map.
+  let grip: { dx: number; dy: number } | null = null;
+  const dragPlacement = {
+    grab: (cssX: number, cssY: number) => {
+      if (!placing || shown !== home) return false;
+      const t = renderer.screenToTile(cssX, cssY), [w, h] = BUILDINGS[placing.type].size, slack = 1.2;
+      // The sprite stands taller than its footprint, so accept a press on the roof as well (up-screen is towards -x, -y).
+      const lift = 2.2, hit = (px: number, py: number) => px >= placing!.x - slack && px <= placing!.x + w + slack && py >= placing!.y - slack && py <= placing!.y + h + slack;
+      if (!hit(t.x, t.y) && !hit(t.x + lift, t.y + lift)) return false;
+      grip = { dx: t.x - placing.x, dy: t.y - placing.y };
+      return true;
+    },
+    move: (cssX: number, cssY: number) => { if (!grip) return; const t = renderer.screenToTile(cssX, cssY); placeAt(Math.round(t.x - grip.dx), Math.round(t.y - grip.dy)); },
+    drop: () => { grip = null; },
   };
   const endBattle = () => {
     if (!battle) return;
@@ -184,7 +212,11 @@ async function start(): Promise<void> {
   const host: HostActions = {
     zoom: (steps) => renderer.zoomBy(steps),
     changed: sync,
-    startPlacement: (type) => { placing = { type, x: 0, y: 0, valid: false }; const centre = renderer.screenToTile(canvas.clientWidth / 2, canvas.clientHeight / 2); movePlacement(centre.x, centre.y); },
+    startPlacement: (type) => {
+      placing = { type, x: NaN, y: NaN, valid: false };
+      const centre = renderer.screenToTile(canvas.clientWidth / 2, canvas.clientHeight / 2), free = nearestFree(type, centre.x, centre.y);
+      if (free) { placeAt(free[0], free[1]); const [w, h] = BUILDINGS[type].size; renderer.lookAt(free[0] + w / 2, free[1] + h / 2); } else movePlacement(centre.x, centre.y);
+    },
     confirmPlacement: () => {
       if (!placing?.valid) return;
       const built = startBuild(state, placing.type, placing.x, placing.y, now());
@@ -231,7 +263,7 @@ async function start(): Promise<void> {
     refreshWallet: () => { void api.syncWallet(player).then((w) => { state.kimNgan = w.kimNgan; for (const gift of w.claimed) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`); hud.update(now(), view()); }, () => { /* shown figure stays */ }); },
   };
   const hud: Hud = new Hud(document.getElementById('hud')!, state, assets, host, camps, player.account);
-  attachInput(canvas, renderer, (cssX, cssY) => { if (placing) { const t = renderer.screenToTile(cssX, cssY); movePlacement(t.x, t.y); } });
+  attachInput(canvas, renderer, (cssX, cssY) => { if (placing) { const t = renderer.screenToTile(cssX, cssY); movePlacement(t.x, t.y); } }, dragPlacement);
   sync();
   document.getElementById('boot')?.remove();
   if (missedRaid || missedAssault) hud.openPanel('report');

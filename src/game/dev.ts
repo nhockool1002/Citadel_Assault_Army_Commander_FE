@@ -14,6 +14,10 @@ const RECRUITS: Array<[UnitId, number]> = [['militia', 25], ['spearman', 25], ['
 export const DEV_ACTIONS: DevAction[] = [
   { id: 'gold', label: '+9.999 vàng', tip: 'Cộng thẳng 9.999 vàng vào ngân khố.',
     run: (s) => { s.treasury += 9999; return 'Đã cộng 9.999 vàng'; } },
+  { id: 'wood', label: '+9.999 gỗ', tip: 'Cộng thẳng 9.999 gỗ vào kho, vượt cả sức chứa.',
+    run: (s) => { s.resources.wood += 9999; return 'Đã cộng 9.999 gỗ'; } },
+  { id: 'stone', label: '+9.999 đá', tip: 'Cộng thẳng 9.999 đá vào kho, vượt cả sức chứa.',
+    run: (s) => { s.resources.stone += 9999; return 'Đã cộng 9.999 đá'; } },
   { id: 'army', label: '+100 quân', tip: 'Thêm 25 dân binh, 25 giáo binh, 25 cung thủ và 25 khiên binh, không cần nhà luyện binh.',
     run: (s) => { for (const [unit, n] of RECRUITS) s.army.units[unit] += n; return 'Đã thêm 100 quân'; } },
   { id: 'people', label: '+100 dân', tip: 'Thêm 100 dân chưa có việc. Vượt chỗ ở thì họ sẽ chạy loạn khi bị công thành.',

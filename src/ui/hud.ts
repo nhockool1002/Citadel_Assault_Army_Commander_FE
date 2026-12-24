@@ -98,7 +98,7 @@ export class Hud {
     this.set('banner',
       view.battle ? `<div class="banner battle"><strong>${view.battle.mine === 'defender' ? `${view.battle.name} tấn công` : `Công ${view.battle.name}`}</strong><span>Địch <b>${view.battle.mine === 'defender' ? view.battle.attackers : view.battle.defenders}</b></span><span>Quân ta <b>${view.battle.mine === 'defender' ? view.battle.defenders : view.battle.attackers}</b></span>
         <label>${view.battle.mine === 'defender' ? 'Cổng' : 'Cổng trại'} <progress max="${view.battle.gateMax}" value="${view.battle.gateHp}"></progress></label><button type="button" class="ghost" data-action="battle-skip">Bỏ qua</button></div>`
-      : view.placing ? `<div class="banner"><span>Đặt <b>${view.placing.name}</b>: chạm vào chỗ muốn xây. ${view.placing.valid ? 'Chỗ này xây được.' : 'Chỗ này bị vướng.'}</span>
+      : view.placing ? `<div class="banner"><span>Đặt <b>${view.placing.name}</b>: kéo công trình tới chỗ muốn xây, hoặc chạm vào bản đồ. ${view.placing.valid ? 'Chỗ này xây được.' : 'Chỗ này bị vướng.'}</span>
         <button type="button" class="primary" data-action="place-confirm" ${view.placing.valid ? '' : 'disabled'}>Xây ở đây</button><button type="button" class="ghost" data-action="place-cancel">Huỷ</button></div>` : '');
     this.set('dock', DOCK.map(([panel, iconName, label]) => `<button type="button" data-action="panel" data-panel="${panel}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}<span>${label}</span></button>`).join(''));
     if (this.open) this.set('sheet', PANELS[this.open].render(this.context(now)));

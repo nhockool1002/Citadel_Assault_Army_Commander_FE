@@ -71,7 +71,9 @@ describe('development shortcuts', () => {
   const run = (id: string, s = createInitialState(T0), at = T0) => ({ s, message: DEV_ACTIONS.find((a) => a.id === id)!.run(s, at) });
 
   it('each does what its label says, and every one explains itself', () => {
-    expect(DEV_ACTIONS.map((a) => a.id)).toEqual(['gold', 'army', 'people', 'finish']);
+    expect(DEV_ACTIONS.map((a) => a.id)).toEqual(['gold', 'wood', 'stone', 'army', 'people', 'finish']);
+    const stocked = run('wood').s; run('stone', stocked);
+    expect([stocked.resources.wood, stocked.resources.stone]).toEqual([80 + 9999, 30 + 9999]);
     expect(DEV_ACTIONS.every((a) => a.tip.length > 20)).toBe(true);
     expect(run('gold').s.treasury).toBe(createInitialState(T0).treasury + 9999);
     const before = cityPower(createInitialState(T0)), army = run('army').s;
