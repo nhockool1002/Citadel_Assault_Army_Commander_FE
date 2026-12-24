@@ -3,12 +3,21 @@
 import { play, setMusic, unlockSound } from '../engine/sound';
 import { botThink } from './ai';
 import { BUILDINGS, COUNTRIES, NUKE_CHARGE, TPS, type BuildingId, type UnitDef } from './data';
-import { apply, bdef, buildBlocker, centre, createWorld, defOf, enemies, lowPower, step, trainBlocker, type Command, type Ent, type Setup } from './sim';
+import { apply, bdef, buildBlocker, centre, createWorld, defOf, enemies, loadOf, lowPower, pack, restore, snapshot, step, trainBlocker, unpack, type Command, type Ent, type Setup, type Snapshot } from './sim';
 import { View } from './view';
 import { speak } from './voice';
 
-export const SAVE_KEY = 'cong-thanh.modern.save', SAVE_VERSION = 2;
-export interface Saved { v: number; setup: Setup; me: number; fog: boolean; log: { t: number; c: Command }[]; tick: number }
+export const SAVE_VERSION = 3, SLOTS = 6;
+const SAVES_KEY = 'cong-thanh.modern.saves';
+/** One saved battle. `id` is 'auto' for the one the game keeps by itself, otherwise the time it was made. */
+export interface Saved { v: number; id: string; name: string; at: string; setup: Setup; me: number; fog: boolean; tick: number; snap: Snapshot; explored: string }
+export function listSaves(): Saved[] { try { const all = JSON.parse(localStorage.getItem(SAVES_KEY) ?? '[]') as Saved[]; return Array.isArray(all) ? all.filter(s => s?.v === SAVE_VERSION && s.snap) : []; } catch { return []; } }
+export function deleteSave(id: string): void { localStorage.setItem(SAVES_KEY, JSON.stringify(listSaves().filter(s => s.id !== id))); }
+/** Keeps a save, replacing one with the same id; past the limit the oldest hand-made one goes. False when the browser has no room. */
+export function writeSave(s: Saved): boolean {
+  const all = listSaves().filter(o => o.id !== s.id); all.unshift(s);
+  for (;;) { const hand = all.filter(o => o.id !== 'auto'); if (hand.length > SLOTS) all.splice(all.lastIndexOf(hand[hand.length - 1]), 1); try { localStorage.setItem(SAVES_KEY, JSON.stringify(all)); return true; } catch { const old = all.filter(o => o !== s); if (!old.length) return false; all.splice(all.lastIndexOf(old[old.length - 1]), 1); } }
+}
 type Aim = null | { k: 'nuke' | 'launch'; id: number } | { k: 'support' } | { k: 'drop' };
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
@@ -19,21 +28,20 @@ const clock = (ticks: number): string => { const s = Math.max(0, Math.ceil(ticks
 
 export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: Setup, me: number, fog: boolean, resume?: Saved): Promise<void> {
   return new Promise(done => {
-    const world = createWorld(setup), log: { t: number; c: Command }[] = resume?.log ?? [];
-    if (resume) { let i = 0; while (world.tick < resume.tick && world.winner < 0) { while (i < log.length && log[i].t <= world.tick) apply(world, me, log[i++].c); for (const p of world.players) if (p.bot) botThink(world, p.id); step(world); world.events = []; } }
+    const world = resume ? restore(setup, resume.snap) : createWorld(setup);
     const view = new View(canvas, world, me), my = world.players[me], country = COUNTRIES.find(c => c.code === my.country)!;
-    view.fogOn = fog; const start = world.ents.find(e => e.owner === me && (e.type === 'hq' || e.type === 'mcv')) ?? world.ents.find(e => e.owner === me); if (start) { const c = centre(start); view.lookAt(c.x, c.y); }
+    view.fogOn = fog; if (resume?.explored) unpack(resume.explored, view.explored); const start = world.ents.find(e => e.owner === me && (e.type === 'hq' || e.type === 'mcv')) ?? world.ents.find(e => e.owner === me); if (start) { const c = centre(start); view.lookAt(c.x, c.y); }
     root.innerHTML = `
       <div class="m-top"><img class="m-flag" src="${BASE}flags/${my.country}.svg" alt=""><b>${country.name}</b><span class="m-money" title="Tiền">$ <b id="m-credits">0</b></span>
         <span class="m-power" title="Điện: đang có / đang dùng"><i id="m-power-bar"></i><em id="m-power">0 / 0</em></span><span id="m-time">0:00</span>${my.support ? `<button id="m-support" title="${my.support.note}"></button>` : ''}<span id="m-nukes"></span>
-        <span class="m-grow"></span>${DEV ? '<button data-dev="credits">+10.000</button><button data-dev="finish">Xong ngay</button><button data-dev="reveal">Mở bản đồ</button>' : ''}<button id="m-quit">Thoát trận</button></div>
+        <span class="m-grow"></span>${DEV ? '<button data-dev="credits">+10.000</button><button data-dev="finish">Xong ngay</button><button data-dev="reveal">Mở bản đồ</button>' : ''}<button id="m-save">Lưu trận</button><button id="m-quit">Thoát trận</button></div>
       <div class="m-side"><canvas id="m-mini" width="220" height="220"></canvas><div class="m-tabs">${TABS.filter(([k]) => k !== 'shipyard' || world.sea).map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div><div class="m-grid" id="m-grid"></div><div class="m-tip" id="m-tip"></div></div>
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
     let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
     const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
-    const send = (c: Command) => { log.push({ t: world.tick, c }); apply(world, me, c); }, say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
-    const save = () => { if (over) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, setup, me, fog, log, tick: world.tick } satisfies Saved)); } catch { /* storage full or closed: play on without saving */ } };
+    const send = (c: Command) => apply(world, me, c), say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
+    const save = (auto = true): boolean => { if (over || world.winner !== -1) return false; const now = new Date(); return writeSave({ v: SAVE_VERSION, id: auto ? 'auto' : String(now.getTime()), name: `${country.name} · ${setup.map.name} · phút ${Math.floor(world.tick / (60 * TPS))}`, at: now.toLocaleString('vi-VN'), setup, me, fog, tick: world.tick, snap: snapshot(world), explored: pack(view.explored) }); };
     const sel = (): Ent[] => [...selected].map(id => world.byId.get(id)).filter((e): e is Ent => !!e && e.hp > 0);
     const kindOf = (e: Ent) => { const d = defOf(world, e); return d.sea ? 'sea' as const : d.armour === 'air' ? 'air' as const : d.national === 'elite' ? 'elite' as const : d.armour === 'inf' ? 'inf' as const : 'veh' as const; };
     const units = Object.values(my.units), items = (t: Tab): (BuildingId | UnitDef)[] => t === 'build' ? (Object.keys(BUILDINGS) as BuildingId[]).filter(b => b !== 'hq' && !BUILDINGS[b].defence && (b !== 'silo' || setup.nukes) && (b !== 'shipyard' || world.sea)) : t === 'defend' ? (Object.keys(BUILDINGS) as BuildingId[]).filter(b => BUILDINGS[b].defence) : units.filter(u => u.from === t);
@@ -61,7 +69,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       if (!s.length) info.innerHTML = aim ? `<b>${aim.k === 'drop' ? 'Chọn nơi nhảy dù' : aim.k === 'support' ? 'Chọn mục tiêu chi viện' : 'Chọn mục tiêu cho tên lửa'}</b> — chuột phải để huỷ` : placing ? `<b>Đặt ${BUILDINGS[placing].name}</b> — chuột trái để đặt, chuột phải để huỷ` : attackMove ? '<b>Tiến công:</b> bấm vào nơi cần đánh tới' : '';
       else if (s.length === 1) {
         const e = s[0], d = e.b ? null : defOf(world, e), own = e.owner === me;
-        info.innerHTML = `<b>${e.b ? bdef(e).name : d!.name}</b> ${Math.ceil(e.hp)}/${e.max}` + (d?.weapon ? ` · sát thương ${d.damage} · tầm ${d.range} ô` : '') + (e.kills ? ` · hạ ${e.kills}` : '') + (d?.ammo ? ` · đạn ${e.ammo}/${d.ammo}` : '') + (e.riders.length ? ` · chở ${e.riders.length}/${d!.carry}` : '')
+        info.innerHTML = `<b>${e.b ? bdef(e).name : d!.name}</b> ${Math.ceil(e.hp)}/${e.max}` + (d?.weapon ? ` · sát thương ${d.damage} · tầm ${d.range} ô` : '') + (e.kills ? ` · hạ ${e.kills}` : '') + (d?.ammo ? ` · đạn ${e.ammo}/${d.ammo}` : '') + (d?.carry ? ` · chở ${loadOf(world, e)}/${d.carry} chỗ` : '')
           + (!own ? '' : (d?.role === 'mcv' ? act('deploy', 'Bung ra (D)') : '') + (e.type === 'hq' ? act('pack', 'Gói lại thành xe') : '') + (e.b && e.type !== 'hq' ? act('sell', 'Bán (Delete)') : '') + (e.type === 'silo' && e.charge >= NUKE_CHARGE ? act('nuke', 'Phóng') : '')
             + (d?.strike ? (e.charge >= d.strike.reload * TPS ? act('launch', 'Phóng tên lửa') : ` · nạp ${clock(d.strike.reload * TPS - e.charge)}`) : '') + (e.riders.length ? act('unload', 'Xuống xe (U)') : '') + (d?.bridge ? (e.charge >= 60 * TPS ? act('bridge', 'Bắc cầu (B)') : ` · cầu ${clock(60 * TPS - e.charge)}`) : '') + (d?.traits?.includes('paradrop') ? (e.charge >= 60 * TPS ? act('drop', 'Nhảy dù (P)') : ` · dù ${clock(60 * TPS - e.charge)}`) : ''))
           + (e.queue.length ? ` · đang làm: ${e.queue.map(q => my.units[q.type].name).join(', ')}` : '') + (d?.note ? `<br><small>${d.note}</small>` : '');
@@ -70,7 +78,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     };
     fillGrid();
     const deploy = () => { for (const e of sel()) if (!e.b && e.owner === me && defOf(world, e).role === 'mcv') { send({ k: 'deploy', id: e.id }); if (world.byId.has(e.id)) say('Không đủ chỗ trống để bung ra: cần 4×4 ô đất phẳng'); else { selected.clear(); play('gate'); } } };
-    const unload = () => { for (const e of sel()) if (e.owner === me && e.riders.length) send({ k: 'unload', id: e.id }); };
+    const unload = () => { for (const e of sel()) if (e.owner === me && e.riders.length) { send({ k: 'unload', id: e.id }); if (e.riders.length) say('Tàu phải áp sát bờ (trong 4 ô) mới đổ bộ được'); } };
     const bridge = () => { for (const e of sel()) if (e.owner === me && !e.b && defOf(world, e).bridge) { const was = e.charge; send({ k: 'bridge', id: e.id }); say(e.charge < was ? 'Đã bắc cầu' : 'Không bắc được: xe phải quay mặt ra sông hẹp, bờ bên kia trong 14 ô'); } };
     const click = (ev: Event) => {
       const t = ev.target as HTMLElement, tb = t.closest<HTMLElement>('[data-tab]'), it = t.closest<HTMLElement>('.m-item'), dev = t.closest<HTMLElement>('[data-dev]'), a = t.closest<HTMLElement>('[data-act]'); unlockSound();
@@ -84,6 +92,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       } else if (dev) send({ k: 'cheat', what: dev.dataset.dev as 'credits' });
       else if (t.id === 'm-support') { if (!my.has.tech) say('Cần Trung tâm công nghệ'); else if (world.tick < my.supportAt) say('Chi viện chưa sẵn sàng'); else if (my.credits < my.support!.cost) say('Không đủ tiền'); else { aim = { k: 'support' }; placing = null; selected.clear(); } }
       else if (a) { const e = sel()[0]; if (!e) return; const k = a.dataset.act; if (k === 'deploy') deploy(); else if (k === 'sell') send({ k: 'sell', id: e.id }); else if (k === 'pack') { send({ k: 'pack', id: e.id }); selected.clear(); } else if (k === 'unload') unload(); else if (k === 'bridge') bridge(); else if (k === 'drop') aim = { k: 'drop' }; else if (k === 'nuke' || k === 'launch') { aim = { k, id: e.id }; selected.clear(); } }
+      else if (t.id === 'm-save') say(save(false) ? `Đã lưu trận (giữ tối đa ${SLOTS} bản lưu tay, bản cũ nhất sẽ bị thay)` : 'Không lưu được: trình duyệt hết chỗ chứa')
       else if (t.id === 'm-quit') { save(); finish('Bạn đã rời trận', false, true); }
     };
     root.addEventListener('click', click);
@@ -115,8 +124,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       if (placing) { const at = spotFor(ev.clientX, ev.clientY, placing), why = buildBlocker(world, me, placing, at.x, at.y); if (why) say(why); else { send({ k: 'build', type: placing, x: at.x, y: at.y }); play('gate'); if (!ev.shiftKey && placing !== 'wall') placing = null; } return; }
       if (aim) { const [x, y] = view.toWorld(ev.clientX, ev.clientY); if (aim.k === 'support') send({ k: 'support', x, y }); else if (aim.k === 'drop') send({ k: 'drop', ids: [...selected], x, y }); else if (aim.k === 'nuke') send({ k: 'nuke', at: aim.id, x, y }); else send({ k: 'launch', id: aim.id, x, y }); aim = null; return; }
       if (d.moved) { const x0 = Math.min(d.x, ev.clientX), x1 = Math.max(d.x, ev.clientX), y0 = Math.min(d.y, ev.clientY), y1 = Math.max(d.y, ev.clientY); if (!ev.shiftKey) selected.clear(); for (const e of world.ents) { if (e.owner !== me || e.b) continue; const [sx, sy] = view.toScreen(e.x, e.y), px = sx / view.dpr, py = sy / view.dpr; if (px >= x0 && px <= x1 && py >= y0 && py <= y1) selected.add(e.id); } const f = sel()[0]; if (f) speak(kindOf(f), 'pick'); return; }
-      const t = pick(ev.clientX, ev.clientY), mine = sel().filter(e => e.owner === me), foot = mine.filter(e => !e.b && !e.fly && defOf(world, e).armour === 'inf');
-      if (t && t.owner === me && !t.b && defOf(world, t).carry && foot.length && !selected.has(t.id)) { send({ k: 'load', ids: foot.map(e => e.id), into: t.id }); say('Lên xe'); }
+      const t = pick(ev.clientX, ev.clientY), mine = sel().filter(e => e.owner === me), ship = !!t && !t.b && !!defOf(world, t).sea, foot = mine.filter(e => !e.b && !e.fly && !defOf(world, e).sea && (ship || defOf(world, e).armour === 'inf'));
+      if (t && t.owner === me && !t.b && defOf(world, t).carry && foot.length && !selected.has(t.id)) { send({ k: 'load', ids: foot.map(e => e.id), into: t.id }); say(ship ? 'Lên tàu: quân sẽ ra bờ gần tàu rồi lên' : 'Lên xe'); }
       else if (t && t.owner === me && !attackMove) { if (ev.detail >= 2 && !t.b) { for (const e of world.ents) if (e.owner === me && e.type === t.type) { const [sx, sy] = view.toScreen(e.x, e.y); if (sx > 0 && sy > 0 && sx < canvas.width && sy < canvas.height) selected.add(e.id); } } else { if (!ev.shiftKey) selected.clear(); selected.add(t.id); } if (!t.b) speak(kindOf(t), 'pick'); }
       else if (mine.length) order(ev.clientX, ev.clientY);
       else if (t) { selected.clear(); selected.add(t.id); }
@@ -139,7 +148,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
 
     // ---------------- the loop
     const finish = (title: string, won: boolean, keep = false) => {
-      if (over) return; over = true; play(won ? 'victory' : 'alarm'); setMusic('calm'); if (!keep) localStorage.removeItem(SAVE_KEY);
+      if (over) return; over = true; play(won ? 'victory' : 'alarm'); setMusic('calm'); if (!keep) deleteSave('auto');
       const rows = world.players.map(p => `<tr style="color:${p.colour}"><td><img src="${BASE}flags/${p.country}.svg" alt=""> ${COUNTRIES.find(c => c.code === p.country)!.name}${p.id === me ? ' (bạn)' : ''}</td><td>${p.stats.built}</td><td>${p.stats.trained}</td><td>${p.stats.killed}</td><td>${p.stats.lost}</td><td>${p.stats.mined}</td></tr>`).join('');
       const end = document.createElement('div'); end.className = 'm-end'; end.innerHTML = `<div><h2>${title}</h2><p>Thời gian: ${clock(world.tick)}${keep ? ' · trận đã được lưu, có thể chơi tiếp từ màn hình chính' : ''}</p><table><tr><th>Nước</th><th>Xây</th><th>Huấn luyện</th><th>Hạ</th><th>Mất</th><th>Quặng</th></tr>${rows}</table><button class="primary" id="m-back">Về màn hình chính</button></div>`; root.appendChild(end);
       end.querySelector('#m-back')!.addEventListener('click', () => { cancelAnimationFrame(raf); root.removeEventListener('click', click); canvas.removeEventListener('mousedown', down); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('contextmenu', noMenu); window.removeEventListener('keydown', key); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', resize); window.removeEventListener('beforeunload', leave); root.innerHTML = ''; done(); });

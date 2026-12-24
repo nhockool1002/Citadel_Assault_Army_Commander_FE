@@ -81,7 +81,7 @@ Sân bay nổi: mang 5 máy bay, tự sửa và nạp đạn cho chúng.
 
 **Tàu đổ bộ Juan Carlos I** — ngoài đời: 39 km/h, 26.000 tấn, 25 máy bay. Chở khoảng 900 lính, xe và xuồng đổ bộ, có dốc nhảy cầu.
 Trong game: máu 1730, sát thương 30, tầm 6 ô, tốc độ 0.8, giá 3000, tối đa 1.
-Chở 12 đơn vị bộ binh hoặc xe đổ bộ lên bờ, mang 5 trực thăng.
+Chở 12 chỗ: lính 1 chỗ, xe 2 chỗ. Chọn quân rồi bấm vào tàu để lên; đưa tàu áp sát bờ rồi bấm U để đổ bộ. Mang 5 trực thăng.
 
 ## Ba Lan
 
@@ -126,7 +126,7 @@ Bắn hạ rốc két, đạn pháo và tên lửa bay vào vùng che: chặn 9 
 
 **Tàu đổ bộ trực thăng lớp Mistral** — ngoài đời: 35 km/h, 21.300 tấn, 16 máy bay. Chở 16 trực thăng và khoảng 450 lính.
 Trong game: máu 1560, sát thương 30, tầm 6 ô, tốc độ 0.8, giá 3000, tối đa 1.
-Chở 8 đơn vị bộ binh hoặc xe đổ bộ lên bờ, mang 3 trực thăng.
+Chở 8 chỗ: lính 1 chỗ, xe 2 chỗ. Chọn quân rồi bấm vào tàu để lên; đưa tàu áp sát bờ rồi bấm U để đổ bộ. Mang 3 trực thăng.
 
 ## Ả Rập Xê Út
 

@@ -80,3 +80,26 @@ describe('the rest of the modern rules', () => {
     tick(w, 110); expect(w.ents.some(e => e.id === dome.id)).toBe(false);
   });
 });
+
+import { restore, snapshot, loadOf } from '../src/modern/sim';
+describe('landing ships and saved battles', () => {
+  it('takes soldiers and vehicles aboard a landing ship and puts them ashore only when close inshore', () => {
+    const w = still(2, ['es', 'gb'], m => m.players === 2 && m.water === 'strait'); let sx = -1, sy = -1, lx = -1, ly = -1;
+    // a water tile two tiles off a walkable shore, and open sea far from any land
+    for (let y = 8; y < w.h - 8 && sx < 0; y++) for (let x = 8; x < w.w - 8; x++) if (walkable(w, x, y, 1) && walkable(w, x + 2, y, 0) && walkable(w, x + 3, y, 0) && walkable(w, x + 1, y, 1)) { sx = x; sy = y; break; }
+    for (let y = 8; y < w.h - 8 && lx < 0; y++) for (let x = 8; x < w.w - 8; x++) { let open = true; for (let dy = -6; dy <= 6 && open; dy++) for (let dx = -6; dx <= 6; dx++) if (!walkable(w, x + dx, y + dy, 1)) { open = false; break; } if (open) { lx = x; ly = y; break; } }
+    expect(sx).toBeGreaterThan(0); expect(lx).toBeGreaterThan(0);
+    const ship = addUnit(w, 0, 'sp_es_eq', sx + 0.5, sy + 0.5), tank = addUnit(w, 0, 'mbt', sx + 2.5, sy + 0.5), man = addUnit(w, 0, 'rifleman', sx + 3.5, sy + 0.5);
+    apply(w, 0, { k: 'load', ids: [tank.id, man.id], into: ship.id }); tick(w, 60); expect(ship.riders.length).toBe(2); expect(loadOf(w, ship)).toBe(3);
+    ship.x = lx + 0.5; ship.y = ly + 0.5; apply(w, 0, { k: 'unload', id: ship.id }); expect(ship.riders.length).toBe(2);
+    ship.x = sx + 0.5; ship.y = sy + 0.5; apply(w, 0, { k: 'unload', id: ship.id }); expect(ship.riders.length).toBe(0); expect(walkable(w, Math.floor(tank.x), Math.floor(tank.y), 0)).toBe(true); expect(w.ents.includes(tank)).toBe(true);
+  });
+  it('saves a battle as its state and carries on from it exactly, even past things a later version has dropped', () => {
+    const a = createWorld(setup(2, ['vn', 'de'])); run(a, 2500);
+    const text = JSON.stringify(snapshot(a)), b = restore(a.setup, JSON.parse(text)); expect(text.length).toBeLessThan(400000);
+    expect(b.ents.length).toBe(a.ents.length); expect(hashWorld(b)).toBe(hashWorld(a));
+    run(a, 1500); run(b, 1500); expect(hashWorld(b)).toBe(hashWorld(a));
+    const old = JSON.parse(text); old.ents.push({ id: 99999, owner: 0, type: 'a_unit_that_no_longer_exists', x: 5, y: 5, hp: 10, max: 10 }); delete old.ents[0].ammo;
+    const c = restore(a.setup, old); expect(c.ents.some(e => e.type === 'a_unit_that_no_longer_exists')).toBe(false); expect(c.ents[0].ammo).toBe(0); run(c, 200); expect(c.tick).toBe(2700);
+  }, 120000);
+});

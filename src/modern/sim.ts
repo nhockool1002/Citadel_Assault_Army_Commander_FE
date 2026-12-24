@@ -78,6 +78,9 @@ export function walkable(w: World, x: number, y: number, mode = 0, team = -1): b
   if (g === G.WATER) return mode === 2;
   return o === O.NONE || o === O.ORE || o === O.CRATE || (o === O.ROCK && mode === 3);
 }
+/** Seats a unit takes aboard: one for a soldier, two for a vehicle. */
+export const seats = (d: UnitDef): number => d.armour === 'inf' ? 1 : 2;
+export const loadOf = (w: World, e: Ent): number => e.riders.reduce((n, r) => n + seats(defOf(w, r)), 0);
 const besideTree = (w: World, e: Ent): boolean => { const i = Math.floor(e.y) * w.w + Math.floor(e.x), o = w.field.object; return o[i + 1] === O.TREE || o[i - 1] === O.TREE || o[i + w.w] === O.TREE || o[i - w.w] === O.TREE; };
 
 // ---------------------------------------------------------------- building rules
@@ -192,8 +195,9 @@ export function apply(w: World, owner: number, c: Command): void {
     }
     case 'pack': { const e = mine(c.id); if (!e || e.type !== 'hq') break; const part = e.hp / e.max, at = centre(e); e.hp = 0; remove(w, e, false); const m = addUnit(w, owner, 'mcv', Math.floor(at.x) + 0.5, Math.floor(at.y) + 0.5); m.hp = Math.max(1, Math.round(m.max * part)); recount(w); break; }
     case 'drop': for (const id of c.ids) { const e = mine(id); if (!e || e.b || !defOf(w, e).traits?.includes('paradrop') || e.charge < 60 * TPS) continue; const t = nearFree(w, Math.floor(c.x + rand(w) * 4 - 2), Math.floor(c.y + rand(w) * 4 - 2)); e.x = t.x + 0.5; e.y = t.y + 0.5; e.path = null; e.order = { k: 'idle' }; e.charge = 0; w.events.push({ k: 'drop', x: e.x, y: e.y }); } break;
-    case 'load': { const into = mine(c.into); if (!into || into.b || !defOf(w, into).carry) break; for (const id of c.ids) { const e = mine(id); if (e && !e.b && !e.fly && defOf(w, e).armour === 'inf') { e.order = { k: 'board', id: into.id }; e.path = null; e.target = 0; } } break; }
-    case 'unload': { const e = mine(c.id); if (!e || !e.riders.length) break; for (const r of e.riders) { const t = nearFree(w, Math.floor(e.x + rand(w) * 3 - 1.5), Math.floor(e.y + rand(w) * 3 - 1.5)); r.x = t.x + 0.5; r.y = t.y + 0.5; r.inside = false; r.order = { k: 'idle' }; r.path = null; w.ents.push(r); w.byId.set(r.id, r); if (e.fly) w.events.push({ k: 'drop', x: r.x, y: r.y }); } e.riders = []; w.ents.sort((a, b) => a.id - b.id); break; }
+    case 'load': { const into = mine(c.into); if (!into || into.b || !defOf(w, into).carry) break; const ship = !!defOf(w, into).sea; for (const id of c.ids) { const e = mine(id); if (e && e !== into && !e.b && !e.fly && !defOf(w, e).sea && (ship || defOf(w, e).armour === 'inf')) { e.order = { k: 'board', id: into.id }; e.path = null; e.target = 0; } } break; }
+    case 'unload': { const e = mine(c.id); if (!e || !e.riders.length) break; const shore = nearFree(w, Math.floor(e.x), Math.floor(e.y)); if (defOf(w, e).sea && Math.max(Math.abs(shore.x - Math.floor(e.x)), Math.abs(shore.y - Math.floor(e.y))) > 4) break;   // a ship must be close inshore to land its load
+      for (const r of e.riders) { const t = nearFree(w, Math.floor(shore.x + rand(w) * 3 - 1.5), Math.floor(shore.y + rand(w) * 3 - 1.5)); r.x = t.x + 0.5; r.y = t.y + 0.5; r.inside = false; r.order = { k: 'idle' }; r.path = null; w.ents.push(r); w.byId.set(r.id, r); if (e.fly) w.events.push({ k: 'drop', x: r.x, y: r.y }); } e.riders = []; w.ents.sort((a, b) => a.id - b.id); break; }
     case 'bridge': {
       const e = mine(c.id); if (!e || e.b || !defOf(w, e).bridge || e.charge < 60 * TPS) break;
       const dx = Math.round(Math.cos(e.dir * Math.PI / 4)), dy = Math.round(Math.sin(e.dir * Math.PI / 4)), run: number[] = []; let x = Math.floor(e.x) + dx, y = Math.floor(e.y) + dy;
@@ -322,9 +326,9 @@ export function step(w: World): void {
       continue;
     }
     if (e.order.k === 'board') {
-      const into = w.byId.get(e.order.id), cap = into && !into.b ? defOf(w, into).carry ?? 0 : 0; if (!into || into.hp <= 0 || into.riders.length >= cap) { e.order = { k: 'idle' }; continue; }
-      if (Math.hypot(into.x - e.x, into.y - e.y) <= 1.6) { e.inside = true; e.path = null; e.order = { k: 'idle' }; into.riders.push(e); w.byId.delete(e.id); continue; }
-      if (e.path && w.tick > e.repath) e.path = null; walk(w, e, Math.floor(into.x), Math.floor(into.y), 1, 1, 1, speed); continue;
+      const into = w.byId.get(e.order.id), cap = into && !into.b ? defOf(w, into).carry ?? 0 : 0, ship = !!into && !into.b && !!defOf(w, into).sea; if (!into || into.hp <= 0 || loadOf(w, into) + seats(d) > cap) { e.order = { k: 'idle' }; continue; }
+      if (Math.hypot(into.x - e.x, into.y - e.y) <= (ship ? 4.2 : 1.6)) { e.inside = true; e.path = null; e.order = { k: 'idle' }; into.riders.push(e); w.byId.delete(e.id); continue; }
+      if (e.path && w.tick > e.repath) e.path = null; if (walk(w, e, Math.floor(into.x), Math.floor(into.y), 1, 1, ship ? 3 : 1, speed) && Math.hypot(into.x - e.x, into.y - e.y) > (ship ? 4.2 : 1.6)) e.order = { k: 'idle' }; continue;
     }
     if (d.role === 'harvester' && e.order.k === 'harvest') { harvest(w, e, speed); continue; }
     // Who to shoot
@@ -384,4 +388,31 @@ export function hashWorld(w: World): number {
   let h = 2166136261 >>> 0; const mix = (n: number) => { h = Math.imul(h ^ (n | 0), 16777619) >>> 0; };
   mix(w.tick); mix(w.seed); for (const p of w.players) mix(p.credits); for (const e of w.ents) { mix(e.id); mix(e.owner); mix(Math.round(e.x * 1000)); mix(Math.round(e.y * 1000)); mix(Math.round(e.hp * 100)); }
   return h;
+}
+
+// ---------------------------------------------------------------- saving
+const pack = (a: ArrayLike<number>): string => { const out: string[] = []; for (let i = 0; i < a.length;) { let n = 1; while (i + n < a.length && a[i + n] === a[i]) n++; out.push(n > 1 ? `${a[i]}*${n}` : `${a[i]}`); i += n; } return out.join(','); };
+const unpack = (s: string, into: { length: number; [i: number]: number }): void => { let i = 0; for (const part of s.split(',')) { const [v, n] = part.split('*'); for (let k = +(n ?? 1); k > 0 && i < into.length; k--) into[i++] = +v; } };
+export { pack, unpack };
+export interface Snapshot { tick: number; seed: number; next: number; winner: number; ground: string; object: string; ore: string; ents: unknown[]; players: unknown[]; strikes: Strike[] }
+/** The whole battle as plain data. It holds the state itself, not the orders that led to it, so it still opens after the rules change. */
+export function snapshot(w: World): Snapshot {
+  const ent = (e: Ent): unknown => ({ ...e, riders: e.riders.map(ent) });
+  return { tick: w.tick, seed: w.seed, next: w.next, winner: w.winner, ground: pack(w.field.ground), object: pack(w.field.object), ore: pack(w.ore), ents: w.ents.map(ent), strikes: w.strikes,
+    players: w.players.map(p => ({ credits: p.credits, alive: p.alive, stats: p.stats, ai: p.ai, supportAt: p.supportAt })) };
+}
+export function restore(setup: Setup, snap: Snapshot): World {
+  const w = createWorld(setup); w.ents = []; w.byId.clear(); w.solid.fill(0); w.gate.fill(0);
+  unpack(snap.ground, w.field.ground); unpack(snap.object, w.field.object); unpack(snap.ore, w.ore);
+  const fresh = (raw: Partial<Ent>): Ent | null => {
+    const owner = raw.owner ?? -1, p = w.players[owner]; if (!p || !raw.type || !(raw.b ? raw.type in BUILDINGS : raw.type in p.units)) return null;   // something this version no longer has: leave it out
+    const e: Ent = { id: 0, owner, b: false, type: raw.type, x: 0, y: 0, hp: 1, max: 1, dir: 1, order: { k: 'idle' }, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, home: 0, shotAt: -99, path: null, ...raw, riders: [] }; if (!Array.isArray(e.path)) e.path = null;
+    e.queue = e.queue.filter(q => q.type in p.units); e.riders = (raw.riders ?? []).map(r => fresh(r)).filter((r): r is Ent => !!r); return e;
+  };
+  for (const raw of snap.ents as Partial<Ent>[]) {
+    const e = fresh(raw); if (!e) continue; w.ents.push(e); w.byId.set(e.id, e);
+    if (e.b) { const d = bdef(e); for (let ty = e.y; ty < e.y + d.h; ty++) for (let tx = e.x; tx < e.x + d.w; tx++) { w.solid[ty * w.w + tx] = e.id; if (e.type === 'gate') w.gate[ty * w.w + tx] = w.players[e.owner].team + 1; } }
+  }
+  (snap.players as Partial<Player>[]).forEach((s, i) => { if (w.players[i]) Object.assign(w.players[i], s); });
+  w.tick = snap.tick; w.seed = snap.seed; w.next = snap.next; w.winner = snap.winner; w.strikes = snap.strikes ?? []; recount(w); return w;
 }
