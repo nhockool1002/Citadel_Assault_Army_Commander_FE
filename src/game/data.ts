@@ -14,6 +14,7 @@ import premiumShopJson from '../data/premium_shop.json';
 import jobsJson from '../data/jobs.json';
 import landsJson from '../data/lands.json';
 import playerJson from '../data/player.json';
+import pvpJson from '../data/pvp.json';
 import questsJson from '../data/quests.json';
 import raidsJson from '../data/raids.json';
 import resourcesJson from '../data/resources.json';
@@ -119,6 +120,8 @@ export const COLOURS = coloursJson as ColourDef[];
 export const colourHex = (id: string): string => (COLOURS.find((c) => c.id === id) ?? COLOURS[0]).hex;
 
 export const CONSTANTS = constantsJson;
+/** Rules for attacking other players. The server applies the same numbers. */
+export const PVP = pvpJson;
 export const TAX_STORE_CAP = CONSTANTS.taxStoreCap;
 export const NEWBIE_SHIELD_MS = NEW_PLAYER.shieldHours * 60 * 60 * 1000;
 /** Offline progress stops counting after this long. */

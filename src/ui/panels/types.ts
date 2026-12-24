@@ -1,10 +1,12 @@
 import type { Account } from '../../api';
+import type { Ranking } from '../../api/types';
+import type { PvpReport, Rival, ScoutReport } from '../../game/pvp';
 import type { Assets } from '../../engine/assets';
 import type { BuildingType, CropKind, Identity } from '../../game/data';
 import type { CampDef, Picks } from '../../game/expedition';
 import type { GameState } from '../../game/state';
 
-export type PanelId = 'build' | 'people' | 'army' | 'farm' | 'shop' | 'inventory' | 'quests' | 'treasury' | 'report' | 'world' | 'city' | 'identity';
+export type PanelId = 'build' | 'people' | 'army' | 'farm' | 'shop' | 'inventory' | 'quests' | 'treasury' | 'report' | 'world' | 'city' | 'identity' | 'ranking';
 
 /** What the HUD can ask the game to do. */
 export interface HostActions {
@@ -23,10 +25,18 @@ export interface HostActions {
   /** Resolves true when the banner was set. */
   chooseIdentity(pick: Identity): Promise<boolean>;
   refreshWallet(): void;
+  /** Fetch the neighbours, a scout report or the ranking into the UI state. */
+  loadRivals(): void;
+  scout(rivalId: string): void;
+  loadRanking(): void;
+  /** Send these troops against another player. The server fights the battle; the game replays it. */
+  attackPlayer(rivalId: string, picks: Picks): void;
 }
 
 /** Small bits of view state the panels share. */
-export interface UiState { selectedItem: string | null; selectedCrop: CropKind; /** Troops ticked for the next expedition. */ picks: Picks; /** The banner and uniform being chosen, before they are confirmed. */ identity: Identity }
+export interface UiState { selectedItem: string | null; selectedCrop: CropKind; /** Troops ticked for the next expedition. */ picks: Picks; /** The banner and uniform being chosen, before they are confirmed. */ identity: Identity;
+  /** Other players, as last fetched from the server; null while loading. */
+  rivals: Rival[] | null; scouts: Record<string, ScoutReport>; ranking: Ranking | null; pvpReport: PvpReport | null }
 
 export interface PanelContext {
   state: GameState;

@@ -3,6 +3,7 @@ import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './ui/hud.css';
 import { ApiError, getApi, type BattleClaim } from './api';
+import type { PvpAttack } from './api/types';
 import { now, syncClock } from './engine/clock';
 import { showAuth } from './ui/auth';
 import { loadAssets } from './engine/assets';
@@ -110,7 +111,7 @@ async function start(): Promise<void> {
 
   let garrison: Actor[] = [];
   let placing: { type: BuildingType; x: number; y: number; valid: boolean } | null = null;
-  let battle: { kind: 'raid' | 'assault'; playback: BattlePlayback; name: string; gateMax: number; endsIn: number } | null = null;
+  let battle: { kind: 'raid' | 'assault' | 'pvp'; playback: BattlePlayback; name: string; gateMax: number; endsIn: number } | null = null;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = (next: Stage, tileX: number, tileY: number) => { shown = next; renderer.setStage(next.grid, next.ground, next.objects); renderer.lookAt(tileX, tileY); };
 
@@ -148,10 +149,12 @@ async function start(): Promise<void> {
     if (!battle) return;
     const kind = battle.kind;
     battle = null;
-    const input = kind === 'raid' ? state.raid.active?.input : state.expedition?.input;
-    if (input) { const result = simulate(input); submit({ kind, input, winner: result.winner, ticks: result.ticks, campId: kind === 'assault' ? state.expedition?.camp.id : undefined }); }
+    // A fight with another player was already fought by the server; only bot battles are reported for checking.
+    const input = kind === 'raid' ? state.raid.active?.input : kind === 'assault' ? state.expedition?.input : undefined;
+    if (input && kind !== 'pvp') { const result = simulate(input); submit({ kind, input, winner: result.winner, ticks: result.ticks, campId: kind === 'assault' ? state.expedition?.camp.id : undefined }); }
     if (kind === 'raid') { finishRaid(state, now()); citizens.alarm(null); }
-    else { finishAssault(state, now()); show(home, 21, 21); }
+    else if (kind === 'assault') { finishAssault(state, now()); show(home, 21, 21); }
+    else { adoptPvp(); show(home, 21, 21); }
     sync(); hud.update(now(), view()); hud.openPanel('report');
   };
   const play = (next: NonNullable<typeof battle>) => {
@@ -168,6 +171,16 @@ async function start(): Promise<void> {
       playback: new BattlePlayback(result, camp.city, assets, e.camp.gateHp, { playerSide: 'attacker', colour: colourHex(state.colours.uniform), ram: e.input.ram, ladders: e.input.ladders }).bind(camp.grid) });
   };
 
+  /** The server's result of an attack on another player, held until its replay ends. */
+  let pvp: PvpAttack | null = null;
+  const adoptPvp = () => {
+    if (!pvp) return;
+    // The server changed this city (losses, loot, trophies, shield): take its copy whole.
+    for (const key of Object.keys(state)) delete (state as unknown as Record<string, unknown>)[key];
+    Object.assign(state, pvp.state);
+    state.lastBattle = 'pvp'; hud.ui.pvpReport = pvp.report; hud.ui.rivals = null; hud.ui.scouts = {}; hud.ui.ranking = null; hud.ui.picks = {};
+    pvp = null;
+  };
   const host: HostActions = {
     zoom: (steps) => renderer.zoomBy(steps),
     changed: sync,
@@ -201,6 +214,20 @@ async function start(): Promise<void> {
       hud.toast('Cờ và quân phục của thành đã định'); sync(); hud.update(now(), view());
       return true;
     }, (error: unknown) => { fail(error); return false; }),
+    loadRivals: () => { void api.listRivals(player).then((list) => { hud.ui.rivals = list; hud.update(now(), view()); }, fail); },
+    scout: (id) => { void api.scoutPlayer(player, id).then((report) => { hud.ui.scouts[id] = report; hud.update(now(), view()); }, fail); },
+    loadRanking: () => { void api.ranking(player).then((ranking) => { hud.ui.ranking = ranking; hud.update(now(), view()); }, fail); },
+    attackPlayer: (id, picks) => {
+      if (battle || pvp) return;
+      // The server fights from its own copy of this city, so that copy must be current first.
+      void api.saveCity(player, state, true).then(() => api.attackPlayer(player, id, picks)).then((answer) => {
+        pvp = answer;
+        const result = simulate(answer.input), camp = stage(createCamp(Math.max(1, Math.min(3, answer.rivalLevel)), answer.input.seed % 997));
+        show(camp, camp.city.gate.x + 2, camp.city.gate.y + 1);
+        play({ kind: 'pvp', name: `thành ${answer.report.rivalName}`, gateMax: Math.max(1, answer.input.gateHp), endsIn: 1.8,
+          playback: new BattlePlayback(result, camp.city, assets, answer.input.gateHp, { playerSide: 'attacker', colour: colourHex(state.colours.uniform), ram: answer.input.ram, ladders: answer.input.ladders }).bind(camp.grid) });
+      }, fail);
+    },
     refreshWallet: () => { void api.syncWallet(player).then((w) => { state.kimNgan = w.kimNgan; for (const gift of w.claimed) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`); hud.update(now(), view()); }, () => { /* shown figure stays */ }); },
   };
   const hud: Hud = new Hud(document.getElementById('hud')!, state, assets, host, camps, player.account);

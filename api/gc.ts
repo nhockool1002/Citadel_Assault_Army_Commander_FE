@@ -20,6 +20,7 @@ const ROUTES: Record<string, readonly string[]> = {
   '/auth/register': ['POST'], '/auth/login': ['POST'], '/auth/refresh': ['POST'], '/auth/logout': ['POST'],
   '/time': ['GET'], '/city': ['GET', 'PUT'], '/city/identity': ['POST'], '/camps': ['GET'],
   '/wallet': ['GET'], '/wallet/grants/claim': ['POST'], '/shop/premium/buy': ['POST'], '/battles': ['POST'],
+  '/world/players': ['GET'], '/world/scout': ['POST'], '/world/attack': ['POST'], '/ranking': ['GET'],
 };
 /** A saved city may be up to 256 KB; leave room for the envelope around it. */
 const MAX_BODY_BYTES = 320 * 1024;

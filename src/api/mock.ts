@@ -1,5 +1,9 @@
 import { chooseIdentity, identityBlocker, type Grant } from '../game/city';
-import { IDENTITY_TOKEN, PREMIUM_SHOP, type Identity } from '../game/data';
+import { IDENTITY_TOKEN, PREMIUM_SHOP, PVP, UNIT_IDS, WALLS, type Identity, type UnitId } from '../game/data';
+import { applyAttack, attackBlocker, attackerBarracks, cityPower, picksToSquads, pvpInput, resolvePvp, squadPower, type PvpReport, type Rival, type ScoutReport, type Stores } from '../game/pvp';
+import { hash2 } from '../engine/rng';
+import type { Squad } from '../sim/battle';
+import rivalsJson from './mock/rivals.json';
 import type { CampDef } from '../game/expedition';
 import { createInitialState, type GameState } from '../game/state';
 import { parseSave, SAVE_KEY } from '../game/storage';
@@ -12,7 +16,10 @@ import { ApiError, type Account, type GameApi, type Session } from './types';
 const ACCOUNTS_KEY = 'citadel-assault.accounts', SESSION_KEY = 'citadel-assault.session', LEDGER_KEY = 'citadel-assault.ledger';
 interface StoredAccount extends Account { salt: string; hash: string }
 /** What the real server keeps itself and never takes from the game. */
-interface Ledger { kimNgan: number; tokens: number; claimed: string[]; identity: Identity | null }
+interface Ledger { kimNgan: number; tokens: number; claimed: string[]; identity: Identity | null; trophies?: number; reports?: PvpReport[]; attacked?: Record<string, number> }
+/** A computer-run neighbour standing in for another player. */
+interface MockRival { id: string; name: string; cityName: string; level: number; colours: Identity; trophies: number; army: Partial<Record<UnitId, number>>; wallLevel: number; stores: Stores; gateHp?: number; shieldUntil?: number }
+const WORLD_KEY = 'citadel-assault.world';
 
 /** A short delay, like a network call would have. */
 const reply = <T>(data: T, ms = 80): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(data), ms));
@@ -43,6 +50,11 @@ export function createMockApi(store: KeyValueStore): GameApi {
     const s = await city(id);
     return { kimNgan: s?.kimNgan ?? 0, tokens: s?.inventory[IDENTITY_TOKEN] ?? 0, claimed: s?.grants ?? [], identity: s?.identityLocked ? { ...s.colours } : null };
   };
+  // The neighbours keep their losses between visits, like real cities would.
+  const world = async (): Promise<MockRival[]> => { try { const raw = await store.get(WORLD_KEY); if (raw) return JSON.parse(raw) as MockRival[]; } catch { /* rebuilt below */ } return structuredClone(rivalsJson) as MockRival[]; };
+  const squadsOf = (r: MockRival): Squad[] => UNIT_IDS.filter((u) => (r.army[u] ?? 0) > 0).map((u) => ({ unit: u, level: Math.min(3, r.level), count: r.army[u]! }));
+  const publicRival = (r: MockRival): Rival => ({ id: r.id, name: r.name, cityName: r.cityName, level: r.level, power: squadPower(squadsOf(r)), trophies: r.trophies, colours: r.colours, shieldUntil: r.shieldUntil ?? 0 });
+  const scoutOf = (r: MockRival): ScoutReport => ({ rival: publicRival(r), wallLevel: r.wallLevel, gateHp: r.gateHp ?? WALLS[r.wallLevel - 1].gateHp, army: squadsOf(r), stores: { ...r.stores }, exposedCivilians: 0 });
   const keep = (id: string, l: Ledger) => store.set(ledgerKey(id), JSON.stringify(l));
   const open = async (a: StoredAccount): Promise<Session> => {
     await store.set(SESSION_KEY, a.id);
@@ -75,7 +87,7 @@ export function createMockApi(store: KeyValueStore): GameApi {
       const s = await city(session.playerId);
       if (!s) return null;
       const l = await ledger(session.playerId);
-      s.kimNgan = l.kimNgan; s.grants = l.claimed; s.inventory[IDENTITY_TOKEN] = l.tokens;
+      s.kimNgan = l.kimNgan; s.trophies = l.trophies ?? 0; s.grants = l.claimed; s.inventory[IDENTITY_TOKEN] = l.tokens;
       if (l.identity) { s.colours = { ...l.identity }; s.identityLocked = true; }
       return s;
     },
@@ -107,6 +119,44 @@ export function createMockApi(store: KeyValueStore): GameApi {
       l.identity = { ...scratch.colours }; l.tokens = scratch.inventory[IDENTITY_TOKEN] ?? 0;
       await keep(session.playerId, l);
       return reply({ colours: { ...l.identity }, identityLocked: true, tokensLeft: l.tokens });
+    },
+    async listRivals(session) {
+      const mine = (await city(session.playerId)) ? cityPower((await city(session.playerId))!) : 0;
+      return reply((await world()).map(publicRival).sort((a, b) => Math.abs(a.power - mine) - Math.abs(b.power - mine)).slice(0, PVP.rivalsShown));
+    },
+    async scoutPlayer(_session, rivalId) {
+      const rival = (await world()).find((r) => r.id === rivalId);
+      if (!rival) throw new ApiError('CITADEL_PVP_TARGET_NOT_FOUND', 404, 'Không tìm thấy thành này.');
+      return reply(scoutOf(rival));
+    },
+    async attackPlayer(session, rivalId, picks) {
+      const now = Date.now(), all = await world(), rival = all.find((r) => r.id === rivalId), state = await city(session.playerId), l = await ledger(session.playerId);
+      if (!rival || !state) throw new ApiError('CITADEL_PVP_TARGET_NOT_FOUND', 404, 'Không tìm thấy thành này.');
+      state.trophies = l.trophies ?? 0;
+      const blocker = attackBlocker(state, picks, publicRival(rival), l.attacked?.[rivalId] ?? 0, now);
+      if (blocker) throw new ApiError('CITADEL_PVP_NOT_ALLOWED', 409, blocker);
+      const scout = scoutOf(rival), attackers = picksToSquads(state, picks);
+      const input = pvpInput(attackers, attackerBarracks(state), scout, Math.floor(hash2(now % 100000, (l.reports?.length ?? 0) + 1) * 0x7fffffff));
+      const outcome = resolvePvp(input, scout.stores, state.trophies, rival.trophies);
+      applyAttack(state, outcome, now);
+      // The neighbour pays too: dead defenders, a battered gate, lost stores, and a few hours of peace if beaten.
+      for (const u of UNIT_IDS) if (outcome.defenderLost[u]) rival.army[u] = Math.max(0, (rival.army[u] ?? 0) - outcome.defenderLost[u]!);
+      rival.gateHp = Math.max(40, outcome.result.gateHp);
+      for (const key of ['gold', 'food', 'wood', 'stone'] as const) rival.stores[key] -= outcome.loot[key];
+      rival.trophies = Math.max(0, rival.trophies + (outcome.won ? -outcome.trophies.loss : outcome.trophies.win));
+      if (outcome.won) rival.shieldUntil = now + PVP.loserShieldHours * 3600000;
+      const delta = outcome.won ? outcome.trophies.win : -outcome.trophies.loss;
+      const report: PvpReport = { id: randomId(), at: now, role: 'attack', rivalName: rival.name, won: outcome.won, lost: outcome.attackerLost, enemyKilled: outcome.defendersKilled, enemyTotal: outcome.defendersTotal, loot: outcome.loot, trophies: delta };
+      l.trophies = state.trophies; l.reports = [report, ...(l.reports ?? [])].slice(0, 20); l.attacked = { ...l.attacked, [rivalId]: now };
+      await Promise.all([keep(session.playerId, l), store.set(WORLD_KEY, JSON.stringify(all)), store.set(cityKey(session.playerId), JSON.stringify(state))]);
+      return reply({ input, winner: outcome.result.winner, ticks: outcome.result.ticks, loot: outcome.loot, trophies: delta, rivalLevel: rival.level, report, state });
+    },
+    async ranking(session) {
+      const l = await ledger(session.playerId), s = await city(session.playerId), account = (await accounts()).find((a) => a.id === session.playerId);
+      const rows = [...(await world()).map((r) => ({ id: r.id, name: r.name, cityName: r.cityName, level: r.level, trophies: r.trophies, me: false })),
+        { id: session.playerId, name: account?.displayName ?? 'Bạn', cityName: s?.cityName ?? '', level: s ? Math.max(1, s.buildings.find((b) => b.type === 'leader_hall')?.level ?? 1) : 1, trophies: l.trophies ?? 0, me: true }]
+        .sort((a, b) => b.trophies - a.trophies).map((row, i) => ({ rank: i + 1, ...row }));
+      return reply({ top: rows.slice(0, PVP.leaderboardSize), me: rows.find((r) => r.me)!, reports: l.reports ?? [] });
     },
     submitBattle: (_session, claim) => { const replay = simulate(claim.input); return reply({ accepted: replay.winner === claim.winner && replay.ticks === claim.ticks }); },
   };

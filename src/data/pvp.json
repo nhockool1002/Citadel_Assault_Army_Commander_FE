@@ -1,0 +1,17 @@
+{
+ "lootShare": 0.2,
+ "carryPerSoldier": 40,
+ "trophies": {
+  "winBase": 20,
+  "winMin": 5,
+  "winMax": 40,
+  "gapDivisor": 20,
+  "loss": 10
+ },
+ "loserShieldHours": 4,
+ "sameTargetCooldownMin": 30,
+ "scoutsPerHour": 10,
+ "attacksPerHour": 6,
+ "rivalsShown": 8,
+ "leaderboardSize": 50
+}

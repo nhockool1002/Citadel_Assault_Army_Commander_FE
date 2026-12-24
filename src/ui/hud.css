@@ -32,7 +32,8 @@ button:disabled { cursor: default; opacity: .55; }
 .city span { font-size: 11px; color: var(--muted); }
 .stats { display: flex; gap: 12px; min-width: 0; margin: 0; padding: 0 10px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .stats::-webkit-scrollbar { display: none; }
-.stats li { flex: none; display: flex; align-items: center; gap: 4px; height: var(--bar-h); font-size: 13px; font-variant-numeric: tabular-nums; }
+.stats li { flex: none; display: flex; }
+.stats li button { display: flex; align-items: center; gap: 4px; height: var(--bar-h); padding: 0; background: none; border: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
 .stats .value { font-weight: 700; }
 .stats .extra { font-size: 11px; color: var(--leaf); }
 
@@ -165,6 +166,21 @@ button.pill { font: inherit; color: inherit; }
 p.blocked { color: var(--ember); }
 #hud.setup .dock, #hud.setup .quick, #hud.setup .sheet .close, #hud.setup .zoom { display: none; }
 #hud.setup .sheet { max-height: 88%; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+h3 .link { float: right; padding: 0; background: none; border: 0; color: var(--paper); font-size: 12px; font-weight: 600; text-decoration: underline; }
+tr.me th, tr.me td { color: var(--gold); font-weight: 700; }
+
+.tip { height: 0; pointer-events: none !important; position: relative; z-index: 7; }
+.tip span { position: absolute; top: -2px; left: var(--tip-x, 0); width: min(300px, 100%); padding: 8px 10px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: var(--edge); font-size: 13px; line-height: 1.35; }
+.tip b { display: block; }
+.status { position: relative; }
+.dev > .pill { border-color: var(--ember); color: var(--ember); font-weight: 700; }
+.dev-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 8; width: min(290px, 100%); display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--ember); box-shadow: var(--edge); }
+.dev-menu button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: none; border: 0; border-bottom: 2px solid var(--line); text-align: left; }
+.dev-menu button:last-child { border-bottom: 0; }
+.dev-menu button:hover, .dev-menu button:focus-visible { background: var(--panel-2); }
+.dev-menu b { font-size: 13px; }
+.dev-menu small { font-size: 11px; color: var(--muted); line-height: 1.3; }
 
 /* Farm and shop panels */
 .sheet h3 { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--gold); }

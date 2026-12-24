@@ -40,6 +40,8 @@ export interface GameState {
   identityLocked: boolean;
   /** Premium currency. Only top-ups, events and gifts add to it. */
   kimNgan: number;
+  /** Ranking points from fighting other players. Kept by the server. */
+  trophies: number;
   /** Lifetime counters (same names as the daily ones); they never reset. */
   stats: Record<string, number>;
   /** Index of the newcomer's-guide step the player is on; past the end means finished. */
@@ -54,7 +56,7 @@ export interface GameState {
   camps: Record<string, number>;
   expeditionReport: ExpeditionReport | null;
   /** Which report the battle screen should show. */
-  lastBattle: 'raid' | 'expedition' | null;
+  lastBattle: 'raid' | 'expedition' | 'pvp' | null;
 }
 
 export const dayKey = (now: number): string => {
@@ -77,7 +79,7 @@ export function createInitialState(now: number): GameState {
     farm: createFarm(), army,
     // Bots come on their own, but never while the newcomer's shield is up.
     raid: { count: 0, nextAt: now + NEWBIE_SHIELD_MS + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
-    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, grants: [], stats: {}, tutorialStep: 0, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
+    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, trophies: 0, grants: [], stats: {}, tutorialStep: 0, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
   };
 }
 

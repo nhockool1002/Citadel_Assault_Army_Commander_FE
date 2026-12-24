@@ -100,6 +100,12 @@ Khai báo trên Vercel (Project Settings → Environment Variables), xem `.env.e
 
 Chạy trên máy với backend thật: sao `.env.example` thành `.env.local`, điền giá trị, rồi `npm run dev` (Vite tự phục vụ cổng ký ở `/api/gc`).
 
+### Người chơi đánh nhau và server kiểm trận
+
+- **PvP** (bảng Xuất chinh): xem các thành lân cận, do thám, tấn công, bảng xếp hạng theo cúp. Luật nằm ở `src/game/pvp.ts` và `src/data/pvp.json`. Server là trọng tài: nó dựng trận từ hai thành nó đang lưu, chạy mô phỏng, sửa cả hai thành; game chỉ phát lại. Bản giả lập có 8 thành hàng xóm để chơi thử. Bản live cần các API ở `docs/api-orders/gamecongthanh_api_orders_batch2_pvp.md`.
+- **Kiểm trận:** mô phỏng đã có bản Go (`battlesim`, repo Dev1002-API-CENTER). `tools/battle_vectors.ts` sinh 240 trận tham chiếu ở `docs/battle-sim/vectors.json`; bản Go phải khớp tất cả. Đổi mô phỏng hay `units.json` thì sinh lại và cập nhật bên Go.
+- **Menu DEV:** `VITE_DEV_MENU=1` (hoặc `npm run dev`) hiện nút DEV với bốn lối tắt: +9.999 vàng, +100 quân, +100 dân, hoàn thành công trình. Tắt trước khi mở cho người chơi.
+
 Chi tiết từng API: [`docs/api.md`](docs/api.md) và [`docs/api-orders/`](docs/api-orders/gamecongthanh_api_orders.md).
 
 ### Cân bằng

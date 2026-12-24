@@ -1,6 +1,7 @@
 import type { Grant } from '../game/city';
 import type { Identity } from '../game/data';
-import type { CampDef } from '../game/expedition';
+import type { CampDef, Picks } from '../game/expedition';
+import type { PvpReport, Rival, ScoutReport, Stores } from '../game/pvp';
 import type { GameState } from '../game/state';
 import type { BattleInput } from '../sim/battle';
 
@@ -37,6 +38,10 @@ export interface BattleClaim {
 /** Kim ngân as the server holds it, plus the gifts that were just added to it. */
 export interface WalletSync { kimNgan: number; claimed: Grant[] }
 export interface PremiumPurchase { kimNgan: number; item: string; owned: number }
+/** The server's ruling on an attack on another player. `state` is the attacker's city afterwards. */
+export interface PvpAttack { input: BattleInput; winner: 'defender' | 'attacker'; ticks: number; loot: Stores; trophies: number; rivalLevel: number; report: PvpReport; state: GameState }
+export interface RankEntry { rank: number; id: string; name: string; cityName: string; level: number; trophies: number; me: boolean }
+export interface Ranking { top: RankEntry[]; me: RankEntry; reports: PvpReport[] }
 export interface IdentityResult { colours: Identity; identityLocked: boolean; tokensLeft: number }
 
 /**
@@ -68,6 +73,14 @@ export interface GameApi {
   buyPremiumItem(session: Session, item: string): Promise<PremiumPurchase>;
   /** Set the banner and uniform: free the first time, one identity token after that. */
   setIdentity(session: Session, pick: Identity): Promise<IdentityResult>;
+  /** Other players near this one's strength. */
+  listRivals(session: Session): Promise<Rival[]>;
+  /** Look at another player's defences before attacking. Rate-limited by the server. */
+  scoutPlayer(session: Session, rivalId: string): Promise<ScoutReport>;
+  /** Attack another player with these troops. The server fights the battle from its own copy of both cities. */
+  attackPlayer(session: Session, rivalId: string, picks: Picks): Promise<PvpAttack>;
+  /** The leaderboard, this player's place on it, and recent attacks made and suffered. */
+  ranking(session: Session): Promise<Ranking>;
   /** Report a finished battle. The server replays it from the input; `accepted` is false when its result differs. */
   submitBattle(session: Session, claim: BattleClaim): Promise<{ accepted: boolean }>;
 }

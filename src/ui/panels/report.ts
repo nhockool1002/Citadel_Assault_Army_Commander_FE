@@ -7,7 +7,13 @@ const itemList = (items: Record<string, number>): string => Object.entries(items
 
 export const reportPanel: PanelDef = {
   title: 'Chiến báo',
-  render({ state: s, now }) {
+  render({ state: s, now, ui }) {
+    const p = s.lastBattle === 'pvp' ? ui.pvpReport : null;
+    if (p) return `<div class="verdict ${p.won ? 'won' : 'lost'}"><strong>${p.won ? 'Hạ được thành' : 'Công thành thất bại'}</strong><span>Thành của ${p.rivalName}</span></div>
+      <ul class="facts column"><li>Diệt địch <b>${p.enemyKilled}/${p.enemyTotal}</b></li><li>Tổn thất <b>${troops(p.lost)}</b></li>
+      ${p.won ? `<li>Chiến lợi phẩm <b>${num(p.loot.gold)} vàng, ${num(p.loot.food)} lương thực, ${num(p.loot.wood)} gỗ, ${num(p.loot.stone)} đá</b></li>` : ''}<li>Cúp <b>${p.trophies >= 0 ? '+' : ''}${p.trophies}</b></li></ul>
+      <p class="hint">${p.won ? 'Đối thủ được khiên vài giờ sau khi thua.' : 'Do thám trước khi đánh để chọn quân cho hợp.'} Bạn không còn khiên tân thủ.</p>
+      <button type="button" class="primary" data-action="close">Đóng</button>`;
     const x = s.lastBattle === 'expedition' ? s.expeditionReport : null;
     if (x) {
       const resources = RESOURCE_IDS.filter((id) => x.loot.resources[id]).map((id) => `${x.loot.resources[id]} ${RESOURCES[id].name.toLowerCase()}`), items = itemList(x.loot.items);

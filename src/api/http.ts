@@ -1,10 +1,12 @@
 import type { Grant } from '../game/city';
 import type { Identity } from '../game/data';
 import type { CampDef } from '../game/expedition';
+import type { PvpReport, Rival, ScoutReport, Stores } from '../game/pvp';
 import type { GameState } from '../game/state';
 import { normaliseSave } from '../game/storage';
 import type { KeyValueStore } from '../platform';
-import { ApiError, type Account, type GameApi, type Session } from './types';
+import { ApiError, type Account, type GameApi, type RankEntry, type Session } from './types';
+import type { BattleInput } from '../sim/battle';
 
 const AUTH_KEY = 'citadel-assault.auth';
 /** At most one city save every this many ms, unless a save is urgent. */
@@ -141,6 +143,16 @@ export function createHttpApi(store: KeyValueStore, base: string, fetcher: typeo
       const data = await authed<{ colours: Identity; identity_locked: boolean; identity_tokens_left: number }>('POST', '/city/identity', { emblem: pick.emblem, flag: pick.flag, uniform: pick.uniform });
       return { colours: data.colours, identityLocked: data.identity_locked, tokensLeft: data.identity_tokens_left };
     },
+    listRivals: async () => (await authed<{ players: Rival[] }>('GET', '/world/players')).players,
+    scoutPlayer: (_session, rivalId) => authed<ScoutReport>('POST', '/world/scout', { target_id: rivalId }),
+    async attackPlayer(_session, rivalId, picks) {
+      const data = await authed<{ input: BattleInput; winner: 'defender' | 'attacker'; ticks: number; loot: Stores; trophies: number; rival_level: number; report: PvpReport; city: { revision: number; state: unknown } }>('POST', '/world/attack', { target_id: rivalId, squads: picks });
+      const state = normaliseSave(data.city.state, clock());
+      if (!state) throw new ApiError('BAD_RESPONSE', 200, 'Máy chủ trả lời không đúng định dạng. Vui lòng thử lại.');
+      revision = data.city.revision; pending = null; // the server's copy is now the newest
+      return { input: data.input, winner: data.winner, ticks: data.ticks, loot: data.loot, trophies: data.trophies, rivalLevel: data.rival_level, report: data.report, state };
+    },
+    ranking: async () => { const data = await authed<{ top: RankEntry[]; me: RankEntry; reports: PvpReport[] }>('GET', '/ranking'); return { top: data.top, me: data.me, reports: data.reports }; },
     submitBattle: (_session, claim) => authed<{ accepted: boolean }>('POST', '/battles', { kind: claim.kind, input: claim.input, winner: claim.winner, ticks: claim.ticks, ...(claim.campId ? { camp_id: claim.campId } : {}) }),
   };
 }
