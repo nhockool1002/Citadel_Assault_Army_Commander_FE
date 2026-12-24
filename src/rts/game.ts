@@ -121,7 +121,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     const first = own().find((u) => u.kind === UNIT && u.type !== 'cart') ?? own().find((u) => u.kind === UNIT);
     if (selected.size && !(first && speak(first.type as UnitType, 'pick'))) sound('tap');
   };
-  const wheel = (e: WheelEvent) => { e.preventDefault(); const levels = View.ZOOMS, i = levels.indexOf(view.zoom), n = Math.max(0, Math.min(levels.length - 1, i + (e.deltaY < 0 ? 1 : -1))); if (n !== i) view.setZoom(levels[n]); };
+  // A mouse wheel sends big steps, a trackpad a stream of small ones: both scale by how far they turned.
+  const wheel = (e: WheelEvent) => { e.preventDefault(); const m = at(e), turn = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; view.zoomBy(Math.exp(-Math.max(-240, Math.min(240, turn)) * 0.0022), m.x, m.y); };
   const startBuild = (type: BuildingType) => { const d = BUILDINGS[type]; if (d.needs && !w.ents.some((e) => e.owner === me && e.type === d.needs && !e.build)) { say(`Cần ${BUILDINGS[d.needs].name.toLowerCase()} trước`); return; } if (w.players[me].gold < d.cost.gold || w.players[me].wood < d.cost.wood) { say('Không đủ tài nguyên'); return; } if (placing !== type) look = lastLook[type] ?? 0; placing = type; amove = false; };
   const setLook = (n: number) => { if (!placing) return; const count = BUILDINGS[placing].looks?.length ?? 1; look = ((n % count) + count) % count; lastLook[placing] = look; };
   const train = (type: UnitType, many: boolean) => { for (let i = 0; i < (many ? 5 : 1); i++) { const why = trainBlocker(w, me, type), sel = own().find((e) => e.kind === BUILDING && e.type === UNITS[type].from && !e.build && e.queue.length < 8), b = sel ?? trainer(w, me, type); if (why || !b) { say(why ?? 'Hàng đợi đã đầy'); return; } w.players[me].gold -= 0; send({ p: me, k: 'train', id: b.id, type }); } sound('tap'); };
@@ -258,6 +259,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.1, (now - last) / 1000); last = now; view.time += dt;
+    view.glide(dt);
     if (!paused) view.townsfolk(dt * speed);
     // Scroll: arrow keys, or the pointer against the edge of the window
     const edge = 6 * view.dpr, sp = 900 * dt * view.dpr;

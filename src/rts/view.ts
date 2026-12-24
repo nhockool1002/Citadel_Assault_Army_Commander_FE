@@ -22,10 +22,11 @@ export class View {
   camX = 0; camY = 0;
   /** Screen pixels (the display's real ones) per pixel of the art. Sharp displays start at 1, ordinary ones a little under. */
   readonly dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-  static readonly ZOOMS = [0.4, 0.5, 0.75, 1, 1.5, 2, 3];
+  static readonly MIN_ZOOM = 0.35; static readonly MAX_ZOOM = 3;
+  private zoomGoal = 0; private zoomAt = { x: 0, y: 0 };
   /** Starts well zoomed out (or wherever the player last left the wheel). */
   zoom = View.savedZoom() ?? (this.dpr >= 2 ? 0.75 : 0.5);
-  private static savedZoom(): number | null { try { const z = Number(localStorage.getItem('cong-thanh.zoom')); return View.ZOOMS.includes(z) ? z : null; } catch { return null; } }
+  private static savedZoom(): number | null { try { const z = Number(localStorage.getItem('cong-thanh.zoom')); return z >= View.MIN_ZOOM && z <= View.MAX_ZOOM ? z : null; } catch { return null; } }
   /** What the local player's team has ever seen, and sees right now. */
   explored: Uint8Array; visible: Uint8Array;
   fogOn = true;
@@ -59,7 +60,18 @@ export class View {
   centre(): { x: number; y: number } { return this.toTile(this.canvas.width / 2, this.canvas.height / 2); }
   pan(dx: number, dy: number): void { this.camX += dx / this.zoom; this.camY += dy / this.zoom; this.clamp(); }
   private clamp(): void { const c = this.centre(), x = Math.max(0, Math.min(this.w.w, c.x)), y = Math.max(0, Math.min(this.w.h, c.y)); if (x !== c.x || y !== c.y) { const p = this.px(x, y); this.camX = p.x - this.canvas.width / this.zoom / 2; this.camY = p.y - this.canvas.height / this.zoom / 2; } }
-  setZoom(z: number): void { const c = this.centre(); this.zoom = z; this.lookAt(c.x, c.y); try { localStorage.setItem('cong-thanh.zoom', String(z)); } catch { /* not kept */ } }
+  /** Zoom by a factor about a point of the screen (the pointer): the view glides there over the next few frames. */
+  zoomBy(factor: number, sx: number, sy: number): void {
+    this.zoomGoal = Math.max(View.MIN_ZOOM, Math.min(View.MAX_ZOOM, (this.zoomGoal || this.zoom) * factor)); this.zoomAt = { x: sx, y: sy };
+    try { localStorage.setItem('cong-thanh.zoom', this.zoomGoal.toFixed(3)); } catch { /* not kept */ }
+  }
+  /** Ease towards the zoom asked for, keeping the spot under the pointer where it is. */
+  glide(dt: number): void {
+    if (!this.zoomGoal || Math.abs(this.zoomGoal - this.zoom) < 0.0005) { if (this.zoomGoal) { this.zoom = this.zoomGoal; this.zoomGoal = 0; } return; }
+    const held = this.toTile(this.zoomAt.x, this.zoomAt.y);
+    this.zoom += (this.zoomGoal - this.zoom) * Math.min(1, dt * 14);
+    const p = this.px(held.x, held.y); this.camX = p.x - this.zoomAt.x / this.zoom; this.camY = p.y - this.zoomAt.y / this.zoom; this.clamp();
+  }
   canSee(e: Ent): boolean { if (!this.fogOn) return true; const i = Math.min(this.w.w - 1, Math.floor(cx(e))) * this.w.h + Math.min(this.w.h - 1, Math.floor(cy(e))); return e.kind === UNIT ? this.visible[i] === 1 : this.explored[i] === 1; }
 
   /** Work out what the team can see. Called a few times a second. */
@@ -180,8 +192,9 @@ export class View {
 
   render(selected: Set<number>, ghost: { type: BuildingType; x: number; y: number; ok: boolean; look: number; faction?: Faction } | null, box: { x0: number; y0: number; x1: number; y1: number } | null, me: number): void {
     const { g, w, canvas } = this, z = this.zoom, H = w.h;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#0d0a14'; g.fillRect(0, 0, canvas.width, canvas.height);
-    g.setTransform(z, 0, 0, z, -Math.round(this.camX * z), -Math.round(this.camY * z));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = z < 1 || z % 1 !== 0; g.imageSmoothingQuality = 'medium'; // crisp pixels at whole zooms, smooth scaling in between
+    g.imageSmoothingEnabled = z < 1 || z % 1 !== 0; g.fillStyle = '#0d0a14'; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.setTransform(z, 0, 0, z, -Math.round(this.camX * z), -Math.round(this.camY * z)); g.imageSmoothingEnabled = z < 1 || z % 1 !== 0;
     // Tiles on screen: the four corners of the view, in tile coordinates
     const c0 = this.toTile(0, 0), c1 = this.toTile(canvas.width, 0), c2 = this.toTile(0, canvas.height), c3 = this.toTile(canvas.width, canvas.height);
     const x0 = Math.max(0, Math.floor(c0.x) - 1), x1 = Math.min(w.w - 1, Math.ceil(c3.x) + 3), y0 = Math.max(0, Math.floor(c1.y) - 1), y1 = Math.min(H - 1, Math.ceil(c2.y) + 3);
