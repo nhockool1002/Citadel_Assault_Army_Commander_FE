@@ -1,0 +1,169 @@
+[
+ {
+  "id": "tax",
+  "title": "Thu thuế lần đầu",
+  "hint": "Bấm nút Thu thuế màu cam ở góc trên khi nó hiện ra.",
+  "goal": {
+   "stat": "collectTax",
+   "target": 1
+  },
+  "rewards": [
+   {
+    "kind": "gold",
+    "amount": 50
+   }
+  ],
+  "panel": "treasury"
+ },
+ {
+  "id": "house",
+  "title": "Xây thêm 1 nhà dân",
+  "hint": "Mở Xây dựng, bấm Đặt ở Nhà dân rồi chạm vào bãi cỏ trống.",
+  "goal": {
+   "count": "house",
+   "target": 4
+  },
+  "rewards": [
+   {
+    "kind": "gold",
+    "amount": 150
+   },
+   {
+    "kind": "resource",
+    "id": "wood",
+    "amount": 60
+   },
+   {
+    "kind": "resource",
+    "id": "stone",
+    "amount": 20
+   }
+  ],
+  "panel": "build"
+ },
+ {
+  "id": "jobs",
+  "title": "Giao việc cho 1 người dân",
+  "hint": "Mở Dân, bấm dấu + ở một nghề khi có người chưa có việc.",
+  "goal": {
+   "stat": "assignJob",
+   "target": 1
+  },
+  "rewards": [
+   {
+    "kind": "resource",
+    "id": "food",
+    "amount": 60
+   }
+  ],
+  "panel": "people"
+ },
+ {
+  "id": "barracks",
+  "title": "Xây nhà luyện binh",
+  "hint": "Mở Xây dựng và đặt Nhà luyện binh. Cần chỗ trống 8 × 4 ô.",
+  "goal": {
+   "building": "barracks",
+   "target": 1
+  },
+  "rewards": [
+   {
+    "kind": "item",
+    "id": "speedup_5m",
+    "amount": 2
+   }
+  ],
+  "panel": "build"
+ },
+ {
+  "id": "train",
+  "title": "Luyện 3 binh lính",
+  "hint": "Mở Quân đội và bấm Luyện. Lính mới sẽ lên tường gác.",
+  "goal": {
+   "stat": "train",
+   "target": 3
+  },
+  "rewards": [
+   {
+    "kind": "gold",
+    "amount": 100
+   }
+  ],
+  "panel": "army"
+ },
+ {
+  "id": "camp",
+  "title": "Hạ trại cướp đầu tiên",
+  "hint": "Mở Xuất chinh, chọn quân rồi đánh Trại cướp Đồi Sim. Xem ước tính thắng trước khi đi.",
+  "goal": {
+   "stat": "winCamp",
+   "target": 1
+  },
+  "rewards": [
+   {
+    "kind": "gold",
+    "amount": 200
+   },
+   {
+    "kind": "item",
+    "id": "repair_kit",
+    "amount": 1
+   }
+  ],
+  "panel": "world"
+ },
+ {
+  "id": "store",
+  "title": "Xây kho chứa",
+  "hint": "Kho chứa tăng gấp đôi sức chứa tài nguyên và kho thuế.",
+  "goal": {
+   "building": "storehouse",
+   "target": 1
+  },
+  "rewards": [
+   {
+    "kind": "resource",
+    "id": "stone",
+    "amount": 100
+   }
+  ],
+  "panel": "build"
+ },
+ {
+  "id": "raid",
+  "title": "Đánh lui 1 đợt cướp",
+  "hint": "Mở Quân đội và bấm Khiêu chiến khi quân đã đủ. Sau 24 giờ bot sẽ tự kéo tới.",
+  "goal": {
+   "stat": "winRaid",
+   "target": 1
+  },
+  "rewards": [
+   {
+    "kind": "gold",
+    "amount": 300
+   }
+  ],
+  "panel": "army"
+ },
+ {
+  "id": "hall",
+  "title": "Nâng nhà lãnh đạo lên cấp 2",
+  "hint": "Cấp nhà lãnh đạo là cấp thành: mở khoá cung thủ, khiên binh và tường gỗ lim.",
+  "goal": {
+   "building": "leader_hall",
+   "target": 2
+  },
+  "rewards": [
+   {
+    "kind": "gold",
+    "amount": 200
+   },
+   {
+    "kind": "item",
+    "id": "speedup_5m",
+    "amount": 2
+   }
+  ],
+  "panel": "build"
+ }
+]

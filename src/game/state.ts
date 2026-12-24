@@ -40,6 +40,10 @@ export interface GameState {
   identityLocked: boolean;
   /** Premium currency. Only top-ups, events and gifts add to it. */
   kimNgan: number;
+  /** Lifetime counters (same names as the daily ones); they never reset. */
+  stats: Record<string, number>;
+  /** Index of the newcomer's-guide step the player is on; past the end means finished. */
+  tutorialStep: number;
   /** Ids of gifts from the server already added to the balance. */
   grants: string[];
   /** Troops away attacking a camp, if any. */
@@ -73,7 +77,7 @@ export function createInitialState(now: number): GameState {
     farm: createFarm(), army,
     // Bots come on their own, but never while the newcomer's shield is up.
     raid: { count: 0, nextAt: now + NEWBIE_SHIELD_MS + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
-    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, grants: [], expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
+    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, grants: [], stats: {}, tutorialStep: 0, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
   };
 }
 
@@ -106,6 +110,7 @@ export function pay(s: GameState, cost: Cost): void {
 export function assignJob(s: GameState, job: JobId, delta: 1 | -1): boolean {
   if (delta > 0 ? s.idle <= 0 : s.jobs[job] <= 0) return false;
   s.jobs[job] += delta; s.idle -= delta;
+  if (delta > 0) bump(s, 'assignJob');
   return true;
 }
 
@@ -143,6 +148,7 @@ export function tick(s: GameState, now: number): void {
 
 export function bump(s: GameState, counter: string, amount = 1): void {
   s.daily.counters[counter] = (s.daily.counters[counter] ?? 0) + amount;
+  s.stats[counter] = (s.stats[counter] ?? 0) + amount;
 }
 
 /** Move waiting tax into the treasury. Returns the whole gold collected. */

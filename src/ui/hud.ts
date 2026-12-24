@@ -3,8 +3,9 @@ import { RAIDS, RESOURCES, RESOURCE_IDS } from '../game/data';
 import type { CampDef } from '../game/expedition';
 import { collectEggs, eggsWaiting } from '../game/farm';
 import { raidTemplate } from '../game/raid';
+import { tutorialReady, tutorialStep } from '../game/tutorial';
 import { claimableQuests, collectTax, hallLevel, housingCapacity, population, shieldRemaining, taxPerMinute, type GameState } from '../game/state';
-import { clock, num, rate } from './format';
+import { clock, num, rate, short } from './format';
 import { icon } from './icons';
 import { PANELS, type HostActions, type PanelContext, type PanelId, type UiState } from './panels';
 
@@ -63,14 +64,15 @@ export class Hud {
     const stat = (name: string, iconName: string, value: string, extra = '') =>
       `<li title="${name}">${icon(iconName, 14)}<span class="value">${value}</span>${extra ? `<span class="extra">${extra}</span>` : ''}<span class="sr">${name}</span></li>`;
     this.set('stats',
-      stat('Ngân khố', 'coin', num(s.treasury), `+${rate(taxPerMinute(s))}/phút`) +
-      RESOURCE_IDS.map((id) => stat(RESOURCES[id].name, RESOURCES[id].icon, num(s.resources[id]))).join('') +
+      stat('Ngân khố', 'coin', short(s.treasury), `+${rate(taxPerMinute(s))}/phút`) +
+      RESOURCE_IDS.map((id) => stat(RESOURCES[id].name, RESOURCES[id].icon, short(s.resources[id]))).join('') +
       stat('Dân số', 'people', `${population(s)}/${housingCapacity(s)}`));
-    const shield = shieldRemaining(s, now), pending = Math.floor(s.pendingTax), eggs = eggsWaiting(s), raidIn = s.raid.nextAt - now, ready = claimableQuests(s);
+    const shield = shieldRemaining(s, now), pending = Math.floor(s.pendingTax), eggs = eggsWaiting(s), raidIn = s.raid.nextAt - now, guide = tutorialStep(s), ready = claimableQuests(s) + (tutorialReady(s) ? 1 : 0);
     this.set('status',
       (shield > 0 ? `<span class="pill shield" title="Khiên tân thủ: người chơi khác chưa tấn công được thành của bạn">${icon('shield', 14)}<span class="sr">Khiên tân thủ còn </span>${clock(shield)}</span>` : `<span class="pill danger">${icon('shield', 14)}Hết khiên</span>`) +
       (s.expedition ? `<button type="button" class="pill" data-action="panel" data-panel="world">${icon('flag', 14)}${s.expedition.report ? 'Quân về' : 'Hành quân'} ${clock((s.expedition.report ? s.expedition.returnAt : s.expedition.arriveAt) - now)}</button>` : '') +
       (!view.battle && raidIn < RAIDS.warnSec * 1000 ? `<span class="pill danger">${icon('sword', 14)}${raidTemplate(s).name} tới sau ${clock(raidIn)}</span>` : '') +
+      (guide && !view.battle ? `<button type="button" class="pill guide${tutorialReady(s) ? ' ready' : ''}" data-action="panel" data-panel="quests">${icon('scroll', 14)}<span>${tutorialReady(s) ? 'Nhận thưởng: ' : ''}${guide.title}</span></button>` : '') +
       (pending ? `<button type="button" class="pill tax" data-action="collect">${icon('coin', 14)}Thu thuế +${num(pending)}</button>` : '') +
       (eggs ? `<button type="button" class="pill tax" data-action="collect-eggs">${icon('egg', 14)}Nhặt trứng +${eggs}</button>` : '') +
       '<span class="quick">' + QUICK.map(([panel, iconName, label]) => `<button type="button" data-action="panel" data-panel="${panel}" aria-label="${label}" title="${label}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}${panel === 'quests' && ready ? `<b class="badge">${ready}</b>` : ''}</button>`).join('') + '</span>');

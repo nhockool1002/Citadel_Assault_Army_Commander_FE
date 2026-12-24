@@ -17,6 +17,7 @@ import playerJson from '../data/player.json';
 import questsJson from '../data/quests.json';
 import raidsJson from '../data/raids.json';
 import resourcesJson from '../data/resources.json';
+import tutorialJson from '../data/tutorial.json';
 import unitsJson from '../data/units.json';
 import wallsJson from '../data/walls.json';
 
@@ -126,6 +127,11 @@ export const FARM_LIMITS = CONSTANTS.farm;
 export const POULTRY_RESALE = CONSTANTS.farm.poultryResale;
 /** Gold paid by the shop for one of each farm product. */
 export const SELL_PRICES = CONSTANTS.sellPrices as Record<string, number>;
+
+/** What a tutorial step asks for: a lifetime counter, a number of buildings of a type, or a building's level. */
+export type TutorialGoal = { stat: string; target: number } | { count: BuildingType; target: number } | { building: BuildingType; target: number };
+export interface TutorialStep { id: string; title: string; hint: string; goal: TutorialGoal; rewards: Reward[]; /** Panel where the step is done. */ panel: string }
+export const TUTORIAL = tutorialJson as TutorialStep[];
 
 export function costLabel(cost: Cost): string {
   const parts: string[] = [];

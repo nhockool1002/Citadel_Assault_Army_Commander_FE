@@ -140,3 +140,19 @@ export function settleMissedAssault(s: GameState, now: number): ExpeditionReport
   if (!e || e.report || now < e.arriveAt + 30000) return null;
   return finishAssault(s, e.arriveAt, true);
 }
+
+/** Squads as they would march for these picks, without touching the state. */
+const squadsFor = (s: GameState, picks: Picks): Squad[] => UNIT_IDS.filter((u) => (picks[u] ?? 0) > 0).map((u) => ({ unit: u, level: s.army.levels[u], count: picks[u]! }));
+
+/**
+ * Share of wins (0–1) these picks would get against a camp, over a fixed spread of battles.
+ * An estimate for the player before marching; the real battle uses its own seed.
+ */
+export function forecastAssault(s: GameState, camp: CampDef, picks: Picks, trials = 24): number {
+  const squads = squadsFor(s, picks);
+  if (!squads.length) return 0;
+  const base = assaultInput(s, { camp, squads, arriveAt: 0, input: null, returnAt: 0, survivors: {}, report: null });
+  let wins = 0;
+  for (let i = 1; i <= trials; i++) if (simulate({ ...base, seed: i * 7919 }).winner === 'attacker') wins++;
+  return wins / trials;
+}

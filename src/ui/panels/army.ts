@@ -1,9 +1,11 @@
 import { armySize, barracksLevel, queueCap, speedUpTraining, train, trainBlocker, unitStats, unitUpgradeBlocker, upgradeCost, upgradeUnit } from '../../game/army';
 import { CONSTANTS, UNITS, UNIT_IDS, costLabel, type UnitId } from '../../game/data';
-import { raidTemplate } from '../../game/raid';
+import { forecastRaid, raidTemplate } from '../../game/raid';
 import { shieldRemaining } from '../../game/state';
-import { clock, soldierSprite, sprite, thumb } from '../format';
+import { clock, memo, odds, soldierSprite, sprite, thumb } from '../format';
 import type { PanelDef } from './types';
+
+const forecasts = memo<number>();
 
 export const armyPanel: PanelDef = {
   title: 'Quân đội',
@@ -13,7 +15,7 @@ export const armyPanel: PanelDef = {
     const shield = shieldRemaining(s, now), away = s.expedition ? s.expedition.squads.reduce((n, q) => n + q.count, 0) : 0;
     const picture = (unit: UnitId) => UNITS[unit].kind === 'tower' ? thumb(assets, 'siege_tower_y') : UNITS[unit].kind === 'cannon' ? thumb(assets, 'cannon_sw') : UNITS[unit].kind === 'cavalry' ? sprite({ ...assets.horse, url: assets.horse.image.src, rows: ['horse'], baseY: assets.horse.footY }, 'horse', 0, 1) : soldierSprite(assets.chars);
     let html = `<ul class="facts"><li>Quân ở nhà <b>${armySize(s)}</b></li>${away ? `<li>Đang xuất chinh <b>${away}</b></li>` : ''}<li>Nhà luyện binh <b>${level ? `cấp ${level}` : 'chưa có'}</b></li><li>Đang luyện <b>${queue.length}/${queueCap(s)}</b></li></ul>
-      <div class="row"><div class="row-main"><strong>${shield > 0 ? `Khiên tân thủ: bot chưa tấn công` : `${raid.name} tự kéo tới sau ${clock(s.raid.nextAt - now)}`}</strong><small>${shield > 0 ? `Hết khiên sau ${clock(shield)}. Đợt đầu: ` : ''}${enemy}${raid.ram ? ' · có xe húc' : ''} · ${raid.ladders} thang</small><small>Khiêu chiến để đánh sớm lấy chiến lợi phẩm.</small></div><button type="button" class="ghost" data-action="raid">Khiêu chiến</button></div>`;
+      <div class="row"><div class="row-main"><strong>${shield > 0 ? `Khiên tân thủ: bot chưa tấn công` : `${raid.name} tự kéo tới sau ${clock(s.raid.nextAt - now)}`}</strong><small>${shield > 0 ? `Hết khiên sau ${clock(shield)}. Đợt đầu: ` : ''}${enemy}${raid.ram ? ' · có xe húc' : ''} · ${raid.ladders} thang</small>${odds(forecasts(`${s.raid.count}|${s.gateHp}|${s.wall.level}|${UNIT_IDS.map((u) => `${s.army.units[u]}.${s.army.levels[u]}`).join(',')}`, () => forecastRaid(s)))}<small>Khiêu chiến để đánh sớm lấy chiến lợi phẩm.</small></div><button type="button" class="ghost" data-action="raid">Khiêu chiến</button></div>`;
     if (!level) html += '<p class="warn">Chưa có nhà luyện binh. Xây ở bảng Xây dựng để luyện thêm lính.</p>';
     if (queue.length) html += `<div class="row"><div class="row-main"><strong>Đang luyện ${UNITS[queue[0].unit].name.toLowerCase()} · còn ${clock(queue[0].doneAt - now)}</strong><small>${queue.length > 1 ? `Còn ${queue.length - 1} lính xếp hàng, xong hết sau ${clock(queue[queue.length - 1].doneAt - now)}` : 'Không còn ai xếp hàng'}</small></div><button type="button" class="ghost" data-action="speed-train" ${speedups ? '' : 'disabled'}>Tăng tốc<small>còn ${speedups} lệnh</small></button></div>`;
     html += '<h3>Binh chủng</h3><ul class="rows">' + UNIT_IDS.map((unit) => {

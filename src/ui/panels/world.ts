@@ -1,14 +1,17 @@
 import { ITEMS, RESOURCES, RESOURCE_IDS, UNITS, UNIT_IDS, type UnitId } from '../../game/data';
-import { campReadyAt, expeditionBlocker, pickedCount, sendExpedition, type CampDef } from '../../game/expedition';
+import { campReadyAt, expeditionBlocker, forecastAssault, pickedCount, sendExpedition, type CampDef } from '../../game/expedition';
+import { barracksLevel } from '../../game/army';
 import { armySize } from '../../game/army';
 import { hallLevel } from '../../game/state';
-import { clock } from '../format';
+import { clock, memo, odds } from '../format';
 import type { PanelDef } from './types';
 
 const armyLabel = (army: CampDef['army']): string => UNIT_IDS.filter((u) => army[u]).map((u) => `${army[u]} ${UNITS[u].name.toLowerCase()}`).join(', ');
 const lootLabel = (camp: CampDef): string => [`${camp.loot.gold[0]}–${camp.loot.gold[1]} vàng`,
   ...RESOURCE_IDS.filter((id) => camp.loot.resources[id]).map((id) => `${camp.loot.resources[id]} ${RESOURCES[id].name.toLowerCase()}`),
   ...Object.entries(camp.loot.items).map(([id, n]) => `${n} × ${ITEMS[id]?.name ?? id}`)].join(' · ');
+
+const forecasts = memo<number>();
 
 export const worldPanel: PanelDef = {
   title: 'Xuất chinh',
@@ -28,8 +31,9 @@ export const worldPanel: PanelDef = {
         <button type="button" class="ghost" data-action="pick-all" data-unit="${u}" ${n < have ? '' : 'disabled'}>Tất cả</button></li>`;
     }).join('') + '</ul>' : '<p class="warn">Không có quân ở nhà. Luyện lính ở bảng Quân đội.</p>');
     html += '<h3>Trại địch</h3><ul class="rows">' + camps.map((camp) => {
+      const key = `${camp.id}|${barracksLevel(s)}|${UNIT_IDS.map((u) => `${ui.picks[u] ?? 0}.${s.army.levels[u]}`).join(',')}`;
       const blocker = expeditionBlocker(s, camp, ui.picks, now), cooling = campReadyAt(s, camp) > now, hard = camp.level > hallLevel(s);
-      return `<li class="row"><div class="row-main"><strong>${camp.name} <small>cấp ${camp.level}${hard ? ' · quá sức thành cấp ' + hallLevel(s) : ''}</small></strong><small>Quân giữ trại: ${armyLabel(camp.army)}</small><small>Chiến lợi phẩm: ${lootLabel(camp)}</small><small>Hành quân ${clock(camp.marchSec * 1000)} mỗi lượt</small>
+      return `<li class="row"><div class="row-main"><strong>${camp.name} <small>cấp ${camp.level}${hard ? ' · quá sức thành cấp ' + hallLevel(s) : ''}</small></strong><small>Quân giữ trại: ${armyLabel(camp.army)}</small><small>Chiến lợi phẩm: ${lootLabel(camp)}</small><small>Hành quân ${clock(camp.marchSec * 1000)} mỗi lượt</small>${picked && !cooling ? odds(forecasts(key, () => forecastAssault(s, camp, ui.picks))) : ''}
         ${cooling ? `<small class="blocked">Dựng lại sau ${clock(campReadyAt(s, camp) - now)}</small>` : blocker && picked ? `<small class="blocked">${blocker}</small>` : ''}</div>
         <button type="button" class="primary" data-action="send" data-camp="${camp.id}" ${blocker ? 'disabled' : ''}>Xuất quân</button></li>`;
     }).join('') + '</ul>';

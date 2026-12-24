@@ -142,6 +142,12 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; }
 .facts.column { flex-direction: column; gap: 6px; font-size: 14px; }
 
 button.pill { font: inherit; color: inherit; }
+.pill.guide { max-width: 100%; border-color: var(--gold); }
+.pill.guide span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill.guide.ready { background: var(--gold); color: #1a1420; }
+.forecast { font-weight: 600; }
+.forecast.good { color: var(--leaf); }
+.forecast.bad { color: var(--ember); }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .swatches button { width: 44px; height: 44px; padding: 0; background: var(--swatch); border: 2px solid var(--line); box-shadow: inset 0 -6px 0 rgba(26, 20, 32, .25); }
 .swatches button[aria-pressed="true"] { border-color: var(--gold); outline: 2px solid var(--gold); outline-offset: 2px; }

@@ -75,9 +75,13 @@ Các con số cân bằng hiện là số tạm để chạy thử, chưa phải
 
 Lần đầu vào game, người chơi bắt buộc chọn hình trên cờ (`emblems.json`), màu cờ và màu quân phục; xác nhận rồi thì cố định. Đổi lại cần vật phẩm Lệnh đổi kỳ hiệu, mua bằng Kim ngân (`premium_shop.json`). Kim ngân chỉ đến từ server qua `GameApi.listGrants()` (nạp, sự kiện, quà quản trị); để thử, thêm một dòng vào `src/api/mock/grants.json`.
 
+### Hướng dẫn tân thủ và ước tính trận
+
+`tutorial.json` là chuỗi 9 bước dẫn người chơi mới qua 24 giờ khiên (thu thuế, xây nhà, giao việc, luyện lính, hạ trại đầu tiên, đánh lui một đợt cướp). Bước hiện tại luôn hiện trên thanh trạng thái. Trước khi xuất quân hoặc khiêu chiến, game chạy thử 24 trận để hiện ước tính thắng.
+
 ### API giả lập
 
-`src/api/types.ts` là hợp đồng với backend, `src/api/mock.ts` trả dữ liệu từ `src/api/mock/*.json` kèm độ trễ như gọi mạng. Khi có backend, chỉ cần viết một bản HTTP cho `GameApi` và đổi trong `src/api/index.ts`.
+`src/api/types.ts` là hợp đồng với backend: đăng nhập, giờ server, tải và lưu thành, danh sách trại, khoản cấp Kim ngân, gửi trận để server kiểm tra. `src/api/mock.ts` trả lời thay server (dữ liệu thế giới từ `src/api/mock/*.json`, tài khoản và thành lưu trên máy). Bảng ánh xạ sang REST và những gì server phải tự quyết nằm ở [`docs/api.md`](docs/api.md).
 
 ### Cân bằng
 

@@ -98,3 +98,11 @@ export function settleMissedRaid(s: GameState, now: number): RaidReport | null {
   s.raid.nextAt = Math.max(s.raid.nextAt, now + RAIDS.warnSec * 2000); // no second raid the moment the player is back
   return report;
 }
+
+/** Share of wins (0–1) the troops now at home would get against the next raid, over a fixed spread of battles. */
+export function forecastRaid(s: GameState, trials = 24): number {
+  const base = battleInput(s);
+  let wins = 0;
+  for (let i = 1; i <= trials; i++) if (simulate({ ...base, seed: i * 7919 }).winner === 'defender') wins++;
+  return wins / trials;
+}

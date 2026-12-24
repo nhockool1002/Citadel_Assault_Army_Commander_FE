@@ -34,7 +34,7 @@ export interface GridAtlas {
   baseY: number;
 }
 
-/** A walk strip for something ridden: frames left to right, facing right. */
+/** Walk strips for something ridden: frames left to right; rows are side view (facing right), head-on, from behind. */
 export interface MountAtlas { image: HTMLImageElement; cell: [number, number]; footY: number; frames: number }
 
 export interface Assets {

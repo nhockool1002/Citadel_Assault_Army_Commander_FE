@@ -1,20 +1,15 @@
-import type { KeyValueStore } from '../platform';
 import { createInitialState, type GameState } from './state';
 
-const KEY = 'citadel-assault.save.v3';
+/** Where the mock backend keeps a player's city on the device. */
+export const SAVE_KEY = 'citadel-assault.save.v3';
 
-/** Local save until the backend exists. Works against whatever store the platform provides. */
-export async function loadState(store: KeyValueStore, now: number): Promise<GameState> {
+/** Read a stored city, filling in anything a newer version of the game added. Null when there is none or it is unreadable. */
+export function parseSave(raw: string | null, now: number): GameState | null {
+  if (!raw) return null;
   try {
-    const raw = await store.get(KEY);
-    if (raw) {
-      const saved = JSON.parse(raw) as GameState;
-      if (saved && saved.version === 3) { const fresh = createInitialState(now); return { ...fresh, ...saved, colours: { ...fresh.colours, ...saved.colours } }; }
-    }
-  } catch { /* unreadable save: start a new city */ }
-  return createInitialState(now);
-}
-
-export function saveState(store: KeyValueStore, state: GameState): void {
-  void store.set(KEY, JSON.stringify(state)).catch(() => { /* play on without saving */ });
+    const saved = JSON.parse(raw) as GameState;
+    if (!saved || saved.version !== 3) return null;
+    const fresh = createInitialState(now);
+    return { ...fresh, ...saved, colours: { ...fresh.colours, ...saved.colours } };
+  } catch { return null; }
 }

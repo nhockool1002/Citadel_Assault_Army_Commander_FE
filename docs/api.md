@@ -1,0 +1,36 @@
+# Hợp đồng API giữa game và backend
+
+Frontend chỉ nói chuyện với server qua interface `GameApi` trong `src/api/types.ts`. Hiện `src/api/mock.ts` trả lời thay server. Backend cần hiện thực đúng các lời gọi dưới đây; khi đó chỉ viết thêm một bản HTTP của `GameApi` và đổi một dòng trong `src/api/index.ts`.
+
+Mọi lời gọi sau `signIn` kèm header `Authorization: Bearer <token>`. Thời gian là mili giây Unix. Thân yêu cầu và trả lời là JSON.
+
+| `GameApi` | REST đề xuất | Trả về |
+| --- | --- | --- |
+| `signIn(deviceId)` | `POST /auth/device` `{ deviceId }` | `Session { playerId, token, firstLogin }` |
+| `serverTime()` | `GET /time` | `number` |
+| `loadCity(session)` | `GET /city` | `GameState`, hoặc `404` với người chơi mới |
+| `saveCity(session, state)` | `PUT /city` `GameState` | `204` |
+| `listCamps(session)` | `GET /camps` | `CampDef[]` |
+| `listGrants(session)` | `GET /wallet/grants` | `Grant[]` |
+| `submitBattle(session, claim)` | `POST /battles` `BattleClaim` | `{ accepted }` |
+
+## Kiểu dữ liệu
+
+- `GameState`: `src/game/state.ts`. Toàn bộ thành của một người chơi, JSON thuần.
+- `CampDef`: `src/game/expedition.ts`. Mẫu ở `src/api/mock/camps.json`.
+- `Grant { id, kimNgan, reason }`: `src/game/city.ts`. Mỗi `id` chỉ được cộng một lần.
+- `BattleClaim { kind, input, winner, ticks }`: `src/api/types.ts`. `input` là `BattleInput` của `src/sim/battle.ts`.
+
+## Những gì server phải tự quyết
+
+Bản mock tin client; server thật thì không. Thứ tự nên làm:
+
+1. **Trận đánh.** `src/sim/battle.ts` là hàm thuần, tất định: cùng `BattleInput` thì cùng kết quả trên mọi máy. Server chạy lại `simulate(input)` và so `winner`, `ticks`. Bước sau: server tự dựng `input` từ dữ liệu của nó (quân, cổng, hạt giống) thay vì nhận từ client.
+2. **Kim ngân.** Số dư và việc mua bằng Kim ngân phải do server giữ. Hiện `kimNgan` nằm trong `GameState` cho tiện chạy thử.
+3. **Đồng hồ.** Khiên 24 giờ, thời gian xây, luyện, hành quân phải tính theo `serverTime()`. Logic game đã nhận `now` làm tham số, nên chỉ cần truyền giờ server vào.
+4. **Luật chơi.** Toàn bộ `src/game/` là hàm thuần trên `GameState`, không đụng DOM hay đồng hồ, nên chạy lại được nguyên vẹn trên server Node. Khi đó `saveCity` nên thay bằng các lệnh nhỏ (xây, luyện, xuất quân) để server tự áp luật.
+5. **Cờ hiệu.** Cờ và quân phục khoá theo tài khoản (`identityLocked`); đổi lại phải trừ vật phẩm ở server.
+
+## Dữ liệu cân bằng
+
+Các tệp `src/data/*.json` (công trình, binh chủng, bot, đất, màu, hình cờ, hướng dẫn tân thủ, cửa hàng Kim ngân) là cấu hình game. Server nên giữ bản gốc và phát cho client, để chỉnh cân bằng không cần phát hành lại ứng dụng.

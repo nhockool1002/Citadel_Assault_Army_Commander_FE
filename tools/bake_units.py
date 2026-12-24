@@ -71,9 +71,34 @@ def cannon(toward_viewer):
     if not toward_viewer: wheels()
     return outline(im)
 
+def horse_facing(frame, front):
+    """The horse seen head-on (walking towards the viewer) or from behind."""
+    im = Image.new('RGBA', (HW, HH)); px = im.load()
+    bob = 1 if frame % 2 else 0
+    lift = [(0, 0), (2, 0), (0, 0), (0, 2)][frame]
+    for x, up in ((15, lift[0]), (23, lift[1])):  # the pair of legs on the far end, darker
+        rect(px, x, 19 + bob, x + 1, HFOOT - 2 - up, COAT_DARK)
+    rect(px, 14, 8 + bob, 25, 20 + bob, COAT); rect(px, 14, 8 + bob, 15, 20 + bob, COAT_LIGHT); rect(px, 24, 9 + bob, 25, 20 + bob, COAT_DARK)
+    rect(px, 15, 7 + bob, 24, 7 + bob, COAT_LIGHT); rect(px, 16, 9 + bob, 23, 11 + bob, SADDLE)
+    for x, up in ((16, lift[1]), (22, lift[0])):  # the near pair
+        rect(px, x, 20 + bob, x + 1, HFOOT - 1 - up, COAT); rect(px, x, HFOOT - 1 - up, x + 1, HFOOT - 1 - up, HOOF)
+    if front:
+        rect(px, 17, 12 + bob, 22, 20 + bob, COAT_LIGHT)  # chest
+        rect(px, 16, 1 + bob, 23, 10 + bob, COAT); rect(px, 17, 9 + bob, 22, 13 + bob, COAT); rect(px, 18, 11 + bob, 21, 13 + bob, COAT_DARK)  # head, muzzle
+        rect(px, 19, 1 + bob, 20, 6 + bob, MANE); px[17, 5 + bob] = OUTLINE; px[22, 5 + bob] = OUTLINE  # forelock, eyes
+        rect(px, 15, 0 + bob, 16, 2 + bob, COAT_DARK); rect(px, 23, 0 + bob, 24, 2 + bob, COAT_DARK)  # ears
+    else:
+        rect(px, 17, 2 + bob, 22, 7 + bob, COAT); rect(px, 19, 1 + bob, 20, 8 + bob, MANE)  # back of the head and mane
+        rect(px, 16, 1 + bob, 17, 3 + bob, COAT_DARK); rect(px, 22, 1 + bob, 23, 3 + bob, COAT_DARK)
+        rect(px, 16, 12 + bob, 23, 20 + bob, COAT_DARK)  # rump
+        rect(px, 19, 11 + bob, 20, 23 + bob + (frame % 2), MANE); rect(px, 18, 14 + bob, 21, 20 + bob, MANE)  # tail
+    return outline(im)
+
+# Three rows: side view (facing right, flipped for left), head-on, from behind.
 os.makedirs(os.path.join(ROOT, 'units'), exist_ok=True)
-strip = Image.new('RGBA', (HW * HFRAMES, HH))
-for f in range(HFRAMES): strip.paste(horse(f), (f * HW, 0))
+strip = Image.new('RGBA', (HW * HFRAMES, HH * 3))
+for f in range(HFRAMES):
+    strip.paste(horse(f), (f * HW, 0)); strip.paste(horse_facing(f, True), (f * HW, HH)); strip.paste(horse_facing(f, False), (f * HW, HH * 2))
 strip.save(os.path.join(ROOT, 'units', 'horse.png'))
 json.dump({'horse': {'cell': [HW, HH], 'footY': HFOOT, 'frames': HFRAMES}}, open(os.path.join(ROOT, 'units', 'units.json'), 'w'), indent=1)
 

@@ -4,8 +4,11 @@ import { armySize, train, trainBlocker } from '../src/game/army';
 import { startBuild } from '../src/game/buildings';
 import { applyGrants, buyPremium, chooseIdentity, expandBlocker, expandLand, identityBlocker, landTiles } from '../src/game/city';
 import { BUILDINGS, LANDS, RAIDS, UNITS } from '../src/game/data';
-import { assaultDue, beginAssault, expeditionBlocker, finishAssault, sendExpedition, type CampDef } from '../src/game/expedition';
-import { beginRaid, finishRaid, raidDue } from '../src/game/raid';
+import { assaultDue, beginAssault, expeditionBlocker, finishAssault, forecastAssault, sendExpedition, type CampDef } from '../src/game/expedition';
+import { beginRaid, finishRaid, forecastRaid, raidDue } from '../src/game/raid';
+import { claimTutorial, tutorialProgress, tutorialReady, tutorialStep } from '../src/game/tutorial';
+import { createMockApi } from '../src/api/mock';
+import { collectTax } from '../src/game/state';
 import { createInitialState, tick, type GameState } from '../src/game/state';
 import { simulate, type BattleInput } from '../src/sim/battle';
 
@@ -128,5 +131,48 @@ describe('land and colours', () => {
     expect(chooseIdentity(s, { flag: 'rose', uniform: 'azure', emblem: 'moon' })).toBe(true);
     expect(s.inventory.identity_token).toBe(0);
     expect(s.colours.emblem).toBe('moon');
+  });
+});
+
+describe('newcomer guide and forecasts', () => {
+  it('walks one step at a time and pays out only when the goal is met', () => {
+    const s = createInitialState(T0);
+    expect(tutorialStep(s)!.id).toBe('tax');
+    expect(claimTutorial(s)).toBeNull();
+    tick(s, T0 + 5 * MIN); collectTax(s);
+    expect(tutorialReady(s)).toBe(true);
+    const gold = s.treasury;
+    expect(claimTutorial(s)!.id).toBe('tax');
+    expect(s.treasury).toBe(gold + 50);
+    expect(tutorialStep(s)!.id).toBe('house');
+    expect(tutorialProgress(s, tutorialStep(s)!)).toBe(3); // three houses to start with, the fourth is the goal
+  });
+
+  it('estimates a battle without changing anything, and more troops never look worse', () => {
+    const s = rich(), before = JSON.stringify(s);
+    const few = forecastAssault(s, camps[0], { militia: 3 }), many = forecastAssault(s, camps[0], { militia: 12 });
+    expect(many).toBeGreaterThan(few);
+    expect(forecastRaid(s)).toBeGreaterThan(0);
+    expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe('mock backend', () => {
+  const memory = () => { const data = new Map<string, string>(); return { get: async (k: string) => data.get(k) ?? null, set: async (k: string, v: string) => { data.set(k, v); } }; };
+
+  it('creates the account once, keeps the city, and checks a submitted battle by replaying it', async () => {
+    const api = createMockApi(memory());
+    const first = await api.signIn('device-a');
+    expect(first.firstLogin).toBe(true);
+    expect(await api.loadCity(first)).toBeNull();
+    const s = createInitialState(T0); s.treasury = 4321;
+    await api.saveCity(first, s);
+    const again = await api.signIn('device-a');
+    expect(again.firstLogin).toBe(false);
+    expect((await api.loadCity(again))!.treasury).toBe(4321);
+    const input: BattleInput = { seed: 7, defenders: [{ unit: 'militia', level: 1, count: 4 }], attackers: [{ unit: 'militia', level: 1, count: 5 }], gateHp: 300, cover: 0.5, ram: false, ladders: 1, exposedCivilians: 0 };
+    const real = simulate(input);
+    expect((await api.submitBattle(again, { kind: 'raid', input, winner: real.winner, ticks: real.ticks })).accepted).toBe(true);
+    expect((await api.submitBattle(again, { kind: 'raid', input, winner: real.winner === 'defender' ? 'attacker' : 'defender', ticks: real.ticks })).accepted).toBe(false);
   });
 });

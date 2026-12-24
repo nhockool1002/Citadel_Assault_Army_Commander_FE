@@ -1,6 +1,8 @@
 import type { Assets, GridAtlas } from '../engine/assets';
 
 export const num = (n: number): string => Math.floor(n).toLocaleString('vi-VN');
+/** For the narrow top bar: 12.500 becomes 12,5k so every stat stays on screen. */
+export const short = (n: number): string => (n < 10000 ? num(n) : `${(Math.floor(n / 100) / 10).toLocaleString('vi-VN', { maximumFractionDigits: n < 100000 ? 1 : 0 })}k`);
 export const rate = (n: number): string => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 export const clock = (ms: number): string => {
   const s = Math.max(0, Math.ceil(ms / 1000)), pad = (n: number) => String(n).padStart(2, '0');
@@ -30,3 +32,18 @@ export const thumb = (assets: Assets, name: string): string => {
   const s = assets.sprites[name];
   return s ? `<img class="thumb" src="${s.image.src}" alt="" width="${s.w}" height="${s.h}">` : '';
 };
+
+/** A win estimate in words and a rounded figure. The battle itself is still rolled when it happens. */
+export function odds(share: number): string {
+  const [label, tone] = share >= 0.9 ? ['Áp đảo', 'good'] : share >= 0.65 ? ['Lợi thế', 'good'] : share >= 0.4 ? ['Cân sức', ''] : share >= 0.15 ? ['Yếu thế', 'bad'] : ['Rất nguy hiểm', 'bad'];
+  return `<small class="forecast ${tone}">Ước tính thắng khoảng ${Math.round(share * 20) * 5}% · ${label}</small>`;
+}
+
+/** Remembers the last answers of a costly estimate, so a panel redrawn every second does not recompute it. */
+export function memo<T>(limit = 64): (key: string, compute: () => T) => T {
+  const cache = new Map<string, T>();
+  return (key, compute) => {
+    if (!cache.has(key)) { if (cache.size >= limit) cache.clear(); cache.set(key, compute()); }
+    return cache.get(key)!;
+  };
+}

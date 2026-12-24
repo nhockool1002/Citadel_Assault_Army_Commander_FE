@@ -25,11 +25,12 @@ export function drawCharacter(g: CanvasRenderingContext2D, chars: Assets['chars'
   const { cell, footY, block, cols } = chars, image = pose.sheet ?? chars.image;
   const ox = pose.sheet ? 0 : (pose.variant % cols) * block, oy = pose.sheet ? 0 : Math.floor(pose.variant / cols) * block;
   if (pose.mount && !pose.fall) {
-    const m = pose.mount, [w, h] = m.cell, left = pose.dir >= 4, f = pose.moving ? Math.floor((pose.phase * m.frames) / (2 * Math.PI)) % m.frames : 0;
+    // Row 0 is the side view (mirrored for west-facing), row 1 head-on (walking south), row 2 from behind (north).
+    const m = pose.mount, [w, h] = m.cell, row = pose.dir === 0 ? 1 : pose.dir === 4 ? 2 : 0, left = row === 0 && pose.dir >= 5, f = pose.moving ? Math.floor((pose.phase * m.frames) / (2 * Math.PI)) % m.frames : 0;
     g.fillStyle = 'rgba(26,20,32,.4)'; g.fillRect(px - 15, py - 1, 31, 3); g.fillRect(px - 11, py - 2, 23, 5);
-    drawCharacter(g, chars, px + (left ? 2 : -2), py - 12 - (f & 1), { ...pose, mount: undefined, moving: false, noShadow: true });
+    drawCharacter(g, chars, px + (row ? 0 : left ? 2 : -2), py - 12 - (f & 1), { ...pose, mount: undefined, moving: false, noShadow: true });
     g.save(); g.translate(px, py); if (left) g.scale(-1, 1);
-    g.drawImage(m.image, f * w, 0, w, h, -w / 2, -m.footY, w, h);
+    g.drawImage(m.image, f * w, row * h, w, h, -w / 2, -m.footY, w, h);
     g.restore();
     return;
   }

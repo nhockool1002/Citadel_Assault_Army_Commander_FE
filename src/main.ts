@@ -2,7 +2,7 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './ui/hud.css';
-import { getApi } from './api';
+import { deviceId, getApi, type BattleClaim } from './api';
 import { loadAssets } from './engine/assets';
 import { IsoGrid } from './engine/iso';
 import { mulberry32 } from './engine/rng';
@@ -12,9 +12,9 @@ import { applyGrants, landTiles } from './game/city';
 import { BUILDINGS, EMBLEMS, UNIT_IDS, colourHex, type BuildingType } from './game/data';
 import { assaultDue, beginAssault, finishAssault, settleMissedAssault } from './game/expedition';
 import { beginRaid, finishRaid, raidDue, raidTemplate, settleMissedRaid } from './game/raid';
-import { housingCapacity, tick } from './game/state';
-import { loadState, saveState } from './game/storage';
+import { createInitialState, housingCapacity, tick } from './game/state';
 import { getPlatform } from './platform';
+import { simulate } from './sim/battle';
 import { BattlePlayback, garrisonActors } from './render/battle';
 import { drawCharacter } from './render/characters';
 import { drawAnimal, drawCrops } from './render/farm';
@@ -35,10 +35,15 @@ interface Stage { city: CityLayout; grid: IsoGrid; objects: SceneObject[]; groun
 
 async function start(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
-  const [platform, camps, grants] = await Promise.all([getPlatform(), getApi().listCamps(), getApi().listGrants()]);
+  const platform = await getPlatform();
   document.documentElement.dataset.platform = platform.name;
-  const state = await loadState(platform.storage, Date.now());
-  const save = () => saveState(platform.storage, state);
+  // Everything the server will own goes through the API: who the player is, their city, the world around it.
+  const api = getApi(platform.storage), session = await api.signIn(await deviceId(platform.storage));
+  const [saved, camps, grants] = await Promise.all([api.loadCity(session), api.listCamps(session), api.listGrants(session)]);
+  const state = saved ?? createInitialState(Date.now());
+  const save = () => { void api.saveCity(session, state); };
+  /** Send a finished battle for checking. The game does not wait for the answer. */
+  const submit = (claim: BattleClaim) => { void api.submitBattle(session, claim).then((r) => { if (!r.accepted) console.warn('Máy chủ không công nhận kết quả trận', claim.kind); }).catch(() => { /* offline: the save carries the outcome */ }); };
   const missedRaid = settleMissedRaid(state, Date.now()), missedAssault = settleMissedAssault(state, Date.now());
   tick(state, Date.now()); // catch up on time away
   const gifts = applyGrants(state, grants);
@@ -131,6 +136,8 @@ async function start(): Promise<void> {
     if (!battle) return;
     const kind = battle.kind;
     battle = null;
+    const input = kind === 'raid' ? state.raid.active?.input : state.expedition?.input;
+    if (input) { const result = simulate(input); submit({ kind, input, winner: result.winner, ticks: result.ticks }); }
     if (kind === 'raid') { finishRaid(state, Date.now()); citizens.alarm(null); }
     else { finishAssault(state, Date.now()); show(home, 21, 21); }
     sync(); hud.update(Date.now(), view()); hud.openPanel('report');
