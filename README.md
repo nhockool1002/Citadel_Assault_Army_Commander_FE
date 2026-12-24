@@ -1,0 +1,66 @@
+# Công Thành: Thống Lĩnh Quân Đội — Frontend
+
+Game xây thành và công thành, góc nhìn isometric 2.5D pixel art. Đây là bản khởi tạo giao diện: một thành trống với vài người dân, thanh tài nguyên, ngân khố, kho đồ và bảng nhiệm vụ hằng ngày. Kế hoạch tổng thể nằm ở issue #1.
+
+## Chạy thử
+
+```bash
+npm install
+npm run dev        # máy chủ phát triển
+npm run build      # kiểm tra kiểu + đóng gói vào dist/
+npm test           # kiểm thử logic game
+```
+
+Cần Node 20 trở lên.
+
+## Đã có trong bản khởi tạo
+
+- **Thành khởi đầu** dựng từ dữ liệu (`src/world/city.ts`): tường, hai cổng, nhà lãnh đạo, ba nhà dân, chợ, sông và hồ.
+- **Dân đi lại** trong thành theo 8 hướng, bị nhà cửa che đúng trước sau.
+- **Thanh tài nguyên:** ngân khố, lương thực, gỗ, đá, dân số trên sức chứa.
+- **Khiên tân thủ** đếm ngược 24 giờ.
+- **Thu thuế:** dân làm ba nghề (đánh cá, trồng trọt, săn bắn), thuế dồn theo thời gian kể cả khi rời game.
+- **Kho đồ** đóng mở được, 16 ô, chạm để xem mô tả.
+- **Nhiệm vụ hằng ngày** có tiến độ và nút nhận thưởng, làm mới lúc 00:00.
+- **Sổ ngân khố:** số dư, thuế chờ thu, bảng thu nhập theo nghề.
+- Lưu cục bộ bằng `localStorage` cho tới khi có backend.
+
+Chưa có: xây dựng, luyện binh, công thành, backend. Nút "Xây dựng" đang khoá.
+
+## Cấu trúc
+
+```
+src/
+  engine/   phép chiếu isometric, bảng màu 75 màu, số ngẫu nhiên có hạt giống, nạp tài nguyên
+  world/    mô hình thành dạng lưới ô, người dân và tìm đường
+  render/   vẽ nền, sắp lớp trước sau, vẽ nhân vật, khung hình pixel phóng nguyên lần
+  game/     dữ liệu game, trạng thái và luật kinh tế (hàm thuần, nhận thời gian từ ngoài), lưu trữ
+  ui/       HUD, các bảng, biểu tượng pixel
+tests/      kiểm thử cho game/state.ts
+public/assets/
+  sprites/     58 sprite: nhà, tường, cổng, cây, đạo cụ, khí cụ công thành, thuyền + sprites.json
+  characters/  chars.png: 27 bộ trang phục × 8 hướng × 8 khung hình + chars.json
+tools/      script dựng lại tài nguyên
+prototype/  bản dựng thử trận công thành (một file HTML), giữ làm tham khảo
+```
+
+Hai quy ước đáng nhớ:
+
+- `src/game/state.ts` không gọi `Date.now()` hay `Math.random()`. Thời gian được truyền vào, để sau này cùng mã chạy được trên server.
+- Mọi sprite nằm trên lưới pixel, một ô là 64×32 px. Khung hình được dựng ở tỉ lệ 1:1 rồi phóng theo bội số nguyên, nên không bật làm mịn ảnh.
+
+## Tài nguyên hình ảnh
+
+- **Nhân vật** (`public/assets/characters/chars.png`): dựng bằng `tools/bake_chars.py` từ khung người mẫu trong `tools/mannequins/`. Khung lấy từ [nb3-pixel-character-craft](https://github.com/cayden970207/nb3-pixel-character-craft), thư mục `mannequins/`, giấy phép CC0 1.0. Trang phục do script tô lên.
+
+  ```bash
+  cd tools && python3 bake_chars.py .   # cần Pillow; ghi chars.png và chars.json
+  ```
+
+- **Nhà, tường, cây, khí cụ** (`public/assets/sprites/`): xuất từ mã vẽ trong `prototype/index.html` bằng `tools/export_sprites.py` (cần Playwright và một máy chủ tĩnh ở cổng 8765 phục vụ thư mục gốc repo). Mỗi mục trong `sprites.json` ghi kích thước ảnh, điểm neo `ax, ay` so với góc xa của chân đế, và chân đế `fw × fh` tính theo ô.
+
+- **Lính:** lính thủ thành là biến thể 24, lính địch 25, tướng địch 26 trong `chars.png`. Giáo, khiên, cung được vẽ chồng bằng mã trong `src/render/characters.ts`.
+
+## Bản dựng thử
+
+`prototype/index.html` là hoạt cảnh trận công thành đã làm trước đó: quân địch dàn trận, thang, xe húc, xe công thành, máy bắn đá, lửa, lính thủ thành phản công. Mở qua một máy chủ tĩnh (không mở trực tiếp bằng `file://`). Logic trong đó chỉ để trình diễn, chưa tất định; phần vẽ là thứ dùng lại được.

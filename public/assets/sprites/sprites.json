@@ -1,0 +1,582 @@
+{
+ "house_stable": {
+  "file": "buildings/house_stable.png",
+  "category": "buildings",
+  "w": 292,
+  "h": 178,
+  "ax": -124,
+  "ay": -56,
+  "fw": 4.5,
+  "fh": 3.1
+ },
+ "house_wood_a": {
+  "file": "buildings/house_wood_a.png",
+  "category": "buildings",
+  "w": 291,
+  "h": 182,
+  "ax": -139,
+  "ay": -60,
+  "fw": 4,
+  "fh": 3.6
+ },
+ "house_plaster_a": {
+  "file": "buildings/house_plaster_a.png",
+  "category": "buildings",
+  "w": 291,
+  "h": 191,
+  "ax": -152,
+  "ay": -69,
+  "fw": 3.6,
+  "fh": 4
+ },
+ "house_shop": {
+  "file": "buildings/house_shop.png",
+  "category": "buildings",
+  "w": 289,
+  "h": 188,
+  "ax": -124,
+  "ay": -67,
+  "fw": 4.4,
+  "fh": 3.1
+ },
+ "house_plaster_b": {
+  "file": "buildings/house_plaster_b.png",
+  "category": "buildings",
+  "w": 304,
+  "h": 197,
+  "ax": -133,
+  "ay": -68,
+  "fw": 4.6,
+  "fh": 3.4
+ },
+ "house_plaster_c": {
+  "file": "buildings/house_plaster_c.png",
+  "category": "buildings",
+  "w": 286,
+  "h": 186,
+  "ax": -153,
+  "ay": -67,
+  "fw": 3.4,
+  "fh": 4
+ },
+ "house_wood_b": {
+  "file": "buildings/house_wood_b.png",
+  "category": "buildings",
+  "w": 324,
+  "h": 205,
+  "ax": -127,
+  "ay": -67,
+  "fw": 5.4,
+  "fh": 3.2
+ },
+ "barn": {
+  "file": "buildings/barn.png",
+  "category": "buildings",
+  "w": 407,
+  "h": 253,
+  "ax": -146,
+  "ay": -73,
+  "fw": 7.4,
+  "fh": 3.8
+ },
+ "great_hall": {
+  "file": "buildings/great_hall.png",
+  "category": "buildings",
+  "w": 748,
+  "h": 446,
+  "ax": -263,
+  "ay": -74,
+  "fw": 15,
+  "fh": 9.1
+ },
+ "inn": {
+  "file": "buildings/inn.png",
+  "category": "buildings",
+  "w": 615,
+  "h": 398,
+  "ax": -139,
+  "ay": -117,
+  "fw": 14,
+  "fh": 3.5
+ },
+ "teahouse": {
+  "file": "buildings/teahouse.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 250,
+  "ax": -177,
+  "ay": -120,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "pavilion_hall": {
+  "file": "buildings/pavilion_hall.png",
+  "category": "buildings",
+  "w": 636,
+  "h": 349,
+  "ax": -174,
+  "ay": -89,
+  "fw": 12.6,
+  "fh": 3.6
+ },
+ "longhouse": {
+  "file": "buildings/longhouse.png",
+  "category": "buildings",
+  "w": 451,
+  "h": 268,
+  "ax": -312,
+  "ay": -66,
+  "fw": 3.6,
+  "fh": 9
+ },
+ "residence": {
+  "file": "buildings/residence.png",
+  "category": "buildings",
+  "w": 387,
+  "h": 241,
+  "ax": -139,
+  "ay": -71,
+  "fw": 7,
+  "fh": 3.6
+ },
+ "cottage_a": {
+  "file": "buildings/cottage_a.png",
+  "category": "buildings",
+  "w": 286,
+  "h": 182,
+  "ax": -146,
+  "ay": -63,
+  "fw": 3.6,
+  "fh": 3.8
+ },
+ "cottage_b": {
+  "file": "buildings/cottage_b.png",
+  "category": "buildings",
+  "w": 234,
+  "h": 150,
+  "ax": -120,
+  "ay": -57,
+  "fw": 2.8,
+  "fh": 3
+ },
+ "cottage_c": {
+  "file": "buildings/cottage_c.png",
+  "category": "buildings",
+  "w": 260,
+  "h": 164,
+  "ax": -127,
+  "ay": -58,
+  "fw": 3.4,
+  "fh": 3.2
+ },
+ "cottage_d": {
+  "file": "buildings/cottage_d.png",
+  "category": "buildings",
+  "w": 279,
+  "h": 169,
+  "ax": -127,
+  "ay": -53,
+  "fw": 4,
+  "fh": 3.2
+ },
+ "shed": {
+  "file": "buildings/shed.png",
+  "category": "buildings",
+  "w": 208,
+  "h": 143,
+  "ax": -131,
+  "ay": -58,
+  "fw": 1.8,
+  "fh": 3.5
+ },
+ "courtyard_gate": {
+  "file": "buildings/courtyard_gate.png",
+  "category": "buildings",
+  "w": 161,
+  "h": 123,
+  "ax": -45,
+  "ay": -63,
+  "fw": 3,
+  "fh": 0.8
+ },
+ "gate_tower_y": {
+  "file": "walls/gate_tower_y.png",
+  "category": "walls",
+  "w": 384,
+  "h": 334,
+  "ax": -128,
+  "ay": -142,
+  "fw": 8,
+  "fh": 4
+ },
+ "gate_tower_x": {
+  "file": "walls/gate_tower_x.png",
+  "category": "walls",
+  "w": 384,
+  "h": 334,
+  "ax": -256,
+  "ay": -142,
+  "fw": 4,
+  "fh": 8
+ },
+ "corner_tower": {
+  "file": "walls/corner_tower.png",
+  "category": "walls",
+  "w": 256,
+  "h": 242,
+  "ax": -128,
+  "ay": -114,
+  "fw": 4,
+  "fh": 4
+ },
+ "wall_x": {
+  "file": "walls/wall_x.png",
+  "category": "walls",
+  "w": 96,
+  "h": 130,
+  "ax": -64,
+  "ay": -82,
+  "fw": 1,
+  "fh": 2
+ },
+ "wall_y": {
+  "file": "walls/wall_y.png",
+  "category": "walls",
+  "w": 96,
+  "h": 130,
+  "ax": -32,
+  "ay": -82,
+  "fw": 2,
+  "fh": 1
+ },
+ "wall_x_buttress": {
+  "file": "walls/wall_x_buttress.png",
+  "category": "walls",
+  "w": 36,
+  "h": 77,
+  "ax": -13,
+  "ay": -59,
+  "fw": 0.7,
+  "fh": 0.4
+ },
+ "wall_y_buttress": {
+  "file": "walls/wall_y_buttress.png",
+  "category": "walls",
+  "w": 36,
+  "h": 77,
+  "ax": -23,
+  "ay": -59,
+  "fw": 0.4,
+  "fh": 0.7
+ },
+ "low_wall_x": {
+  "file": "walls/low_wall_x.png",
+  "category": "walls",
+  "w": 48,
+  "h": 59,
+  "ax": -13,
+  "ay": -38,
+  "fw": 1,
+  "fh": 0.3
+ },
+ "low_wall_y": {
+  "file": "walls/low_wall_y.png",
+  "category": "walls",
+  "w": 48,
+  "h": 59,
+  "ax": -35,
+  "ay": -38,
+  "fw": 0.3,
+  "fh": 1
+ },
+ "fence_x": {
+  "file": "walls/fence_x.png",
+  "category": "walls",
+  "w": 34,
+  "h": 34,
+  "ax": -2,
+  "ay": -17,
+  "fw": 1,
+  "fh": 0.08
+ },
+ "fence_y": {
+  "file": "walls/fence_y.png",
+  "category": "walls",
+  "w": 34,
+  "h": 34,
+  "ax": -34,
+  "ay": -17,
+  "fw": 0,
+  "fh": 1.08
+ },
+ "umbrella": {
+  "file": "props/umbrella.png",
+  "category": "props",
+  "w": 92,
+  "h": 61,
+  "ax": -46,
+  "ay": -53,
+  "fw": 0.5,
+  "fh": 0.5
+ },
+ "stall": {
+  "file": "props/stall.png",
+  "category": "props",
+  "w": 103,
+  "h": 91,
+  "ax": -42,
+  "ay": -46,
+  "fw": 1.7,
+  "fh": 1.1
+ },
+ "lantern": {
+  "file": "props/lantern.png",
+  "category": "props",
+  "w": 8,
+  "h": 53,
+  "ax": -4,
+  "ay": -50,
+  "fw": 0.2,
+  "fh": 0.2
+ },
+ "lantern_rack": {
+  "file": "props/lantern_rack.png",
+  "category": "props",
+  "w": 173,
+  "h": 147,
+  "ax": -10,
+  "ay": -66,
+  "fw": 5,
+  "fh": 0.2
+ },
+ "crate": {
+  "file": "props/crate.png",
+  "category": "props",
+  "w": 29,
+  "h": 28,
+  "ax": -14,
+  "ay": -13,
+  "fw": 0.45,
+  "fh": 0.45
+ },
+ "barrel": {
+  "file": "props/barrel.png",
+  "category": "props",
+  "w": 13,
+  "h": 22,
+  "ax": -6,
+  "ay": -13,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "stone_lion": {
+  "file": "props/stone_lion.png",
+  "category": "props",
+  "w": 33,
+  "h": 34,
+  "ax": -17,
+  "ay": -18,
+  "fw": 0.5,
+  "fh": 0.5
+ },
+ "well": {
+  "file": "props/well.png",
+  "category": "props",
+  "w": 27,
+  "h": 25,
+  "ax": -14,
+  "ay": -5,
+  "fw": 0.8,
+  "fh": 0.8
+ },
+ "cart": {
+  "file": "props/cart.png",
+  "category": "props",
+  "w": 93,
+  "h": 63,
+  "ax": -26,
+  "ay": -22,
+  "fw": 1.5,
+  "fh": 0.8
+ },
+ "dock": {
+  "file": "props/dock.png",
+  "category": "props",
+  "w": 148,
+  "h": 80,
+  "ax": -84,
+  "ay": -7,
+  "fw": 2,
+  "fh": 2.6
+ },
+ "ladder": {
+  "file": "props/ladder.png",
+  "category": "props",
+  "w": 56,
+  "h": 104,
+  "ax": -41,
+  "ay": -76,
+  "fw": 0.5,
+  "fh": 1.28
+ },
+ "tree_willow": {
+  "file": "trees/tree_willow.png",
+  "category": "trees",
+  "w": 72,
+  "h": 103,
+  "ax": -35,
+  "ay": -97,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "tree_palm": {
+  "file": "trees/tree_palm.png",
+  "category": "trees",
+  "w": 67,
+  "h": 85,
+  "ax": -30,
+  "ay": -76,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "tree_round": {
+  "file": "trees/tree_round.png",
+  "category": "trees",
+  "w": 58,
+  "h": 80,
+  "ax": -29,
+  "ay": -74,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "tree_dark": {
+  "file": "trees/tree_dark.png",
+  "category": "trees",
+  "w": 53,
+  "h": 73,
+  "ax": -26,
+  "ay": -66,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "tree_blossom": {
+  "file": "trees/tree_blossom.png",
+  "category": "trees",
+  "w": 52,
+  "h": 73,
+  "ax": -26,
+  "ay": -67,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "tree_fruit": {
+  "file": "trees/tree_fruit.png",
+  "category": "trees",
+  "w": 44,
+  "h": 59,
+  "ax": -21,
+  "ay": -52,
+  "fw": 0.4,
+  "fh": 0.4
+ },
+ "bush": {
+  "file": "trees/bush.png",
+  "category": "trees",
+  "w": 19,
+  "h": 17,
+  "ax": -9,
+  "ay": -11,
+  "fw": 0.3,
+  "fh": 0.3
+ },
+ "battering_ram_y": {
+  "file": "siege/battering_ram_y.png",
+  "category": "siege",
+  "w": 135,
+  "h": 102,
+  "ax": -74,
+  "ay": -33,
+  "fw": 2.2,
+  "fh": 2.6
+ },
+ "battering_ram_x": {
+  "file": "siege/battering_ram_x.png",
+  "category": "siege",
+  "w": 135,
+  "h": 102,
+  "ax": -61,
+  "ay": -33,
+  "fw": 2.6,
+  "fh": 2.2
+ },
+ "catapult_y": {
+  "file": "siege/catapult_y.png",
+  "category": "siege",
+  "w": 110,
+  "h": 130,
+  "ax": -65,
+  "ay": -76,
+  "fw": 1.6,
+  "fh": 2.2
+ },
+ "catapult_x": {
+  "file": "siege/catapult_x.png",
+  "category": "siege",
+  "w": 110,
+  "h": 125,
+  "ax": -45,
+  "ay": -71,
+  "fw": 2.2,
+  "fh": 1.6
+ },
+ "siege_tower_y": {
+  "file": "siege/siege_tower_y.png",
+  "category": "siege",
+  "w": 111,
+  "h": 177,
+  "ax": -52,
+  "ay": -127,
+  "fw": 1.8,
+  "fh": 1.6
+ },
+ "siege_tower_x": {
+  "file": "siege/siege_tower_x.png",
+  "category": "siege",
+  "w": 111,
+  "h": 177,
+  "ax": -59,
+  "ay": -127,
+  "fw": 1.6,
+  "fh": 1.8
+ },
+ "flag_red": {
+  "file": "siege/flag_red.png",
+  "category": "siege",
+  "w": 50,
+  "h": 98,
+  "ax": -2,
+  "ay": -96,
+  "fw": 0.16,
+  "fh": 0.16
+ },
+ "boat_sampan": {
+  "file": "boats/boat_sampan.png",
+  "category": "boats",
+  "w": 98,
+  "h": 49,
+  "ax": -48,
+  "ay": -31,
+  "fw": 0,
+  "fh": 0
+ },
+ "boat_junk": {
+  "file": "boats/boat_junk.png",
+  "category": "boats",
+  "w": 157,
+  "h": 166,
+  "ax": -77,
+  "ay": -137,
+  "fw": 0,
+  "fh": 0
+ }
+}

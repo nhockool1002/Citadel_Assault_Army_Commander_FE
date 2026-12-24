@@ -1,0 +1,32 @@
+import type { Renderer } from './renderer';
+
+/** Drag to pan, pinch or wheel to step the zoom, arrow keys and +/- on a keyboard. */
+export function attachInput(canvas: HTMLCanvasElement, renderer: Renderer): void {
+  const pointers = new Map<number, [number, number]>();
+  let pinch: { d: number; x: number; y: number } | null = null, acc = 1;
+  const zoomBy = (factor: number, x: number, y: number) => {
+    acc *= factor;
+    if (acc > 1.35) { acc = 1; renderer.zoomBy(1, x, y); } else if (acc < 0.74) { acc = 1; renderer.zoomBy(-1, x, y); }
+  };
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.classList.add('dragging'); pinch = null; });
+  canvas.addEventListener('pointermove', (e) => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    if (pointers.size === 1) renderer.pan(e.clientX - last[0], e.clientY - last[1]);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+      if (pinch) { zoomBy(d / pinch.d, x, y); renderer.pan(x - pinch.x, y - pinch.y); }
+      pinch = { d, x, y };
+    }
+  });
+  const release = (e: PointerEvent) => { pointers.delete(e.pointerId); pinch = null; if (!pointers.size) canvas.classList.remove('dragging'); };
+  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.004), e.clientX, e.clientY); }, { passive: false });
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLElement && e.target.closest('.sheet')) return;
+    if (e.key === 'ArrowLeft') renderer.pan(60, 0); else if (e.key === 'ArrowRight') renderer.pan(-60, 0);
+    else if (e.key === 'ArrowUp') renderer.pan(0, 60); else if (e.key === 'ArrowDown') renderer.pan(0, -60);
+    else if (e.key === '+' || e.key === '=') renderer.zoomBy(1); else if (e.key === '-') renderer.zoomBy(-1);
+  });
+}
