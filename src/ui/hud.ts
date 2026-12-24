@@ -44,7 +44,7 @@ export class Hud {
         <div class="sheet-body" data-slot="sheet"></div>
       </aside>`;
     root.addEventListener('click', (e) => this.onClick(e));
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.open) this.toggle(this.open); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closePanel(); });
     this.update(Date.now());
   }
 
@@ -54,22 +54,29 @@ export class Hud {
     this.set('cityName', s.cityName);
     this.set('level', `Cấp ${s.level}`);
     const stat = (name: string, iconName: string, value: string, extra = '') =>
-      `<li title="${name}">${icon(iconName)}<span class="value">${value}</span>${extra ? `<span class="extra">${extra}</span>` : ''}<span class="sr">${name}</span></li>`;
+      `<li title="${name}">${icon(iconName, 14)}<span class="value">${value}</span>${extra ? `<span class="extra">${extra}</span>` : ''}<span class="sr">${name}</span></li>`;
     this.set('stats',
       stat('Ngân khố', 'coin', num(s.treasury), `+${rate(taxPerMinute(s))}/phút`) +
       (Object.keys(RESOURCES) as ResourceId[]).map((id) => stat(RESOURCES[id].name, RESOURCES[id].icon, num(s.resources[id]))).join('') +
       stat('Dân số', 'people', `${population(s)}/${housingCapacity(s)}`));
     const shield = shieldRemaining(s, now), pending = Math.floor(s.pendingTax);
     this.set('status',
-      (shield > 0 ? `<span class="pill shield" title="Chưa ai tấn công được thành của bạn">${icon('shield', 16)}Khiên tân thủ ${clock(shield)}</span>` : `<span class="pill danger">${icon('shield', 16)}Hết khiên bảo vệ</span>`) +
-      `<button type="button" class="pill tax" data-action="collect" ${pending ? '' : 'disabled'}>${icon('coin', 16)}${pending ? `Thu thuế +${num(pending)}` : 'Chưa có thuế'}</button>`);
+      (shield > 0 ? `<span class="pill shield" title="Khiên tân thủ: chưa ai tấn công được thành của bạn">${icon('shield', 14)}<span class="sr">Khiên tân thủ còn </span>${clock(shield)}</span>` : `<span class="pill danger">${icon('shield', 14)}Hết khiên</span>`) +
+      (pending ? `<button type="button" class="pill tax" data-action="collect">${icon('coin', 14)}Thu thuế +${num(pending)}</button>` : ''));
     const ready = claimableQuests(s);
     const dockButton = (panel: Panel, iconName: string, label: string, badge = 0) =>
-      `<button type="button" data-action="panel" data-panel="${panel}" aria-expanded="${this.open === panel}">${icon(iconName, 27)}<span>${label}</span>${badge ? `<b class="badge" aria-label="${badge} phần thưởng chờ nhận">${badge}</b>` : ''}</button>`;
+      `<button type="button" data-action="panel" data-panel="${panel}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}<span>${label}</span>${badge ? `<b class="badge" aria-label="${badge} phần thưởng chờ nhận">${badge}</b>` : ''}</button>`;
     this.set('dock',
       dockButton('inventory', 'bag', 'Kho đồ') + dockButton('quests', 'scroll', 'Nhiệm vụ', ready) + dockButton('treasury', 'chest', 'Ngân khố') +
-      `<button type="button" disabled title="Sắp có">${icon('hammer', 27)}<span>Xây dựng</span></button>`);
+      `<button type="button" disabled title="Sắp có">${icon('hammer', 18)}<span>Xây dựng</span></button>`);
     if (this.open) this.set('sheet', this.renderPanel(this.open));
+  }
+
+  /** Close whichever panel is open. Returns false when there was nothing to close. */
+  closePanel(): boolean {
+    if (!this.open) return false;
+    this.toggle(this.open);
+    return true;
   }
 
   private set(slot: string, html: string): void {
@@ -106,7 +113,7 @@ export class Hud {
     switch (target.dataset.action) {
       case 'zoom-in': this.actions.zoom(1); return;
       case 'zoom-out': this.actions.zoom(-1); return;
-      case 'close': if (this.open) this.toggle(this.open); return;
+      case 'close': this.closePanel(); return;
       case 'panel': this.toggle(target.dataset.panel as Panel); return;
       case 'collect': { const got = collectTax(s); if (got) this.toast(`Đã thu ${num(got)} vàng vào ngân khố`); break; }
       case 'claim': { const quest = DAILY_QUESTS.find((q) => q.id === target.dataset.quest); if (quest && claimQuest(s, quest.id)) this.toast(`Nhận thưởng: ${rewardLabel(quest.reward)}`); break; }

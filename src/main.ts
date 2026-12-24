@@ -1,9 +1,13 @@
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource/be-vietnam-pro/700.css';
 import './ui/hud.css';
 import { loadAssets } from './engine/assets';
 import { IsoGrid } from './engine/iso';
 import { mulberry32 } from './engine/rng';
 import { population, tick } from './game/state';
 import { loadState, saveState } from './game/storage';
+import { getPlatform } from './platform';
 import { buildGround } from './render/ground';
 import { attachInput } from './render/input';
 import { Renderer } from './render/renderer';
@@ -14,7 +18,10 @@ import { createStarterCity } from './world/city';
 
 async function start(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
-  const state = loadState(Date.now());
+  const platform = await getPlatform();
+  document.documentElement.dataset.platform = platform.name;
+  const state = await loadState(platform.storage, Date.now());
+  const save = () => saveState(platform.storage, state);
   tick(state, Date.now()); // catch up on time away
 
   const city = createStarterCity(1);
@@ -33,12 +40,14 @@ async function start(): Promise<void> {
   attachInput(canvas, renderer);
   window.addEventListener('resize', () => renderer.resize());
 
-  const hud = new Hud(document.getElementById('hud')!, state, { zoom: (steps) => renderer.zoomBy(steps), changed: () => saveState(state) });
+  const hud = new Hud(document.getElementById('hud')!, state, { zoom: (steps) => renderer.zoomBy(steps), changed: save });
   document.getElementById('boot')?.remove();
 
   window.setInterval(() => { const now = Date.now(); tick(state, now); hud.update(now); }, 1000);
-  window.setInterval(() => saveState(state), 10000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(state); });
+  window.setInterval(save, 10000);
+  platform.onPause(save);
+  platform.onResume(() => { const now = Date.now(); tick(state, now); hud.update(now); });
+  platform.onBack(() => hud.closePanel());
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now(), time = 0;

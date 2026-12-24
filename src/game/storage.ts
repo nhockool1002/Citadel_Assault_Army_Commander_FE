@@ -1,19 +1,20 @@
+import type { KeyValueStore } from '../platform';
 import { createInitialState, type GameState } from './state';
 
 const KEY = 'citadel-assault.save.v1';
 
-/** Local save until the backend exists. Storage can be missing or full, so every access is guarded. */
-export function loadState(now: number): GameState {
+/** Local save until the backend exists. Works against whatever store the platform provides. */
+export async function loadState(store: KeyValueStore, now: number): Promise<GameState> {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = await store.get(KEY);
     if (raw) {
       const saved = JSON.parse(raw) as GameState;
       if (saved && saved.version === 1) return { ...createInitialState(now), ...saved };
     }
-  } catch { /* fall through to a new city */ }
+  } catch { /* unreadable save: start a new city */ }
   return createInitialState(now);
 }
 
-export function saveState(state: GameState): void {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* play on without saving */ }
+export function saveState(store: KeyValueStore, state: GameState): void {
+  void store.set(KEY, JSON.stringify(state)).catch(() => { /* play on without saving */ });
 }

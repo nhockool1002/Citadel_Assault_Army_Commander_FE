@@ -11,7 +11,30 @@ npm run build      # kiểm tra kiểu + đóng gói vào dist/
 npm test           # kiểm thử logic game
 ```
 
-Cần Node 20 trở lên.
+Cần Node 22 trở lên.
+
+## Đa nền tảng (web, APK, IPA)
+
+Game là một ứng dụng web đóng gói bằng [Capacitor](https://capacitorjs.com) 8 để chạy trong vỏ Android và iOS. Cùng một mã nguồn cho cả ba nơi.
+
+```bash
+# Làm một lần trên máy có Android Studio / Xcode
+npx cap add android
+npx cap add ios          # chỉ trên macOS
+
+npm run cap:android      # build web, đồng bộ, mở Android Studio
+npm run cap:ios          # build web, đồng bộ, mở Xcode
+```
+
+Trước lần `cap add` đầu tiên, đổi `appId` trong `capacitor.config.ts` (đang là giá trị giữ chỗ). Thư mục `android/` và `ios/` sinh ra đang nằm trong `.gitignore`; bỏ dòng đó khi bạn muốn đưa dự án native vào repo.
+
+Quy ước để mã luôn chạy được ở mọi nơi:
+
+- **Chỉ gọi nền tảng qua `src/platform/`.** Lưu trữ, tạm dừng / quay lại, nút back đều đi qua interface `Platform`. Bản web dùng `localStorage`; bản native dùng plugin Preferences và App, chỉ được nạp khi chạy trong vỏ native.
+- **Không tải gì từ mạng lúc chạy.** Phông chữ được đóng gói cùng ứng dụng (`@fontsource`), ảnh nằm trong `public/assets`, đường dẫn đều tương đối.
+- **Kích thước HUD là biến CSS** (`--bar-h`, `--dock-w`, `--dock-h` trong `src/ui/hud.css`) và HUD chừa vùng an toàn (tai thỏ, thanh điều hướng) bằng `env(safe-area-inset-*)`.
+- **Nhập liệu dùng Pointer Events**, không dựa vào hover; trên màn cảm ứng zoom bằng chụm ngón nên nút +/− được ẩn.
+- `document.documentElement.dataset.platform` mang giá trị `web`, `android` hoặc `ios` nếu cần chỉnh giao diện riêng từng nơi.
 
 ## Đã có trong bản khởi tạo
 
@@ -23,7 +46,7 @@ Cần Node 20 trở lên.
 - **Kho đồ** đóng mở được, 16 ô, chạm để xem mô tả.
 - **Nhiệm vụ hằng ngày** có tiến độ và nút nhận thưởng, làm mới lúc 00:00.
 - **Sổ ngân khố:** số dư, thuế chờ thu, bảng thu nhập theo nghề.
-- Lưu cục bộ bằng `localStorage` cho tới khi có backend.
+- Lưu cục bộ qua lớp nền tảng (`localStorage` trên web, Preferences trên native) cho tới khi có backend.
 
 Chưa có: xây dựng, luyện binh, công thành, backend. Nút "Xây dựng" đang khoá.
 
@@ -35,6 +58,7 @@ src/
   world/    mô hình thành dạng lưới ô, người dân và tìm đường
   render/   vẽ nền, sắp lớp trước sau, vẽ nhân vật, khung hình pixel phóng nguyên lần
   game/     dữ liệu game, trạng thái và luật kinh tế (hàm thuần, nhận thời gian từ ngoài), lưu trữ
+  platform/ lớp trừu tượng nền tảng: web và Capacitor (Android, iOS)
   ui/       HUD, các bảng, biểu tượng pixel
 tests/      kiểm thử cho game/state.ts
 public/assets/
