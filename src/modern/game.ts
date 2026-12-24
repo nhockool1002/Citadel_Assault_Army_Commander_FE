@@ -183,7 +183,10 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       const t = !over && !placing && !aim ? pick(mouse.x, mouse.y) : null; canvas.style.cursor = placing ? 'copy' : aim ? 'crosshair' : t && enemies(world, me, t.owner) && sel().some(e => !e.b) ? 'crosshair' : attackMove ? 'crosshair' : 'default';
       if (view.frame % 6 === 0) { refresh(); view.minimap(mini, !!my.has.radar && !lowPower(my)); }
     };
-    raf = requestAnimationFrame(loop);
+    // Everything this battle will draw is fetched before the first frame, behind a progress bar
+    const wait = document.createElement('div'); wait.className = 'm-loading'; wait.innerHTML = `<div><h2>${setup.map.name}</h2><p id="m-load-text">Đang tải hình…</p><div class="m-load-bar"><i></i></div></div>`; root.appendChild(wait);
+    const need = ['grass', 'grass2', 'water', 'dirt', 'sand', 'snow', 'road'].flatMap(k => [0, 1, 2].map(v => `modern/terrain/tile_${k}_${v}.png`)).concat(['tree_a', 'tree_b', 'tree_c', 'rock', 'ore', 'house', 'oil', 'crate', 'crate_money', 'crate_medic'].map(k => `modern/terrain/${k}.png`), Object.keys(BUILDINGS).map(k => `modern/buildings/${k}.png`), world.players.flatMap(p => Object.values(p.units).filter(u => p.id === me || u.national || !my.units[u.id]).map(u => `modern/units/${u.sprite}.png`)));
+    void view.preload(need, (n, total) => { wait.querySelector<HTMLElement>('i')!.style.width = `${Math.round(n / total * 100)}%`; wait.querySelector('#m-load-text')!.textContent = `Đang tải hình… ${n} / ${total}`; }).then(() => { wait.remove(); last = performance.now(); raf = requestAnimationFrame(loop); });
     (window as unknown as { __modern?: unknown }).__modern = { world, view, send, selected, blocker: (t: BuildingId, x: number, y: number) => buildBlocker(world, me, t, x, y) };
   });
 }

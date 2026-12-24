@@ -34,6 +34,11 @@ export class View {
     let im = this.images.get(path); if (!im) { im = new Image(); im.src = `${BASE}${path}`; this.images.set(path, im); }
     return im.complete && im.naturalWidth ? im : null;
   }
+  /** Fetches pictures ahead of need, all at once, reporting how many have arrived. A picture that fails is counted and skipped. */
+  preload(paths: string[], progress: (done: number, total: number) => void): Promise<void> {
+    const list = [...new Set(paths)]; let done = 0; progress(0, list.length);
+    return Promise.all(list.map(path => new Promise<void>(ok => { const im = this.images.get(path) ?? new Image(), end = () => { progress(++done, list.length); ok(); }; if (im.complete && im.naturalWidth) { end(); return; } im.addEventListener('load', end, { once: true }); im.addEventListener('error', end, { once: true }); if (!this.images.has(path)) { im.src = `${BASE}${path}`; this.images.set(path, im); } }))).then(() => undefined);
+  }
   /** The same picture with its red markings repainted in a side's colour. */
   sprite(path: string, colour: string): HTMLImageElement | null {
     const base = this.image(path); if (!base) return null;
@@ -49,7 +54,8 @@ export class View {
 
   private chunk(cx: number, cy: number): HTMLCanvasElement | null {
     const key = cy * 1024 + cx, got = this.chunks.get(key); if (got) return got;
-    const w = this.world, f = w.field; for (const k of ['grass', 'grass2', 'water', 'dirt', 'sand', 'snow', 'road']) for (let v = 0; v < 3; v++) if (!this.image(`modern/terrain/tile_${k}_${v}.png`)) return null;
+    const w = this.world, f = w.field; let ready = true; for (const k of ['grass', 'grass2', 'water', 'dirt', 'sand', 'snow', 'road']) for (let v = 0; v < 3; v++) if (!this.image(`modern/terrain/tile_${k}_${v}.png`)) ready = false;   // ask for all of them at once, not one a frame
+    if (!ready) return null;
     const c = document.createElement('canvas'); c.width = CHUNK * HALF_W * 2; c.height = CHUNK * HALF_H * 2 + 4; const g = c.getContext('2d')!;
     for (let ty = 0; ty < CHUNK; ty++) for (let tx = 0; tx < CHUNK; tx++) {
       const x = cx * CHUNK + tx, y = cy * CHUNK + ty; if (x >= w.w || y >= w.h) continue;
