@@ -818,5 +818,125 @@
   "ay": -67,
   "fw": 3.4,
   "fh": 4
+ },
+ "hall_trieu_dinh_1": {
+  "file": "buildings/hall_trieu_dinh_1.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 270,
+  "ax": -177,
+  "ay": -136,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_trieu_dinh_2": {
+  "file": "buildings/hall_trieu_dinh_2.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 331,
+  "ax": -177,
+  "ay": -189,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_trieu_dinh_3": {
+  "file": "buildings/hall_trieu_dinh_3.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 332,
+  "ax": -177,
+  "ay": -190,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_thuong_hoi_1": {
+  "file": "buildings/hall_thuong_hoi_1.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 270,
+  "ax": -177,
+  "ay": -136,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_thuong_hoi_2": {
+  "file": "buildings/hall_thuong_hoi_2.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 331,
+  "ax": -177,
+  "ay": -189,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_thuong_hoi_3": {
+  "file": "buildings/hall_thuong_hoi_3.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 332,
+  "ax": -177,
+  "ay": -190,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_nghia_quan_1": {
+  "file": "buildings/hall_nghia_quan_1.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 270,
+  "ax": -177,
+  "ay": -136,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_nghia_quan_2": {
+  "file": "buildings/hall_nghia_quan_2.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 331,
+  "ax": -177,
+  "ay": -189,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_nghia_quan_3": {
+  "file": "buildings/hall_nghia_quan_3.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 332,
+  "ax": -177,
+  "ay": -190,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_quan_phiet_1": {
+  "file": "buildings/hall_quan_phiet_1.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 270,
+  "ax": -177,
+  "ay": -136,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_quan_phiet_2": {
+  "file": "buildings/hall_quan_phiet_2.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 331,
+  "ax": -177,
+  "ay": -189,
+  "fw": 4,
+  "fh": 4.1
+ },
+ "hall_quan_phiet_3": {
+  "file": "buildings/hall_quan_phiet_3.png",
+  "category": "buildings",
+  "w": 352,
+  "h": 332,
+  "ax": -177,
+  "ay": -190,
+  "fw": 4,
+  "fh": 4.1
  }
 }

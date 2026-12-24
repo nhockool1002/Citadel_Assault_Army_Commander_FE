@@ -2,7 +2,7 @@ import type { Assets } from '../engine/assets';
 import { hash2 } from '../engine/rng';
 import { tintReds } from '../engine/tint';
 import { drawCharacter, type CharPose } from '../render/characters';
-import { BUILDINGS, UNITS, spriteOf, upgradeTime, type BuildingType, type UnitType } from './data';
+import { BUILDINGS, UNITS, spriteOf, upgradeTime, type BuildingType, type Faction, type UnitType } from './data';
 import { drawHair, lookOf } from '../render/looks';
 import { drawWork } from '../render/work';
 import type { Citizen } from '../world/citizens';
@@ -104,10 +104,12 @@ export class View {
 
   private pose(e: Ent): CharPose {
     const base = { dir: e.dir, moving: e.moving, phase: e.moving ? this.time * 9 + e.id : 0 };
-    if (!e.owner) return { ...base, variant: 25, gear: { spear: e.type === 'spearman' || e.type === 'shield', shield: e.type === 'shield', bow: e.type === 'archer', plume: '#f4efe2' } };
+    const kit = UNITS[e.type as UnitType]?.gear ?? '', gear = { spear: kit.includes('s'), shield: kit.includes('h'), bow: kit.includes('b') };
+    if (!e.owner) return { ...base, variant: 25, gear: { ...gear, plume: '#f4efe2' } };
     const colour = this.w.players[e.owner].colour;
-    return { ...base, variant: 24, sheet: this.sheets.get(e.owner) ?? null, mount: e.type === 'cavalry' ? this.assets.horse : undefined,
-      gear: { spear: e.type === 'spearman' || e.type === 'shield' || e.type === 'cavalry', shield: e.type === 'shield', bow: e.type === 'archer', plume: colour } };
+    // Peasant troops fight in their own clothes; everyone else wears the side's colours.
+    if (kit.includes('p')) return { ...base, variant: 9 + (e.id % 3), gear: { ...gear, plume: colour } };
+    return { ...base, variant: 24, sheet: this.sheets.get(e.owner) ?? null, mount: kit.includes('m') ? this.assets.horse : undefined, gear: { ...gear, plume: colour } };
   }
   /** The townsfolk: three to a house, strolling out to work nearby and carrying things home. */
   townsfolk(dt: number): void {
@@ -164,10 +166,17 @@ export class View {
       g.fillStyle = colour; g.fillRect(x + 8, y - 22, 5, 4); g.fillStyle = '#261a28'; g.fillRect(x + 7, y - 22, 1, 12);
     } else if (e.type === 'ram') { prop(e.dir >= 2 && e.dir <= 5 ? 'battering_ram_x' : 'battering_ram_y', 10, 0.8); g.fillStyle = colour; g.fillRect(x - 3, y - 34, 7, 5); }
     else if (e.type === 'cannon') { prop(e.dir >= 2 && e.dir <= 5 ? 'cannon_ne' : 'cannon_sw', 4); g.fillStyle = colour; g.fillRect(x - 3, y - 26, 6, 4); }
-    else drawCharacter(g, this.assets.chars, x, y, this.pose(e));
+    else {
+      drawCharacter(g, this.assets.chars, x, y, this.pose(e));
+      const kit = UNITS[e.type as UnitType]?.gear ?? '';
+      if (kit.includes('p')) { g.fillStyle = colour; g.fillRect(x - 4, y - 21, 8, 2); } // a sash in the side's colour
+      if (e.type === 'guard' || e.type === 'ironrider') { g.fillStyle = '#ffd96a'; g.fillRect(x - 3, y - (kit.includes('m') ? 49 : 37), 6, 2); } // gilded helmet
+      if (e.type === 'zealot') { g.fillStyle = '#d9d6cc'; g.fillRect(x + 7, y - 30, 1, 14); g.fillRect(x - 8, y - 30, 1, 14); g.fillStyle = '#b8352a'; g.fillRect(x - 4, y - 37, 8, 2); } // two blades and a red headband
+      if (e.type === 'musketeer') { g.fillStyle = '#3d2a26'; g.fillRect(x - 2, y - 24, 14, 2); g.fillStyle = '#a8958c'; g.fillRect(x + 8, y - 25, 6, 1); }
+    }
   }
 
-  render(selected: Set<number>, ghost: { type: BuildingType; x: number; y: number; ok: boolean; look: number } | null, box: { x0: number; y0: number; x1: number; y1: number } | null, me: number): void {
+  render(selected: Set<number>, ghost: { type: BuildingType; x: number; y: number; ok: boolean; look: number; faction?: Faction } | null, box: { x0: number; y0: number; x1: number; y1: number } | null, me: number): void {
     const { g, w, canvas } = this, z = this.zoom, H = w.h;
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#0d0a14'; g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(z, 0, 0, z, -Math.round(this.camX * z), -Math.round(this.camY * z));
@@ -202,14 +211,14 @@ export class View {
       if (!friend && !this.canSee(e)) continue;
       if (e.kind === UNIT) { const p = this.px(e.x, e.y); draws.push({ key: e.x + e.y, draw: () => { this.drawUnit(g, e, Math.round(p.x), Math.round(p.y)); if (selected.has(e.id) || w.tick - e.hitAt < 60) this.bar(p.x, p.y - (e.type === 'cavalry' ? 50 : 40), 18, e.hp / e.maxHp); } }); }
       else if (e.kind === BUILDING) {
-        const d = BUILDINGS[e.type as BuildingType], s = this.assets.sprites[spriteOf(e.type as BuildingType, e.look)], sc = d.scale ?? 1, colour = w.players[e.owner].colour;
+        const d = BUILDINGS[e.type as BuildingType], s = this.assets.sprites[spriteOf(e.type as BuildingType, e.look, w.players[e.owner].faction, e.level)] ?? this.assets.sprites[d.sprite], sc = d.scale ?? 1, colour = w.players[e.owner].colour;
         draws.push({ key: e.x + e.w + e.y + e.h - 1, draw: () => {
           if (s) { const o = this.px(e.x + (e.w - s.fw * sc) / 2, e.y + (e.h - s.fh * sc) / 2); g.globalAlpha = e.build ? 0.55 : 1; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; }
           const f = this.px(e.x + e.w + 0.2, e.y + e.h + 0.2); g.fillStyle = '#261a28'; g.fillRect(f.x, f.y - 30, 2, 30); g.fillStyle = colour; g.fillRect(f.x + 2, f.y - 30, 12, 8); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(f.x + 2, f.y - 24, 12, 2);
           const top = this.px(e.x + e.w / 2, e.y + e.h / 2);
           for (let k = 1; k < e.level; k++) { g.fillStyle = '#261a28'; g.fillRect(f.x + 1 + k * 7 - 7, f.y - 40, 6, 6); g.fillStyle = '#ffd96a'; g.fillRect(f.x + 2 + k * 7 - 7, f.y - 39, 4, 4); }
           if (e.upgrade) this.bar(top.x, top.y - 28, 40, 1 - e.upgrade / upgradeTime(e.type as BuildingType, e.level), '#ffd96a');
-          if (e.build) this.bar(top.x, top.y - 20, 40, 1 - e.build / d.time, '#ffd96a'); else if (selected.has(e.id) || e.hp < e.maxHp) this.bar(top.x, top.y - (s ? s.h * sc * 0.55 : 30), 44, e.hp / e.maxHp);
+          if (e.build) this.bar(top.x, top.y - 20, 40, 1 - e.build / d.time, '#ffd96a'); else if (selected.has(e.id) || e.hp < e.maxHp) this.bar(top.x, top.y - Math.min(110, s ? s.h * sc * 0.55 : 30), 44, e.hp / e.maxHp);
           if (e.queue.length && e.owner === me) this.bar(top.x, top.y - 12, 40, 1 - e.queue[0].left / UNITS[e.queue[0].type].time, '#6fb4dc');
           if (w.tick - e.hitAt < 30 && e.hp < e.maxHp * 0.5) { g.fillStyle = `rgba(255,${120 + Math.floor(hash2(w.tick, e.id) * 100)},40,.9)`; g.fillRect(top.x - 6 + hash2(e.id, w.tick) * 12, top.y - 40 - hash2(w.tick, 3) * 20, 4, 6); }
         } });
@@ -221,7 +230,7 @@ export class View {
       const p = this.px(k.x, k.y), c = k.who;
       draws.push({ key: k.x + k.y, draw: () => { const look = lookOf(this.assets.chars, c); drawCharacter(g, this.assets.chars, Math.round(p.x), Math.round(p.y), { variant: c.variant, dir: c.dir, moving: c.moving, phase: c.phase, sheet: look.sheet }); drawHair(g, Math.round(p.x), Math.round(p.y), look, c.dir); drawWork(g, Math.round(p.x), Math.round(p.y), c); } });
     }
-    if (ghost) { const d = BUILDINGS[ghost.type], s = this.assets.sprites[spriteOf(ghost.type, ghost.look)], sc = d.scale ?? 1; if (s) draws.push({ key: ghost.x + d.size[0] + ghost.y + d.size[1] - 1, draw: () => { const o = this.px(ghost.x + (d.size[0] - s.fw * sc) / 2, ghost.y + (d.size[1] - s.fh * sc) / 2); g.globalAlpha = 0.6; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; } }); }
+    if (ghost) { const d = BUILDINGS[ghost.type], s = this.assets.sprites[spriteOf(ghost.type, ghost.look, ghost.faction)], sc = d.scale ?? 1; if (s) draws.push({ key: ghost.x + d.size[0] + ghost.y + d.size[1] - 1, draw: () => { const o = this.px(ghost.x + (d.size[0] - s.fw * sc) / 2, ghost.y + (d.size[1] - s.fh * sc) / 2); g.globalAlpha = 0.6; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; } }); }
     draws.sort((a, b) => a.key - b.key);
     for (const d of draws) d.draw();
     // Arrows, shot and dust

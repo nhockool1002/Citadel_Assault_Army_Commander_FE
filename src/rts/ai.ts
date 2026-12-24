@@ -66,6 +66,8 @@ export function botThink(w: World, pl: Player): Command[] {
   const mix: UnitType[] = ['spearman', 'archer', 'militia', 'archer', 'spearman'];
   if (count.stable) mix.push('cavalry', 'shield', 'cavalry');
   if (count.workshop) mix.push('cannon', 'ram');
+  // Its own power's troops, twice as often as any other kind.
+  for (const u of Object.keys(UNITS) as UnitType[]) if (UNITS[u].faction === pl.faction && count[UNITS[u].from] && !(UNITS[u].needs && !count[UNITS[u].needs!])) mix.push(u, u);
   const pick = mix[Math.floor(rand(w) * mix.length)], reserve = next ? BUILDINGS[next].cost.gold * 0.6 : 0;
   if (pl.gold - UNITS[pick].cost.gold >= reserve && !trainBlocker(w, p, pick) && pl.pop + UNITS[pick].pop <= pl.popCap) { const b = trainer(w, p, pick); if (b && b.queue.length < 2) out.push({ p, k: 'train', id: b.id, type: pick }); }
 

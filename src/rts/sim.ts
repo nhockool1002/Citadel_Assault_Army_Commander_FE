@@ -1,3 +1,4 @@
+import { FACTIONS, type Faction } from './data';
 import { BUILD_REACH, BUILDINGS, CART_LOAD, CART_LOAD_TICKS, MAX_LEVEL, POP_MAX, TAX_EVERY, UNITS, levelHp, upgradeCost, upgradeTime, type BuildingType, type Difficulty, type UnitType } from './data';
 import { BRIDGE, GRASS, MINE_GOLD, WATER, pickStarts, type GameMap } from './map';
 import { botThink, newBot, type BotState } from './ai';
@@ -21,7 +22,7 @@ export interface Ent {
   /** Mine: gold left. */ amount: number; hitAt: number; /** Building: which of its looks the player chose. */ look: number; /** Building: its level, and ticks left on the upgrade under way. */ level: number; upgrade: number;
 }
 export interface Stats { unitsBuilt: number; unitsLost: number; unitsKilled: number; buildingsBuilt: number; buildingsLost: number; buildingsDestroyed: number; goldGathered: number; woodGathered: number }
-export interface Player { id: number; name: string; team: number; colour: string; gold: number; wood: number; alive: boolean; bot: Difficulty | null; ai: BotState | null; pop: number; popCap: number; /** Gold a minute from the townsfolk's taxes. */ taxPerMin: number; stats: Stats }
+export interface Player { id: number; name: string; team: number; colour: string; faction: Faction; gold: number; wood: number; alive: boolean; bot: Difficulty | null; ai: BotState | null; pop: number; popCap: number; /** Gold a minute from the townsfolk's taxes. */ taxPerMin: number; stats: Stats }
 export type Command =
   | { p: number; k: 'move' | 'amove'; ids: number[]; x: number; y: number }
   | { p: number; k: 'attack'; ids: number[]; target: number }
@@ -40,7 +41,7 @@ export interface World {
   ents: Ent[]; byId: Map<number, Ent>; nextId: number; players: Player[]; /** Winning team once the battle is decided (0 while it runs). */ winner: number; events: Event[];
   cells: Int32Array[]; cellN: number; pathQueue: number[];
 }
-export interface Slot { name: string; team: number; colour: string; bot: Difficulty | null }
+export interface Slot { name: string; team: number; colour: string; bot: Difficulty | null; faction?: Faction }
 export interface Setup { map: GameMap; seed: number; slots: Slot[]; startGold: number; startWood: number }
 
 const CELL = 4;
@@ -59,11 +60,11 @@ function spawn(w: World, owner: number, kind: number, type: string, x: number, y
   return e;
 }
 const block = (w: World, e: Ent, v: number) => { for (let x = e.x; x < e.x + e.w; x++) for (let y = e.y; y < e.y + e.h; y++) w.blocked[x * w.h + y] = v; };
-export function addUnit(w: World, owner: number, type: UnitType, x: number, y: number): Ent { return spawn(w, owner, UNIT, type, x, y, 0, 0, UNITS[type].hp); }
+export function addUnit(w: World, owner: number, type: UnitType, x: number, y: number): Ent { return spawn(w, owner, UNIT, type, x, y, 0, 0, Math.round(UNITS[type].hp * (owner && type !== 'cart' ? FACTIONS[w.players[owner].faction].unitHp : 1))); }
 export function addBuilding(w: World, owner: number, type: BuildingType, x: number, y: number, done: boolean, look = 0): Ent {
-  const d = BUILDINGS[type], e = spawn(w, owner, BUILDING, type, x, y, d.size[0], d.size[1], d.hp);
+  const d = BUILDINGS[type], e = spawn(w, owner, BUILDING, type, x, y, d.size[0], d.size[1], Math.round(d.hp * (owner ? FACTIONS[w.players[owner].faction].buildingHp : 1)));
   e.look = Math.max(0, Math.min((d.looks?.length ?? 1) - 1, look | 0));
-  if (!done) { e.build = d.time; e.hp = Math.ceil(d.hp * 0.1); }
+  if (!done) { e.build = d.time; e.hp = Math.ceil(e.maxHp * 0.1); }
   block(w, e, 1);
   return e;
 }
@@ -71,7 +72,7 @@ export function addBuilding(w: World, owner: number, type: BuildingType, x: numb
 export function createWorld(setup: Setup): World {
   const { map } = setup, n = map.w * map.h, cellN = Math.ceil(map.w / CELL);
   const w: World = { tick: 0, seed: setup.seed | 0, map, w: map.w, h: map.h, tiles: map.tiles.slice(), wood: map.wood.slice(), blocked: new Uint8Array(n), ents: [], byId: new Map(), nextId: 1,
-    players: [{ id: 0, name: 'Lính lạc', team: 0, colour: '#86767a', gold: 0, wood: 0, alive: true, bot: null, ai: null, pop: 0, popCap: 0, taxPerMin: 0, stats: emptyStats() }], winner: 0, events: [], cells: Array.from({ length: cellN * cellN }, () => new Int32Array(0)), cellN, pathQueue: [] };
+    players: [{ id: 0, name: 'Lính lạc', team: 0, colour: '#86767a', faction: 'trieu_dinh', gold: 0, wood: 0, alive: true, bot: null, ai: null, pop: 0, popCap: 0, taxPerMin: 0, stats: emptyStats() }], winner: 0, events: [], cells: Array.from({ length: cellN * cellN }, () => new Int32Array(0)), cellN, pathQueue: [] };
   for (let i = 0; i < n; i++) w.blocked[i] = w.tiles[i] === GRASS || w.tiles[i] === BRIDGE || w.tiles[i] === 5 ? 0 : 1;
   for (const m of map.mines) { const e = spawn(w, 0, MINE, 'mine', m.x, m.y, 2, 2, 1); e.amount = MINE_GOLD; block(w, e, 1); }
   for (const b of map.bridges) spawn(w, 0, SPAN, 'bridge', b.x, b.y, b.w, b.h, 700);
@@ -79,7 +80,7 @@ export function createWorld(setup: Setup): World {
   const places = pickStarts(map, setup.slots.length);
   setup.slots.forEach((slot, i) => {
     const id = i + 1, at = map.starts[places[i]];
-    w.players.push({ id, name: slot.name, team: slot.team, colour: slot.colour, gold: setup.startGold, wood: setup.startWood, alive: true, bot: slot.bot, ai: slot.bot ? newBot() : null, pop: 0, popCap: 0, taxPerMin: 0, stats: emptyStats() });
+    w.players.push({ id, name: slot.name, team: slot.team, colour: slot.colour, faction: slot.faction ?? 'trieu_dinh', gold: setup.startGold, wood: setup.startWood, alive: true, bot: slot.bot, ai: slot.bot ? newBot() : null, pop: 0, popCap: 0, taxPerMin: 0, stats: emptyStats() });
     addBuilding(w, id, 'hall', at.x - 2, at.y - 2, true);
     // Carts set to work at once: three to the nearest mine, one to the nearest wood.
     for (let k = 0; k < 4; k++) {
@@ -151,6 +152,7 @@ export function buildBlocker(w: World, p: number, type: BuildingType, x: number,
 }
 export function trainBlocker(w: World, p: number, type: UnitType): string | null {
   const d = UNITS[type], pl = w.players[p];
+  if (d.faction && d.faction !== pl.faction) return `Chỉ ${FACTIONS[d.faction].name} mới có`;
   if (!has(w, p, d.from)) return `Cần ${BUILDINGS[d.from].name.toLowerCase()}`;
   if (d.needs && !has(w, p, d.needs)) return `Cần ${BUILDINGS[d.needs].name.toLowerCase()}`;
   if (!canAfford(pl, d.cost)) return 'Không đủ tài nguyên';
@@ -202,7 +204,7 @@ export function apply(w: World, c: Command): void {
     case 'build': if (!buildBlocker(w, c.p, c.type, c.x, c.y)) { const d = BUILDINGS[c.type]; pl.gold -= d.cost.gold; pl.wood -= d.cost.wood; addBuilding(w, c.p, c.type, c.x, c.y, false, c.look); } break;
     case 'train': {
       const b = w.byId.get(c.id), d = UNITS[c.type];
-      if (b && b.owner === c.p && b.kind === BUILDING && !b.build && b.type === d.from && b.queue.length < 8 && !trainBlocker(w, c.p, c.type)) { pl.gold -= d.cost.gold; pl.wood -= d.cost.wood; b.queue.push({ type: c.type, left: d.time }); }
+      if (b && b.owner === c.p && b.kind === BUILDING && !b.build && b.type === d.from && b.queue.length < 8 && !trainBlocker(w, c.p, c.type)) { pl.gold -= d.cost.gold; pl.wood -= d.cost.wood; b.queue.push({ type: c.type, left: Math.round(d.time * FACTIONS[pl.faction].train) }); }
       break;
     }
     case 'cancel': { const b = w.byId.get(c.id), q = b && b.owner === c.p ? b.queue.pop() : undefined; if (q) { pl.gold += UNITS[q.type].cost.gold; pl.wood += UNITS[q.type].cost.wood; } break; }
@@ -217,7 +219,7 @@ export function apply(w: World, c: Command): void {
     case 'cheat':
       if (c.what === 'gold') pl.gold += 5000; else if (c.what === 'wood') pl.wood += 5000;
       else if (c.what === 'finish') { for (const e of w.ents) if (e.owner === c.p && e.kind === BUILDING) { if (e.build) { e.build = 1; e.hp = e.maxHp; } for (const q of e.queue) q.left = 0; } }
-      else { const hall = w.ents.find((e) => e.owner === c.p && e.kind === BUILDING); if (hall) (['spearman', 'archer', 'shield', 'cavalry'] as const).forEach((type, i) => { for (let k = 0; k < 5; k++) addUnit(w, c.p, type, hall.x - 1 + k * 0.9, hall.y + hall.h + 2.5 + i * 0.9); }); }
+      else { const hall = w.ents.find((e) => e.owner === c.p && e.kind === BUILDING), own = (Object.keys(UNITS) as UnitType[]).filter((u) => UNITS[u].faction === pl.faction); if (hall) (['spearman', 'archer', ...own] as UnitType[]).forEach((type, i) => { for (let k = 0; k < 5; k++) addUnit(w, c.p, type, hall.x - 1 + k * 0.9, hall.y + hall.h + 2.5 + i * 0.9); }); }
       break;
   }
 }
@@ -317,7 +319,7 @@ function tickCart(w: World, e: Ent, o: Extract<Order, { k: 'gather' }>): void {
   if (d <= 1.25) {
     e.moving = false; o.phase = 'load';
     if (++e.work >= CART_LOAD_TICKS) {
-      const take = Math.min(CART_LOAD, left); e.work = 0; e.load = take; e.loadKind = o.res;
+      const take = Math.min(Math.round(CART_LOAD * FACTIONS[pl.faction].load), left); e.work = 0; e.load = take; e.loadKind = o.res;
       if (o.res === 'gold') w.byId.get(o.at)!.amount -= take;
       else { w.wood[o.at] -= take; if (!w.wood[o.at]) { w.tiles[o.at] = GRASS; w.blocked[o.at] = 0; } }
       o.phase = 'back'; e.needPath = true; e.path = []; e.pi = 0;
@@ -375,7 +377,7 @@ function tickBuilding(w: World, e: Ent): void {
   const d = BUILDINGS[e.type as BuildingType], pl = w.players[e.owner];
   if (e.build > 0) { e.build--; e.hp = Math.min(e.maxHp, e.hp + (e.maxHp * 0.9) / d.time); if (!e.build) { pl.stats.buildingsBuilt++; w.events.push({ k: 'built', owner: e.owner, type: e.type }); } return; }
   if (e.cd > 0) e.cd--;
-  if (e.upgrade > 0 && --e.upgrade === 0) { e.level++; const hp = levelHp(e.type as BuildingType, e.level); e.hp += hp - e.maxHp; e.maxHp = hp; w.events.push({ k: 'built', owner: e.owner, type: e.type }); }
+  if (e.upgrade > 0 && --e.upgrade === 0) { e.level++; const hp = Math.round(levelHp(e.type as BuildingType, e.level) * FACTIONS[pl.faction].buildingHp); e.hp += hp - e.maxHp; e.maxHp = hp; w.events.push({ k: 'built', owner: e.owner, type: e.type }); }
   if (d.attack && e.cd <= 0 && (w.tick + e.id) % 4 === 0) { const t = acquire(w, e, d.attack.range); if (t && t.kind === UNIT) strike(w, e, t, d.attack.damage * (1 + 0.3 * (e.level - 1)), d.attack.cooldown, true); }
   const q = e.queue[0];
   if (!q) return;
@@ -400,7 +402,7 @@ export function step(w: World, commands: Command[]): void {
   for (const pl of w.players) { pl.pop = 0; pl.popCap = 0; }
   for (const e of w.ents) {
     if (e.kind === UNIT) { buckets[Math.min(w.cellN - 1, Math.floor(e.x / CELL)) * w.cellN + Math.min(w.cellN - 1, Math.floor(e.y / CELL))].push(e.id); w.players[e.owner].pop += UNITS[e.type as UnitType].pop; }
-    else { for (let a = Math.floor(e.x / CELL); a <= Math.floor((e.x + e.w - 0.01) / CELL); a++) for (let b = Math.floor(e.y / CELL); b <= Math.floor((e.y + e.h - 0.01) / CELL); b++) buckets[a * w.cellN + b].push(e.id); if (e.kind === BUILDING && !e.build) { const d = BUILDINGS[e.type as BuildingType]; w.players[e.owner].popCap += (d.pop ?? 0) + (e.type === 'house' ? 5 * (e.level - 1) : 0); tax[e.owner] += (d.tax ?? 0) * (1 + 0.5 * (e.level - 1)); } }
+    else { for (let a = Math.floor(e.x / CELL); a <= Math.floor((e.x + e.w - 0.01) / CELL); a++) for (let b = Math.floor(e.y / CELL); b <= Math.floor((e.y + e.h - 0.01) / CELL); b++) buckets[a * w.cellN + b].push(e.id); if (e.kind === BUILDING && !e.build) { const d = BUILDINGS[e.type as BuildingType]; const f = FACTIONS[w.players[e.owner].faction]; w.players[e.owner].popCap += (d.pop ?? 0) + (e.type === 'house' ? 5 * (e.level - 1) + f.housePop : 0); tax[e.owner] += (d.tax ?? 0) * (1 + 0.5 * (e.level - 1)) * f.tax; } }
   }
   // The townsfolk work and pay their taxes whether or not the carts are running.
   for (const pl of w.players) { pl.popCap = Math.min(POP_MAX, pl.popCap); pl.taxPerMin = (tax[pl.id] * 1200) / TAX_EVERY; if (pl.id && pl.alive && w.tick % TAX_EVERY === 0) { pl.gold += Math.round(tax[pl.id]); pl.stats.goldGathered += Math.round(tax[pl.id]); } }

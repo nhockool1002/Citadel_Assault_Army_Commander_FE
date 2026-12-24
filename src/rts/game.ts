@@ -4,13 +4,15 @@ import { BUILDING_TYPES, BUILDINGS, MAX_LEVEL, TICKS_PER_SEC, UNIT_TYPES, UNITS,
 import { FOREST } from './map';
 import { BUILDING, MINE, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, upgradeBlocker, type Command, type Ent, type Setup, type World } from './sim';
 import { View } from './view';
+import { speak } from './voice';
+import { spriteOf } from './data';
 
 /** A blade for a cursor: shown over anything the selected troops would attack. */
 const SWORD = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M3 3l4 1 15 15-3 3L4 7z" fill="#e8e4dc" stroke="#1a1420" stroke-width="1.5"/><path d="M17 24l7-7 2 2-3 3 5 5-2 2-5-5-2 2z" fill="#c9a03a" stroke="#1a1420" stroke-width="1.5"/></svg>')}") 3 3, crosshair`;
 /** The testing menu shows in development builds, or when the site is built with VITE_DEV_MENU=1. */
 const DEV = import.meta.env.DEV || import.meta.env.VITE_DEV_MENU === '1';
 export interface MatchResult { won: boolean; world: World; me: number; seconds: number }
-const KEYS: Record<string, string> = { hall: 'L', house: 'N', storehouse: 'K', barracks: 'B', stable: 'G', workshop: 'X', tower: 'T', cart: 'C', militia: 'D', spearman: 'F', archer: 'R', shield: 'E', cavalry: 'V', ram: 'U', cannon: 'P' };
+const KEYS: Record<string, string> = { hall: 'L', house: 'N', storehouse: 'K', barracks: 'B', stable: 'G', workshop: 'X', tower: 'T', cart: 'C', militia: 'D', spearman: 'F', archer: 'R', shield: 'E', cavalry: 'V', ram: 'U', cannon: 'P', guard: 'J', bowman: 'I', mercenary: 'M', musketeer: 'O', levy: 'W', skirmisher: 'Y', ironrider: 'Z', zealot: 'M' };
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** One battle on screen: runs the world forward, turns mouse and keys into commands, and keeps the panels up to date. */
@@ -25,7 +27,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const slot = (name: string) => root.querySelector<HTMLElement>(`[data-s="${name}"]`)!, mini = root.querySelector<HTMLCanvasElement>('.mini')!;
   const icons: Record<string, string> = {};
   for (const u of UNIT_TYPES) icons[u] = view.icon(u, me);
-  for (const b of BUILDING_TYPES) icons[b] = (assets.sprites[BUILDINGS[b].sprite]?.image as HTMLImageElement | undefined)?.src ?? '';
+  const faction = w.players[me].faction, myUnits = UNIT_TYPES.filter((u) => !UNITS[u].faction || UNITS[u].faction === faction);
+  for (const b of BUILDING_TYPES) icons[b] = (assets.sprites[spriteOf(b, 0, faction)]?.image as HTMLImageElement | undefined)?.src ?? '';
 
   const selected = new Set<number>(), groups: number[][] = [], pending: Command[] = [];
   let look = 0, mouseSeen = false;
@@ -53,12 +56,14 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     for (const e of w.ents) if (e.kind === BUILDING && view.canSee(e) && t.x + 1.5 >= e.x && t.x + 1.5 < e.x + e.w && t.y + 1.5 >= e.y && t.y + 1.5 < e.y + e.h) return e;
     return null;
   };
-  const ghostAt = () => { if (!placing) return null; const t = view.toTile(mouse.x, mouse.y), [bw, bh] = BUILDINGS[placing].size, x = Math.round(t.x - bw / 2), y = Math.round(t.y - bh / 2); return { type: placing, x, y, look, ok: !buildBlocker(w, me, placing, x, y) }; };
+  const ghostAt = () => { if (!placing) return null; const t = view.toTile(mouse.x, mouse.y), [bw, bh] = BUILDINGS[placing].size, x = Math.round(t.x - bw / 2), y = Math.round(t.y - bh / 2); return { type: placing, x, y, look, faction, ok: !buildBlocker(w, me, placing, x, y) }; };
   const order = (sx: number, sy: number, attackMove: boolean) => {
     const mine = own(), units = mine.filter((e) => e.kind === UNIT), t = view.toTile(sx, sy);
     if (!units.length) { for (const b of mine) if (b.kind === BUILDING) send({ p: me, k: 'rally', id: b.id, x: t.x, y: t.y }); return; }
     const ids = units.map((e) => e.id), target = attackMove ? null : pick(sx, sy), carts = units.filter((e) => e.type === 'cart').map((e) => e.id);
-    if (target && (target.kind === SPAN ? false : hostile(w, me, target.owner) && target.kind !== MINE)) { send({ p: me, k: 'attack', ids, target: target.id }); sound('clash'); return; }
+    const lead = units.find((u) => u.type !== 'cart') ?? units[0];
+    if (target && (target.kind === SPAN ? false : hostile(w, me, target.owner) && target.kind !== MINE)) { send({ p: me, k: 'attack', ids, target: target.id }); if (!speak(lead.type as UnitType, 'attack')) sound('clash'); return; }
+    speak(attackMove ? lead.type as UnitType : (carts.length === units.length ? 'cart' : lead.type as UnitType), attackMove ? 'attack' : 'go');
     if (target && target.kind === MINE && carts.length) { send({ p: me, k: 'gather', ids: carts, res: 'gold', at: target.id }); return; }
     const tile = Math.floor(t.x) * w.h + Math.floor(t.y);
     if (!attackMove && carts.length && t.x >= 0 && t.y >= 0 && t.x < w.w && t.y < w.h && w.tiles[tile] === FOREST && view.explored[tile]) { send({ p: me, k: 'gather', ids: carts, res: 'wood', at: w.wood[tile] ? tile : nearestWood(w, t.x, t.y) }); return; }
@@ -113,7 +118,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
         if (hit.owner === me) tab = hit.kind === BUILDING && hit.type !== 'hall' ? 'u' : tab;
       }
     }
-    if (selected.size) sound('tap');
+    const first = own().find((u) => u.kind === UNIT && u.type !== 'cart') ?? own().find((u) => u.kind === UNIT);
+    if (selected.size && !(first && speak(first.type as UnitType, 'pick'))) sound('tap');
   };
   const wheel = (e: WheelEvent) => { e.preventDefault(); const levels = View.ZOOMS, i = levels.indexOf(view.zoom), n = Math.max(0, Math.min(levels.length - 1, i + (e.deltaY < 0 ? 1 : -1))); if (n !== i) view.setZoom(levels[n]); };
   const startBuild = (type: BuildingType) => { const d = BUILDINGS[type]; if (d.needs && !w.ents.some((e) => e.owner === me && e.type === d.needs && !e.build)) { say(`Cần ${BUILDINGS[d.needs].name.toLowerCase()} trước`); return; } if (w.players[me].gold < d.cost.gold || w.players[me].wood < d.cost.wood) { say('Không đủ tài nguyên'); return; } if (placing !== type) look = lastLook[type] ?? 0; placing = type; amove = false; };
@@ -134,7 +140,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     else if (k === 'q') upgrade();
     else if (k === ' ') { view.lookAt(lastAlert.x || cx(start), lastAlert.y || cy(start)); e.preventDefault(); }
     else if (k === 'delete') { for (const b of own()) if (b.kind === BUILDING) send({ p: me, k: 'sell', id: b.id }); }
-    else { const hit = Object.entries(KEYS).find(([, v]) => v.toLowerCase() === k); if (hit) { if (hit[0] in BUILDINGS) startBuild(hit[0] as BuildingType); else train(hit[0] as UnitType, e.shiftKey); } }
+    else { const hit = Object.entries(KEYS).find(([id, v]) => v.toLowerCase() === k && (id in BUILDINGS || myUnits.includes(id as UnitType))); if (hit) { if (hit[0] in BUILDINGS) startBuild(hit[0] as BuildingType); else train(hit[0] as UnitType, e.shiftKey); } }
   };
   const menuClick = (e: Event) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a],[data-tab],[data-build],[data-train],[data-cancel],[data-look],[data-cheat]'); if (!b) return;
@@ -197,11 +203,11 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     for (const e of w.ents) if (e.owner === me) for (const q of e.queue) queued[q.type] = (queued[q.type] ?? 0) + 1;
     const cells = tab === 'b'
       ? BUILDING_TYPES.map((t) => { const d = BUILDINGS[t], locked = !!d.needs && !built.has(d.needs), poor = pl.gold < d.cost.gold || pl.wood < d.cost.wood; return { id: t, attr: `data-build="${t}"`, name: d.name, long: longCost(d.cost), cost: cost(d.cost), off: locked || poor, why: locked ? `Cần ${BUILDINGS[d.needs!].name.toLowerCase()}` : poor ? 'Không đủ tài nguyên' : '', hint: d.hint, n: 0 }; })
-      : UNIT_TYPES.map((t) => { const d = UNITS[t], why = trainBlocker(w, me, t); return { id: t, attr: `data-train="${t}"`, name: d.name, long: longCost(d.cost), cost: cost(d.cost), off: !!why, why: why ?? '', hint: `${d.hint} Máu ${d.hp}, đánh ${d.damage}, tầm ${d.range}, ${d.pop} chỗ.`, n: queued[t] ?? 0 }; });
+      : myUnits.map((t) => { const d = UNITS[t], why = trainBlocker(w, me, t); return { id: t, attr: `data-train="${t}"`, name: d.name, long: longCost(d.cost), cost: cost(d.cost), off: !!why, why: why ?? '', hint: `${d.hint} Máu ${d.hp}, đánh ${d.damage}, tầm ${d.range}, ${d.pop} chỗ.`, n: queued[t] ?? 0 }; });
     const key2 = tab + cells.map((c) => `${c.off ? 0 : 1}${c.n}`).join('');
     if (key2 !== gridKey) {
       gridKey = key2;
-      slot('grid').innerHTML = cells.map((c) => `<button ${c.attr} class="${c.off ? 'off' : ''}" data-tip="<b>${c.name}</b> · ${c.long} · phím ${KEYS[c.id]}<br>${c.hint}${c.why ? `<br><em>${c.why}</em>` : ''}"><img src="${icons[c.id]}" alt=""><span>${c.name}</span><small>${c.cost}</small><kbd>${KEYS[c.id]}</kbd>${c.n ? `<i>${c.n}</i>` : ''}</button>`).join('');
+      slot('grid').innerHTML = cells.map((c) => `<button ${c.attr} class="${c.off ? 'off' : ''}" data-tip="<b>${c.name}</b> · ${c.long} · phím ${KEYS[c.id]}<br>${c.hint}${c.why ? `<br><em>${c.why}</em>` : ''}"><img src="${icons[c.id]}" alt=""><span>${c.name}</span><small>${c.cost}</small><kbd>${KEYS[c.id] ?? ''}</kbd>${c.n ? `<i>${c.n}</i>` : ''}</button>`).join('');
       root.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     }
     // What is selected

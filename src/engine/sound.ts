@@ -98,31 +98,49 @@ const THEMES: Array<Array<[number, number, number]>> = [
   [[0, 12, 3], [3, 12, 1], [4, 15, 4], [8, 17, 6], [14, 15, 2], [16, 12, 4], [20, 10, 2], [22, 12, 2], [24, 7, 8], [32, 10, 3], [35, 10, 1], [36, 12, 4], [40, 15, 4], [44, 17, 4], [48, 19, 8], [56, 12, 8]],
 ];
 const ROOTS = [0, 5, -2, 0]; // the bass under each bar: A, D, G, A
-/** The heroic score: war drums, a low brass drone, and the theme on horns, with the zither answering. */
+/** Low strings: a soft, slow-swelling note to sit under everything. */
+function strings(at: number, semitones: number, length: number, peak: number): void {
+  const g = ctx!.createGain(), f = ctx!.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + length * 0.35); g.gain.linearRampToValueAtTime(peak * 0.7, at + length * 0.8); g.gain.linearRampToValueAtTime(0.0001, at + length);
+  for (const cents of [-6, 0, 6]) { const o = ctx!.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(semitones); o.detune.value = cents; o.connect(f); o.start(at); o.stop(at + length + 0.05); }
+  f.connect(g); out(g, 0.9);
+}
+/**
+ * The score for the field: war drums under a bamboo flute and zither carrying the theme, over low
+ * strings. When swords are out the drums double, the pace quickens and horns join the tune.
+ */
 function march(hard: boolean): void {
-  const tick = hard ? 0.215 : 0.255, phrase = Math.floor(step / 64), at = step % 64, bar = Math.floor(at / 16), beat = at % 16, t = nextNote, intro = phrase === 0;
-  // Drums: the big one on the strong beats, sticks on the rim between
-  if (beat === 0 || beat === 8) drum(t, 0.75); else if (beat === 6 || beat === 12 || (beat === 14 && bar % 2 === 1)) drum(t, 0.42);
-  if (beat % 2 === 1 && (hard || beat % 4 === 3)) rim(t, hard ? 0.09 : 0.06);
-  if (hard && (beat === 3 || beat === 11)) drum(t, 0.3);
-  if (bar === 3 && beat >= 12) drum(t + tick / 2, 0.3 + (beat - 12) * 0.08); // a roll into the next phrase
-  if (at === 0 && phrase % 2 === 0) gong(t, 0.28);
-  // Bass: root and fifth, held for the bar and struck again halfway
-  if (beat === 0 || beat === 8) { brass(t, ROOTS[bar] - 24, tick * 7.5, 0.11); brass(t, ROOTS[bar] - 17, tick * 7.5, 0.05); }
-  // The theme: horns, an octave doubling on every other phrase, and a fifth under the long notes
+  const tick = hard ? 0.225 : 0.285, phrase = Math.floor(step / 64), at = step % 64, bar = Math.floor(at / 16), beat = at % 16, t = nextNote, intro = phrase === 0;
+  // Drums: the great drum on the strong beats, a lighter answer, sticks on the rim between
+  if (beat === 0 || beat === 8) drum(t, 0.7); else if (beat === 4 || beat === 12 || (beat === 10 && bar % 2 === 1)) drum(t, 0.36);
+  if (beat % 4 === 2) rim(t, 0.06);
+  if (hard) { if (beat % 2 === 1) rim(t, 0.07); if (beat === 6 || beat === 14) drum(t, 0.3); }
+  if (bar === 3 && beat >= 12) drum(t + tick / 2, 0.22 + (beat - 12) * 0.08); // a roll into the next phrase
+  if (at === 0 && phrase % 2 === 0) gong(t, 0.22);
+  // Strings hold the root and fifth through each bar
+  if (beat === 0) { strings(t, ROOTS[bar] - 24, tick * 16, 0.1); strings(t, ROOTS[bar] - 17, tick * 16, 0.06); }
+  // The theme: every note plucked on the zither, the long ones sung by the flute; horns only in a fight
   if (!intro) for (const [when, note, length] of THEMES[(phrase - 1) % THEMES.length]) {
     if (when !== at) continue;
-    brass(t, note - 12, length * tick * 0.92, 0.1);
-    if (phrase % 2 === 0) brass(t, note, length * tick * 0.92, 0.045);
-    if (length >= 6) brass(t, note - 17, length * tick * 0.92, 0.04);
+    pluck(t, note, 0.2); pluck(t, note - 12, 0.1);
+    if (length >= 4) { flute(t, note, length * tick * 0.95, 0.07); for (let k = 2; k < length; k += 2) pluck(t + k * tick, note, 0.07); } // tremolo on held notes
+    if (hard) brass(t, note - 12, length * tick * 0.9, 0.05);
   }
-  // Zither: runs up the chord on the off-beats
-  if (beat % 4 === 2 && (phrase + bar) % 2 === 0) { const r = ROOTS[bar]; [0, 7, 12].forEach((n, i) => pluck(t + i * tick * 0.5, r + n, 0.07)); }
-  if (intro && bar >= 2 && beat === 0) flute(t, 12, tick * 14, 0.05);
+  // Between the notes of the tune the zither runs up the chord
+  if (beat % 8 === 6 && (phrase + bar) % 2 === 1) { const r = ROOTS[bar]; [0, 3, 7, 12].forEach((n, i) => pluck(t + i * tick * 0.5, r + (n === 3 && r !== 0 ? 5 : n), 0.06)); }
+  if (intro && beat === 0) flute(t, [12, 15, 10, 12][bar], tick * 15, 0.06);
   nextNote += tick; step++;
 }
+/** A recording, if the site has one at /music/theme.mp3: it plays instead of the built-in score. */
+let track: HTMLAudioElement | null = null, trackTried = false;
+function tryTrack(): void {
+  if (trackTried) return; trackTried = true;
+  const a = new Audio(`${import.meta.env.BASE_URL}music/theme.mp3`); a.loop = true; a.volume = 0.6;
+  a.addEventListener('canplaythrough', () => { track = a; if (enabled) void a.play().catch(() => { track = null; }); }, { once: true });
+  a.addEventListener('error', () => { track = null; }, { once: true });
+}
 function compose(): void {
-  if (!ctx || !enabled) return;
+  if (!ctx || !enabled || track) return;
   if (music !== playing) { playing = music; step = 0; nextNote = Math.max(nextNote, ctx.currentTime + 0.15); }
   while (nextNote < ctx.currentTime + 0.6) { if (playing === 'calm') calm(); else march(playing === 'battle'); }
 }
@@ -133,12 +151,26 @@ export function unlockSound(): void {
   if (!boot() || !ctx) return;
   if (ctx.state === 'suspended') void ctx.resume();
   if (!timer) { nextNote = ctx.currentTime + 0.3; timer = window.setInterval(compose, 200); }
+  tryTrack();
 }
 export function setSound(on: boolean): void {
   enabled = on; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ }
+  if (track) { if (on) void track.play().catch(() => undefined); else track.pause(); }
   if (ctx) { master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05); nextNote = Math.max(nextNote, ctx.currentTime + 0.2); }
 }
 
+/** A short wordless answer from a few men ("Hả!", "Dạ!"): used where the browser cannot speak Vietnamese. Higher pitch for lighter troops; `sharp` for a battle cry. */
+export function bark(pitch: number, sharp: boolean): void {
+  if (!ctx || !enabled || ctx.state !== 'running') return;
+  const at = ctx.currentTime + 0.02, length = sharp ? 0.32 : 0.2;
+  hiss(at, 'highpass', 2600, 0.7, 0.08, 0.02, 0.05);
+  for (let v = 0; v < 3; v++) {
+    const start = at + 0.03 + Math.random() * 0.03, f0 = (105 + Math.random() * 30) * pitch, o = ctx.createOscillator(), g = env(start, 0.3, 0.03, length);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * (sharp ? 1.25 : 1.05), start); o.frequency.exponentialRampToValueAtTime(f0 * (sharp ? 0.95 : 0.8), start + length);
+    for (const [freq, q, level] of sharp ? [[700, 5, 1], [1150, 7, 0.6]] : [[520, 5, 1], [900, 7, 0.5]]) { const f = ctx.createBiquadFilter(), l = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; l.gain.value = level * 0.4; o.connect(f); f.connect(l); l.connect(g); }
+    out(g, 0.5); o.start(start); o.stop(start + length + 0.1);
+  }
+}
 export type Effect = 'tap' | 'gate' | 'march' | 'alarm' | 'clash' | 'victory' | 'shout';
 export function play(effect: Effect): void {
   if (!ctx || !enabled || ctx.state !== 'running') return;

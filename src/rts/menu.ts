@@ -1,10 +1,10 @@
-import { COLOURS, DIFFICULTIES, BOTS, type Difficulty } from './data';
+import { COLOURS, DIFFICULTIES, BOTS, FACTIONS, FACTION_IDS, type Difficulty, type Faction } from './data';
 import { MAPS, makeMap, WATER, FOREST, ROCK, BRIDGE, type GameMap } from './map';
 import type { Setup } from './sim';
 import { setMusic, unlockSound } from '../engine/sound';
 
 export interface Skirmish { setup: Setup; me: number; fog: boolean }
-interface Saved { map: string; colour: string; team: number; name: string; res: number; fog: boolean; bots: Array<{ level: Difficulty; team: number }> }
+interface Saved { map: string; colour: string; team: number; name: string; res: number; fog: boolean; faction: Faction; bots: Array<{ level: Difficulty; team: number; faction?: Faction }> }
 const KEY = 'cong-thanh.skirmish', RES = [{ name: 'Ít', gold: 600, wood: 300 }, { name: 'Vừa', gold: 1000, wood: 600 }, { name: 'Nhiều', gold: 2500, wood: 1500 }, { name: 'Rất nhiều', gold: 6000, wood: 4000 }];
 const BOT_NAMES = ['Đinh', 'Lê', 'Lý', 'Trần', 'Hồ', 'Mạc', 'Trịnh', 'Nguyễn', 'Tây Sơn', 'Chiêm', 'Ngô', 'Khúc'];
 
@@ -25,7 +25,7 @@ function preview(canvas: HTMLCanvasElement, map: GameMap): void {
 /** The opening screens: title, then setting up a battle against the computer. Resolves when the player presses start. */
 export function showMenu(root: HTMLElement): Promise<Skirmish> {
   return new Promise((resolve) => {
-    let saved: Saved = { map: MAPS[0].id, colour: COLOURS[0].id, team: 1, name: 'Thống lĩnh', res: 1, fog: true, bots: [{ level: 'normal', team: 2 }] };
+    let saved: Saved = { map: MAPS[0].id, colour: COLOURS[0].id, team: 1, name: 'Thống lĩnh', res: 1, fog: true, faction: 'trieu_dinh', bots: [{ level: 'normal', team: 2 }] };
     try { saved = { ...saved, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* first visit */ }
     let screen: 'title' | 'setup' | 'keys' = 'title';
     const draw = () => {
@@ -46,8 +46,9 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
           <label class="check"><input type="checkbox" data-f="fog" ${saved.fog ? 'checked' : ''}> Sương mù che bản đồ chưa tới</label>
         </div><div>
           <div class="row me"><input data-f="name" maxlength="16" value="${saved.name.replace(/"/g, '')}" aria-label="Tên của bạn"><select data-f="colour" aria-label="Màu">${COLOURS.map((c) => `<option value="${c.id}" ${c.id === saved.colour ? 'selected' : ''}>${c.name}</option>`).join('')}</select><select data-f="team" aria-label="Đội">${Array.from({ length: 13 }, (_, i) => `<option value="${i + 1}" ${i + 1 === saved.team ? 'selected' : ''}>Đội ${i + 1}</option>`).join('')}</select></div>
+          <label>Thế lực của bạn<select data-f="faction">${FACTION_IDS.map((f) => `<option value="${f}" ${f === saved.faction ? 'selected' : ''}>${FACTIONS[f].name} · ${FACTIONS[f].regime}</option>`).join('')}</select></label><p class="note">${FACTIONS[saved.faction].note}</p>
           <p class="note">Máy cùng số đội với bạn là đồng minh.</p>
-          ${saved.bots.map((b, i) => `<div class="row"><span>${BOT_NAMES[i]}</span><select data-bot="${i}" data-k="level">${DIFFICULTIES.map((d) => `<option value="${d}" ${d === b.level ? 'selected' : ''}>${BOTS[d].name}</option>`).join('')}</select><select data-bot="${i}" data-k="team">${Array.from({ length: 13 }, (_, t) => `<option value="${t + 1}" ${t + 1 === b.team ? 'selected' : ''}>Đội ${t + 1}${t + 1 === saved.team ? ' (đồng minh)' : ''}</option>`).join('')}</select><button data-a="drop" data-i="${i}" ${saved.bots.length > 1 ? '' : 'disabled'} aria-label="Bỏ">×</button></div>`).join('')}
+          ${saved.bots.map((b, i) => `<div class="row"><span>${BOT_NAMES[i]}</span><select data-bot="${i}" data-k="level">${DIFFICULTIES.map((d) => `<option value="${d}" ${d === b.level ? 'selected' : ''}>${BOTS[d].name}</option>`).join('')}</select><select data-bot="${i}" data-k="faction" aria-label="Thế lực">${FACTION_IDS.map((f) => `<option value="${f}" ${f === (b.faction ?? FACTION_IDS[(i + 1) % 4]) ? 'selected' : ''}>${FACTIONS[f].name}</option>`).join('')}</select><select data-bot="${i}" data-k="team">${Array.from({ length: 13 }, (_, t) => `<option value="${t + 1}" ${t + 1 === b.team ? 'selected' : ''}>Đội ${t + 1}${t + 1 === saved.team ? ' (đồng minh)' : ''}</option>`).join('')}</select><button data-a="drop" data-i="${i}" ${saved.bots.length > 1 ? '' : 'disabled'} aria-label="Bỏ">×</button></div>`).join('')}
           <button data-a="add" ${saved.bots.length < max ? '' : 'disabled'}>Thêm máy (${saved.bots.length}/${max})</button>
         </div></div><div class="foot"><button data-a="back">Quay lại</button><button data-a="start" class="primary">Vào trận</button></div><p class="warn" data-s="warn"></p></div>`;
       const cv = root.querySelector<HTMLCanvasElement>('.preview'); if (cv) preview(cv, makeMap(spec));
@@ -55,9 +56,9 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* not kept */ } };
     const change = (e: Event) => {
       const el = e.target as HTMLInputElement | HTMLSelectElement;
-      if (el.dataset.bot) { const b = saved.bots[Number(el.dataset.bot)]; if (el.dataset.k === 'level') b.level = el.value as Difficulty; else b.team = Number(el.value); }
+      if (el.dataset.bot) { const b = saved.bots[Number(el.dataset.bot)]; if (el.dataset.k === 'level') b.level = el.value as Difficulty; else if (el.dataset.k === 'faction') b.faction = el.value as Faction; else b.team = Number(el.value); }
       else if (el.dataset.f === 'map') saved.map = el.value; else if (el.dataset.f === 'res') saved.res = Number(el.value); else if (el.dataset.f === 'fog') saved.fog = (el as HTMLInputElement).checked;
-      else if (el.dataset.f === 'colour') saved.colour = el.value; else if (el.dataset.f === 'team') saved.team = Number(el.value); else if (el.dataset.f === 'name') { saved.name = el.value.trim() || 'Thống lĩnh'; save(); return; }
+      else if (el.dataset.f === 'faction') saved.faction = el.value as Faction; else if (el.dataset.f === 'colour') saved.colour = el.value; else if (el.dataset.f === 'team') saved.team = Number(el.value); else if (el.dataset.f === 'name') { saved.name = el.value.trim() || 'Thống lĩnh'; save(); return; }
       save(); draw();
     };
     setMusic('march');
@@ -73,7 +74,7 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
           const spec = MAPS.find((m) => m.id === saved.map) ?? MAPS[0], mine = COLOURS.find((c) => c.id === saved.colour) ?? COLOURS[0], others = COLOURS.filter((c) => c !== mine), r = RES[saved.res];
           root.removeEventListener('click', click); root.removeEventListener('change', change); root.innerHTML = '<div class="rts-menu"><p>Đang dựng chiến trường…</p></div>';
           resolve({ me: 1, fog: saved.fog, setup: { map: makeMap(spec), seed: (Date.now() & 0x7fffffff) || 1, startGold: r.gold, startWood: r.wood,
-            slots: [{ name: saved.name, team: saved.team, colour: mine.hex, bot: null }, ...saved.bots.map((x, i) => ({ name: `${BOT_NAMES[i]} (${BOTS[x.level].name})`, team: x.team, colour: others[i].hex, bot: x.level }))] } });
+            slots: [{ name: saved.name, team: saved.team, colour: mine.hex, bot: null, faction: saved.faction }, ...saved.bots.map((x, i) => ({ name: `${BOT_NAMES[i]} (${BOTS[x.level].name})`, team: x.team, colour: others[i].hex, bot: x.level, faction: x.faction ?? FACTION_IDS[(i + 1) % 4] }))] } });
           return;
         }
       }
