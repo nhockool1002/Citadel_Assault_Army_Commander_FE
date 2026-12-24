@@ -1,4 +1,4 @@
-import { start } from './rts';
+import { start } from './modern';
 
 void start().catch((error: unknown) => {
   const boot = document.getElementById('boot');
