@@ -1,9 +1,9 @@
 import type { Assets } from '../../engine/assets';
-import type { BuildingType, CropKind } from '../../game/data';
+import type { BuildingType, CropKind, Identity } from '../../game/data';
 import type { CampDef, Picks } from '../../game/expedition';
 import type { GameState } from '../../game/state';
 
-export type PanelId = 'build' | 'people' | 'army' | 'farm' | 'shop' | 'inventory' | 'quests' | 'treasury' | 'report' | 'world' | 'city';
+export type PanelId = 'build' | 'people' | 'army' | 'farm' | 'shop' | 'inventory' | 'quests' | 'treasury' | 'report' | 'world' | 'city' | 'identity';
 
 /** What the HUD can ask the game to do. */
 export interface HostActions {
@@ -19,7 +19,7 @@ export interface HostActions {
 }
 
 /** Small bits of view state the panels share. */
-export interface UiState { selectedItem: string | null; selectedCrop: CropKind; /** Troops ticked for the next expedition. */ picks: Picks }
+export interface UiState { selectedItem: string | null; selectedCrop: CropKind; /** Troops ticked for the next expedition. */ picks: Picks; /** The banner and uniform being chosen, before they are confirmed. */ identity: Identity }
 
 export interface PanelContext {
   state: GameState;

@@ -9,7 +9,7 @@ export async function loadState(store: KeyValueStore, now: number): Promise<Game
     const raw = await store.get(KEY);
     if (raw) {
       const saved = JSON.parse(raw) as GameState;
-      if (saved && saved.version === 3) return { ...createInitialState(now), ...saved };
+      if (saved && saved.version === 3) { const fresh = createInitialState(now); return { ...fresh, ...saved, colours: { ...fresh.colours, ...saved.colours } }; }
     }
   } catch { /* unreadable save: start a new city */ }
   return createInitialState(now);

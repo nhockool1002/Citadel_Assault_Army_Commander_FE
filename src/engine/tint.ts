@@ -17,7 +17,7 @@ function toRgb(h: number, s: number, l: number): [number, number, number] {
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
 }
 
-export function tintReds(image: CanvasImageSource, sx: number, sy: number, w: number, h: number, hex: string): Promise<HTMLImageElement> {
+export function tintReds(image: CanvasImageSource, sx: number, sy: number, w: number, h: number, hex: string, stamp?: (g: CanvasRenderingContext2D) => void): Promise<HTMLImageElement> {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const g = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -33,9 +33,26 @@ export function tintReds(image: CanvasImageSource, sx: number, sy: number, w: nu
     d[i] = r; d[i + 1] = gr; d[i + 2] = b;
   }
   g.putImageData(data, 0, 0);
+  stamp?.(g);
   return new Promise((resolve, reject) => {
     const out = new Image();
     out.onload = () => resolve(out); out.onerror = () => reject(new Error('Không tô lại được màu'));
     out.src = canvas.toDataURL('image/png');
   });
+}
+
+/** Dark ink on a pale cloth, pale ink on a dark one. */
+export function inkFor(hex: string): string {
+  const n = parseInt(hex.slice(1), 16), light = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return light > 0.6 ? '#1a1420' : '#fff1b0';
+}
+
+/** Paints a 9×9 emblem map with its top-left at (x, y), over a one-pixel rim so it reads on any cloth. */
+export function stampEmblem(g: CanvasRenderingContext2D, map: string, x: number, y: number, ink: string): void {
+  const rows = map.split('|'), rim = ink === '#1a1420' ? '#fff1b0' : '#1a1420';
+  const on = (cx: number, cy: number) => rows[cy]?.[cx] === '#';
+  g.fillStyle = rim;
+  for (let cy = -1; cy <= 9; cy++) for (let cx = -1; cx <= 9; cx++) if (!on(cx, cy) && (on(cx + 1, cy) || on(cx - 1, cy) || on(cx, cy + 1) || on(cx, cy - 1))) g.fillRect(x + cx, y + cy, 1, 1);
+  g.fillStyle = ink;
+  for (let cy = 0; cy < 9; cy++) for (let cx = 0; cx < 9; cx++) if (on(cx, cy)) g.fillRect(x + cx, y + cy, 1, 1);
 }

@@ -1,6 +1,6 @@
 import { completeTraining, createArmy, type ArmyState } from './army';
 import { completeConstruction, type Building } from './buildings';
-import { BUILDINGS, CONSTANTS, DAILY_QUESTS, JOBS, JOB_IDS, NEWBIE_SHIELD_MS, NEW_PLAYER, OFFLINE_CAP_MS, RAIDS, RESOURCES, RESOURCE_IDS, TAX_STORE_CAP, UNIT_IDS, WALLS, type Cost, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
+import { BUILDINGS, CONSTANTS, DAILY_QUESTS, JOBS, JOB_IDS, NEWBIE_SHIELD_MS, NEW_PLAYER, OFFLINE_CAP_MS, RAIDS, RESOURCES, RESOURCE_IDS, TAX_STORE_CAP, UNIT_IDS, WALLS, type Cost, type Identity, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
 import { completeExpedition, type Expedition, type ExpeditionReport } from './expedition';
 import { createFarm, tickFarm, type FarmState } from './farm';
 import type { RaidState } from './raid';
@@ -35,7 +35,13 @@ export interface GameState {
   raid: RaidState;
   /** Wall expansions done so far (index into the land steps). */
   land: number;
-  colours: { flag: string; uniform: string };
+  colours: Identity;
+  /** Set once the banner and uniform are chosen. After that they change only with a token. */
+  identityLocked: boolean;
+  /** Premium currency. Only top-ups, events and gifts add to it. */
+  kimNgan: number;
+  /** Ids of gifts from the server already added to the balance. */
+  grants: string[];
   /** Troops away attacking a camp, if any. */
   expedition: Expedition | null;
   /** Assaults fought so far; feeds the battle seed. */
@@ -67,7 +73,7 @@ export function createInitialState(now: number): GameState {
     farm: createFarm(), army,
     // Bots come on their own, but never while the newcomer's shield is up.
     raid: { count: 0, nextAt: now + NEWBIE_SHIELD_MS + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
-    land: 0, colours: { ...NEW_PLAYER.colours }, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
+    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, grants: [], expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
   };
 }
 

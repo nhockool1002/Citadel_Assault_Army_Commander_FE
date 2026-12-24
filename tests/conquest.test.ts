@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import campsJson from '../src/api/mock/camps.json';
 import { armySize, train, trainBlocker } from '../src/game/army';
 import { startBuild } from '../src/game/buildings';
-import { expandBlocker, expandLand, landTiles, setColour } from '../src/game/city';
+import { applyGrants, buyPremium, chooseIdentity, expandBlocker, expandLand, identityBlocker, landTiles } from '../src/game/city';
 import { BUILDINGS, LANDS, RAIDS, UNITS } from '../src/game/data';
 import { assaultDue, beginAssault, expeditionBlocker, finishAssault, sendExpedition, type CampDef } from '../src/game/expedition';
 import { beginRaid, finishRaid, raidDue } from '../src/game/raid';
@@ -112,10 +112,21 @@ describe('land and colours', () => {
     expect(expandBlocker(poor)).toBe(`Ngân khố cần có ${LANDS[0].treasury} vàng`);
   });
 
-  it('lets the player pick a flag and a uniform colour from the list', () => {
+  it('makes the first banner choice free and final; a change needs a token bought with Kim ngân', () => {
     const s = createInitialState(T0);
-    expect(setColour(s, 'flag', 'jade')).toBe(true);
-    expect(setColour(s, 'uniform', 'no-such-colour')).toBe(false);
-    expect(s.colours).toEqual({ flag: 'jade', uniform: 'crimson' });
+    expect(s.identityLocked).toBe(false);
+    expect(identityBlocker(s, { flag: 'jade', uniform: '', emblem: 'sun' })).toBe('Chọn đủ hình trên cờ, màu cờ và màu quân phục');
+    expect(chooseIdentity(s, { flag: 'jade', uniform: 'azure', emblem: 'sun' })).toBe(true);
+    expect(s.identityLocked).toBe(true);
+    expect(chooseIdentity(s, { flag: 'rose', uniform: 'azure', emblem: 'moon' })).toBe(false);
+    expect(s.colours).toEqual({ flag: 'jade', uniform: 'azure', emblem: 'sun' });
+    expect(buyPremium(s, 'identity_token')).toBe(false); // no Kim ngân yet
+    expect(applyGrants(s, [{ id: 'gift-1', kimNgan: 80, reason: 'Quà admin' }]).length).toBe(1);
+    expect(applyGrants(s, [{ id: 'gift-1', kimNgan: 80, reason: 'Quà admin' }]).length).toBe(0); // counted once
+    expect(buyPremium(s, 'identity_token')).toBe(true);
+    expect(s.kimNgan).toBe(30);
+    expect(chooseIdentity(s, { flag: 'rose', uniform: 'azure', emblem: 'moon' })).toBe(true);
+    expect(s.inventory.identity_token).toBe(0);
+    expect(s.colours.emblem).toBe('moon');
   });
 });

@@ -71,6 +71,10 @@ Các con số cân bằng hiện là số tạm để chạy thử, chưa phải
 - **Mở rộng thành** (`lands.json`): tường lùi ra +4, +8, +12, +16 ô khi đủ cấp nhà lãnh đạo, cấp nhà luyện binh và vàng trong ngân khố.
 - **Màu cờ và quân phục** (`colours.json`): tô lại lính và cờ bằng code (`src/engine/tint.ts`), không cần thêm ảnh.
 
+### Cờ hiệu và Kim ngân
+
+Lần đầu vào game, người chơi bắt buộc chọn hình trên cờ (`emblems.json`), màu cờ và màu quân phục; xác nhận rồi thì cố định. Đổi lại cần vật phẩm Lệnh đổi kỳ hiệu, mua bằng Kim ngân (`premium_shop.json`). Kim ngân chỉ đến từ server qua `GameApi.listGrants()` (nạp, sự kiện, quà quản trị); để thử, thêm một dòng vào `src/api/mock/grants.json`.
+
 ### API giả lập
 
 `src/api/types.ts` là hợp đồng với backend, `src/api/mock.ts` trả dữ liệu từ `src/api/mock/*.json` kèm độ trễ như gọi mạng. Khi có backend, chỉ cần viết một bản HTTP cho `GameApi` và đổi trong `src/api/index.ts`.

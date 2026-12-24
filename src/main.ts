@@ -6,10 +6,10 @@ import { getApi } from './api';
 import { loadAssets } from './engine/assets';
 import { IsoGrid } from './engine/iso';
 import { mulberry32 } from './engine/rng';
-import { tintReds } from './engine/tint';
+import { inkFor, stampEmblem, tintReds } from './engine/tint';
 import { gateMaxHp, startBuild } from './game/buildings';
-import { landTiles } from './game/city';
-import { BUILDINGS, UNIT_IDS, colourHex, type BuildingType } from './game/data';
+import { applyGrants, landTiles } from './game/city';
+import { BUILDINGS, EMBLEMS, UNIT_IDS, colourHex, type BuildingType } from './game/data';
 import { assaultDue, beginAssault, finishAssault, settleMissedAssault } from './game/expedition';
 import { beginRaid, finishRaid, raidDue, raidTemplate, settleMissedRaid } from './game/raid';
 import { housingCapacity, tick } from './game/state';
@@ -35,12 +35,13 @@ interface Stage { city: CityLayout; grid: IsoGrid; objects: SceneObject[]; groun
 
 async function start(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
-  const [platform, camps] = await Promise.all([getPlatform(), getApi().listCamps()]);
+  const [platform, camps, grants] = await Promise.all([getPlatform(), getApi().listCamps(), getApi().listGrants()]);
   document.documentElement.dataset.platform = platform.name;
   const state = await loadState(platform.storage, Date.now());
   const save = () => saveState(platform.storage, state);
   const missedRaid = settleMissedRaid(state, Date.now()), missedAssault = settleMissedAssault(state, Date.now());
   tick(state, Date.now()); // catch up on time away
+  const gifts = applyGrants(state, grants);
 
   // Every sprite either map can use: city and camp scenery, all building levels, siege gear.
   const spriteNames = new Set<string>(['battering_ram_y', 'ladder', 'siege_tower_y', 'cannon_sw', 'cannon_ne', 'flag_red']);
@@ -53,13 +54,14 @@ async function start(): Promise<void> {
   /** Recolour the player's soldiers and flag. The sprites are swapped in place, so nothing needs rebuilding. */
   let colourKey = '';
   const applyColours = async () => {
-    const key = `${state.colours.flag}/${state.colours.uniform}`;
+    const key = `${state.colours.flag}/${state.colours.uniform}/${state.colours.emblem}`;
     if (key === colourKey) return;
     colourKey = key;
     const { chars, sprites } = assets, block = chars.block, flag = sprites.flag_red;
+    const flagHex = colourHex(state.colours.flag), emblem = EMBLEMS.find((e) => e.id === state.colours.emblem);
     const [soldiers, banner] = await Promise.all([
       tintReds(chars.image, (24 % chars.cols) * block, Math.floor(24 / chars.cols) * block, block, block, colourHex(state.colours.uniform)),
-      tintReds(flag.image, 0, 0, flag.w, flag.h, colourHex(state.colours.flag)),
+      tintReds(flag.image, 0, 0, flag.w, flag.h, flagHex, emblem ? (g) => stampEmblem(g, emblem.map, 14, 9, inkFor(flagHex)) : undefined),
     ]);
     if (key !== colourKey) return; // a newer choice is already being applied
     chars.player = soldiers; sprites.flag_player.image = banner;
@@ -174,6 +176,7 @@ async function start(): Promise<void> {
   sync();
   document.getElementById('boot')?.remove();
   if (missedRaid || missedAssault) hud.openPanel('report');
+  for (const gift of gifts) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`);
 
   window.setInterval(() => {
     const now = Date.now();

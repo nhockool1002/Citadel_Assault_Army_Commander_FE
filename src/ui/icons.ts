@@ -22,6 +22,7 @@ const MAPS: Record<string, string> = {
   egg: '.........|...kkk...|..kwwwk..|.kwwwwwk.|.kwwwwwk.|kwwwwwwwk|kwwwwwwwk|.kwwwwwk.|..kkkkk..',
   barn: '....k....|...krk...|..krrrk..|.krrrrrk.|krrrrrrrk|kwkkkkkwk|kwkbbbkwk|kwkbbbkwk|kkkkkkkkk',
   shop: 'kkkkkkkkk|krwrwrwrk|krwrwrwrk|.kkkkkkk.|.kbbbbbk.|.kbnnnbk.|.kbnnnbk.|.kbbbbbk.|.kkkkkkk.',
+  gem: '.........|..kkkkk..|.kwuuutk.|kwuuuuutk|.kuuuttk.|..kuutk..|...ktk...|....k....|.........',
   sword: '.......kk|......kwk|.....kwk.|....kwk..|k..kwk...|.kkwk....|.kbk.....|kbkkk....|kk.......',
   flag: 'kk.......|kkrrrrr..|kkrryrrrr|kkrrrrrr.|kkrrrr...|kk.......|kk.......|kk.......|kk.......',
 };

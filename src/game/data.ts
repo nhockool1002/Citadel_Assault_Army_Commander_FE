@@ -9,6 +9,8 @@ import constantsJson from '../data/constants.json';
 import cropsJson from '../data/crops.json';
 import itemsJson from '../data/items.json';
 import coloursJson from '../data/colours.json';
+import emblemsJson from '../data/emblems.json';
+import premiumShopJson from '../data/premium_shop.json';
 import jobsJson from '../data/jobs.json';
 import landsJson from '../data/lands.json';
 import playerJson from '../data/player.json';
@@ -93,8 +95,19 @@ export const RAIDS = raidsJson as unknown as { firstAfterMin: number; postponeOn
 /** The profile a brand-new player starts from. */
 export const NEW_PLAYER = playerJson as {
   cityName: string; shieldHours: number; treasury: number; resources: Record<ResourceId, number>; jobs: Record<JobId, number>; idle: number;
-  buildings: Array<{ type: BuildingType; level: number; x: number; y: number }>; army: Partial<Record<UnitId, number>>; inventory: Record<string, number>; colours: { flag: string; uniform: string };
+  buildings: Array<{ type: BuildingType; level: number; x: number; y: number }>; army: Partial<Record<UnitId, number>>; inventory: Record<string, number>; colours: Identity;
 };
+
+/** The player's banner and uniform. An empty id means not chosen yet. */
+export interface Identity { flag: string; uniform: string; emblem: string }
+
+/** A 9×9 picture for the flag: rows separated by |, # is a painted pixel. */
+export interface EmblemDef { id: string; name: string; map: string }
+export const EMBLEMS = emblemsJson as EmblemDef[];
+
+/** Things sold for Kim ngân, the currency that only comes from top-ups, events and gifts. */
+export const PREMIUM_SHOP = premiumShopJson as Array<{ item: string; price: number }>;
+export const IDENTITY_TOKEN = 'identity_token';
 
 /** Each step pushes the walls out to this many extra tiles, once the city meets the conditions. */
 export interface LandStep { tiles: number; cost: Cost; /** Gold the treasury must hold (the cost is paid out of it). */ treasury: number; hall: number; barracks: number }

@@ -27,7 +27,7 @@
  "banner": {
   "name": "Cờ hiệu",
   "icon": "flag",
-  "description": "Cờ hiệu của thành. Đổi màu cờ và quân phục ở bảng Thành (chạm vào tên thành)."
+  "description": "Cờ hiệu của thành, cắm trước nhà lãnh đạo."
  },
  "egg_chicken": {
   "name": "Trứng gà",
@@ -43,5 +43,10 @@
   "name": "Trứng ngỗng",
   "icon": "egg",
   "description": "Bán ở cửa hàng lấy 8 vàng mỗi quả."
+ },
+ "identity_token": {
+  "name": "Lệnh đổi kỳ hiệu",
+  "icon": "flag",
+  "description": "Cho phép chọn lại hình trên cờ, màu cờ và màu quân phục một lần. Mua bằng Kim ngân ở cửa hàng."
  }
 }

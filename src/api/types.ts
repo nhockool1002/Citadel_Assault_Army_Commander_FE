@@ -1,3 +1,4 @@
+import type { Grant } from '../game/city';
 import type { CampDef } from '../game/expedition';
 
 /**
@@ -7,4 +8,6 @@ import type { CampDef } from '../game/expedition';
 export interface GameApi {
   /** Bot camps the player can march on, nearest first. */
   listCamps(): Promise<CampDef[]>;
+  /** Kim ngân credited to this player: top-ups, event prizes, admin gifts. The game adds each one once. */
+  listGrants(): Promise<Grant[]>;
 }

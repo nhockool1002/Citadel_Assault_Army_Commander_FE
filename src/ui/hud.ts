@@ -21,7 +21,7 @@ const QUICK: Array<[PanelId, string, string]> = [['shop', 'shop', 'Cửa hàng']
 /** The heads-up display: resources on top, the dock at the bottom, and one sheet that holds whichever panel is open. */
 export class Hud {
   private open: PanelId | null = null;
-  private readonly ui: UiState = { selectedItem: null, selectedCrop: 'rice', picks: {} };
+  private readonly ui: UiState = { selectedItem: null, selectedCrop: 'rice', picks: {}, identity: { flag: '', uniform: '', emblem: '' } };
   private readonly cache = new Map<string, string>();
   private view: HudView = { placing: null, battle: null };
   private toastTimer = 0;
@@ -47,13 +47,17 @@ export class Hud {
     root.addEventListener('click', (e) => this.onClick(e));
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closePanel(); });
     this.update(Date.now(), this.view);
+    if (this.mustChoose()) this.toggle('identity'); // first entry: nothing else until the banner is chosen
   }
+
+  private mustChoose(): boolean { return !this.state.identityLocked; }
 
   /** Refresh every slot whose content changed. Cheap enough to call once a second. */
   update(now: number, view: HudView = this.view): void {
     const s = this.state;
     this.view = view;
     this.root.classList.toggle('busy', Boolean(view.battle || view.placing));
+    this.root.classList.toggle('setup', this.mustChoose());
     this.set('cityName', s.cityName);
     this.set('level', `Cấp ${hallLevel(s)}`);
     const stat = (name: string, iconName: string, value: string, extra = '') =>
@@ -82,11 +86,12 @@ export class Hud {
   /** Close whichever panel is open. Returns false when there was nothing to close. */
   closePanel(): boolean {
     if (!this.open) return false;
+    if (this.mustChoose()) return true; // swallow "back": the choice is required
     this.toggle(this.open);
     return true;
   }
 
-  openPanel(panel: PanelId): void { if (this.open !== panel) this.toggle(panel); }
+  openPanel(panel: PanelId): void { if (this.open !== panel && !this.mustChoose()) this.toggle(panel); }
 
   toast(message: string): void {
     this.set('toast', `<span>${message}</span>`);
@@ -132,7 +137,7 @@ export class Hud {
       case 'zoom-in': this.host.zoom(1); return;
       case 'zoom-out': this.host.zoom(-1); return;
       case 'close': this.closePanel(); return;
-      case 'panel': this.toggle(target.dataset.panel as PanelId); return;
+      case 'panel': if (!this.mustChoose()) this.toggle(target.dataset.panel as PanelId); return;
       case 'place-confirm': this.host.confirmPlacement(); return;
       case 'place-cancel': this.host.cancelPlacement(); return;
       case 'battle-skip': this.host.skipBattle(); return;
