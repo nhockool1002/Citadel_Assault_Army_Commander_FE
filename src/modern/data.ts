@@ -151,6 +151,12 @@ export const edge = (code: string, w: Weapon): number => EDGE[code][0] === w ? 1
 export const edgeNote = (code: string): string => `+10% ${WEAPON_NAME[EDGE[code][0]]}` + (EDGE[code][1] ? `, −5% ${WEAPON_NAME[EDGE[code][1]!]}` : ', không có điểm yếu; bộ binh rẻ hơn 10%; bộ binh bắn từ rừng +10%');
 export { COUNTRIES };
 
+/** Each country's own colour: everything it owns is painted in it. */
+export const NATION_COLOUR: Record<string, string> = {
+  vn: '#e02a1f', us: '#2456c8', ru: '#8e9aa8', cn: '#f2d21a', gb: '#8e2a8a', fr: '#58aee8', de: '#4a4f57', it: '#2e9e4f', es: '#f0a030', pl: '#f4a6b8',
+  se: '#1d8fa3', tr: '#c2185b', il: '#d7dde6', eg: '#c9a36b', sa: '#0f6b3a', ir: '#6fbf73', in: '#d9541e', pk: '#1f5d50', jp: '#e85d8a', kr: '#7fd4d4',
+  kp: '#6a1b1b', th: '#3b2f8f', id: '#9c6b3f', sg: '#ff7fbf', au: '#16a085', ca: '#a8c256', br: '#2ecc71', mx: '#7b5e2a', za: '#5d4037', cu: '#6c7ae0',
+};
 export const COLOURS = ['#d23b34', '#2f6fd6', '#e0b21c', '#34a853', '#8e44ad', '#e67e22', '#16a3a3', '#d6589b', '#7f8c8d', '#8d6e3f', '#5dade2', '#a3c734', '#c0392b', '#34495e', '#f39c9c', '#1e8449',
   '#6c3483', '#b7950b', '#117a65', '#af7ac5', '#566573', '#dc7633', '#2e86c1', '#a04000', '#7dcea0', '#f7dc6f', '#884ea0', '#45b39d', '#cd6155', '#5d6d7e'];
 export const BOTS = { easy: { name: 'Dễ', think: 60, income: 0.8, wave: 10, first: 300 }, normal: { name: 'Trung bình', think: 40, income: 1, wave: 9, first: 240 }, hard: { name: 'Khó', think: 25, income: 1.25, wave: 8, first: 180 }, brutal: { name: 'Cực khó', think: 15, income: 1.6, wave: 8, first: 140 } } as const;

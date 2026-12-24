@@ -2,797 +2,836 @@
  "units": {
   "rifleman": {
    "name": "Lính bộ binh",
-   "size": 48,
+   "size": 56,
+   "oy": 0.78,
    "facings": 8
   },
   "mg": {
    "name": "Lính súng máy",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8
   },
   "antitank": {
    "name": "Lính chống tăng",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8
   },
   "sniper": {
    "name": "Lính bắn tỉa",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8
   },
   "mortar": {
    "name": "Lính súng cối",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8
   },
   "flamer": {
    "name": "Lính phun lửa",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8
   },
   "manpads": {
    "name": "Lính phòng không vác vai",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8
   },
   "engineer": {
    "name": "Công binh",
-   "size": 48,
+   "size": 56,
+   "oy": 0.78,
    "facings": 8
   },
   "medic": {
    "name": "Quân y",
-   "size": 48,
+   "size": 56,
+   "oy": 0.78,
    "facings": 8
   },
   "scout": {
    "name": "Trinh sát",
-   "size": 48,
+   "size": 56,
+   "oy": 0.78,
    "facings": 8
   },
   "commando": {
    "name": "Đặc nhiệm",
-   "size": 48,
+   "size": 56,
+   "oy": 0.78,
    "facings": 8
   },
   "para": {
    "name": "Lính dù",
-   "size": 64,
+   "size": 76,
+   "oy": 0.78,
    "facings": 8
   },
   "harvester": {
    "name": "Xe khai thác",
-   "size": 104,
+   "size": 136,
+   "oy": 0.7,
    "facings": 8
   },
   "recon": {
    "name": "Xe trinh sát",
-   "size": 88,
+   "size": 116,
+   "oy": 0.7,
    "facings": 8
   },
   "apc": {
    "name": "Xe bọc thép chở quân",
-   "size": 100,
+   "size": 128,
+   "oy": 0.7,
    "facings": 8
   },
   "ifv": {
    "name": "Xe chiến đấu bộ binh",
-   "size": 100,
+   "size": 128,
+   "oy": 0.7,
    "facings": 8
   },
   "light_tank": {
    "name": "Xe tăng hạng nhẹ",
-   "size": 96,
+   "size": 124,
+   "oy": 0.7,
    "facings": 8
   },
   "mbt": {
    "name": "Xe tăng chủ lực",
-   "size": 104,
+   "size": 136,
+   "oy": 0.7,
    "facings": 8
   },
   "heavy_tank": {
    "name": "Xe tăng hạng nặng",
-   "size": 112,
+   "size": 144,
+   "oy": 0.7,
    "facings": 8
   },
   "tank_destroyer": {
    "name": "Pháo chống tăng tự hành",
-   "size": 112,
+   "size": 144,
+   "oy": 0.7,
    "facings": 8
   },
   "spg": {
    "name": "Pháo tự hành",
-   "size": 112,
+   "size": 144,
+   "oy": 0.7,
    "facings": 8
   },
   "mlrs": {
    "name": "Pháo phản lực",
-   "size": 104,
+   "size": 136,
+   "oy": 0.7,
    "facings": 8
   },
   "flame_tank": {
    "name": "Xe phun lửa",
-   "size": 104,
+   "size": 136,
+   "oy": 0.7,
    "facings": 8
   },
   "spaag": {
    "name": "Xe phòng không",
-   "size": 100,
+   "size": 128,
+   "oy": 0.7,
    "facings": 8
   },
   "sam": {
    "name": "Xe tên lửa phòng không",
-   "size": 104,
+   "size": 136,
+   "oy": 0.7,
    "facings": 8
   },
   "repair": {
    "name": "Xe sửa chữa",
-   "size": 100,
+   "size": 128,
+   "oy": 0.7,
    "facings": 8
   },
   "bridgelayer": {
    "name": "Xe rà phá, bắc cầu",
-   "size": 128,
+   "size": 168,
+   "oy": 0.7,
    "facings": 8
   },
   "command": {
    "name": "Xe chỉ huy",
-   "size": 104,
-   "facings": 8
-  },
-  "uav_scout": {
-   "name": "Máy bay trinh sát không người lái",
-   "size": 96,
-   "facings": 8
-  },
-  "uav_armed": {
-   "name": "Máy bay không người lái vũ trang",
-   "size": 112,
-   "facings": 8
-  },
-  "heli_transport": {
-   "name": "Trực thăng vận tải",
-   "size": 128,
-   "facings": 8
-  },
-  "heli_attack": {
-   "name": "Trực thăng vũ trang",
-   "size": 120,
-   "facings": 8
-  },
-  "fighter": {
-   "name": "Tiêm kích",
-   "size": 120,
-   "facings": 8
-  },
-  "attacker": {
-   "name": "Cường kích",
-   "size": 128,
-   "facings": 8
-  },
-  "bomber": {
-   "name": "Máy bay ném bom",
-   "size": 144,
-   "facings": 8
-  },
-  "transport_plane": {
-   "name": "Máy bay vận tải thả dù",
-   "size": 152,
-   "facings": 8
-  },
-  "vn_dac_cong": {
-   "name": "VN · Đặc công",
-   "size": 48,
-   "facings": 8
-  },
-  "vn_dia_dao": {
-   "name": "VN · Cửa địa đạo",
-   "size": 80,
-   "facings": 8
-  },
-  "us_airborne": {
-   "name": "Hoa Kỳ · Lính dù",
-   "size": 64,
-   "facings": 8
-  },
-  "ru_heavy": {
-   "name": "Nga · Xe tăng hạng nặng",
-   "size": 112,
-   "facings": 8
-  },
-  "cn_mlrs": {
-   "name": "Trung Quốc · Pháo phản lực tầm xa",
-   "size": 112,
-   "facings": 8
-  },
-  "uk_sas": {
-   "name": "Anh · Lính đặc nhiệm",
-   "size": 48,
-   "facings": 8
-  },
-  "fr_gun": {
-   "name": "Pháp · Đại pháo cố định",
-   "size": 128,
-   "facings": 8
-  },
-  "de_td": {
-   "name": "Đức · Pháo chống tăng tự hành",
-   "size": 120,
-   "facings": 8
-  },
-  "it_recon": {
-   "name": "Ý · Xe trinh sát bánh lốp",
-   "size": 104,
-   "facings": 8
-  },
-  "es_legion": {
-   "name": "Tây Ban Nha · Lính lê dương",
-   "size": 48,
-   "facings": 8
-  },
-  "pl_cav": {
-   "name": "Ba Lan · Kỵ binh cơ giới",
-   "size": 104,
-   "facings": 8
-  },
-  "se_stank": {
-   "name": "Thuỵ Điển · Xe tăng không tháp pháo",
-   "size": 112,
-   "facings": 8
-  },
-  "tr_uav": {
-   "name": "Thổ Nhĩ Kỳ · UAV vũ trang",
-   "size": 120,
-   "facings": 8
-  },
-  "il_intercept": {
-   "name": "Israel · Hệ thống đánh chặn",
-   "size": 104,
-   "facings": 8
-  },
-  "eg_tank": {
-   "name": "Ai Cập · Xe tăng sa mạc",
-   "size": 104,
-   "facings": 8
-  },
-  "sa_heavy_apc": {
-   "name": "Ả Rập Xê Út · Xe bọc thép hạng nặng",
-   "size": 104,
-   "facings": 8
-  },
-  "ir_missile": {
-   "name": "Iran · Tên lửa đạn đạo tầm ngắn",
-   "size": 120,
-   "facings": 8
-  },
-  "in_mountain": {
-   "name": "Ấn Độ · Bộ binh sơn cước",
-   "size": 48,
-   "facings": 8
-  },
-  "pk_gun": {
-   "name": "Pakistan · Pháo kéo hạng nặng",
-   "size": 128,
-   "facings": 8
-  },
-  "jp_tank": {
-   "name": "Nhật Bản · Xe tăng công nghệ cao",
-   "size": 104,
-   "facings": 8
-  },
-  "kr_spg": {
-   "name": "Hàn Quốc · Pháo tự hành bắn loạt",
-   "size": 120,
-   "facings": 8
-  },
-  "kp_aa": {
-   "name": "Triều Tiên · Pháo cao xạ tự hành",
-   "size": 100,
-   "facings": 8
-  },
-  "th_hauler": {
-   "name": "Thái Lan · Xe kéo hạng nặng",
-   "size": 108,
-   "facings": 8
-  },
-  "id_marine": {
-   "name": "Indonesia · Lính thuỷ đánh bộ",
-   "size": 48,
-   "facings": 8
-  },
-  "sg_ew": {
-   "name": "Singapore · Xe tác chiến điện tử",
-   "size": 104,
-   "facings": 8
-  },
-  "au_recon": {
-   "name": "Úc · Trinh sát đặc nhiệm",
-   "size": 56,
-   "facings": 8
-  },
-  "ca_sniper": {
-   "name": "Canada · Bắn tỉa tầm cực xa",
-   "size": 56,
-   "facings": 8
-  },
-  "br_jungle": {
-   "name": "Brazil · Biệt kích rừng rậm",
-   "size": 56,
-   "facings": 8
-  },
-  "mx_light": {
-   "name": "Mexico · Xe tấn công hạng nhẹ",
-   "size": 88,
-   "facings": 8
-  },
-  "za_mrap": {
-   "name": "Nam Phi · Xe bọc thép chống mìn",
-   "size": 100,
-   "facings": 8
-  },
-  "cu_guerrilla": {
-   "name": "Cuba · Du kích",
-   "size": 48,
+   "size": 136,
+   "oy": 0.7,
    "facings": 8
   },
   "mcv": {
    "name": "Xe nhà chính",
+   "size": 176,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "uav_scout": {
+   "name": "Máy bay trinh sát không người lái",
+   "size": 124,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "uav_armed": {
+   "name": "Máy bay không người lái vũ trang",
+   "size": 144,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "heli_transport": {
+   "name": "Trực thăng vận tải",
+   "size": 168,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "heli_attack": {
+   "name": "Trực thăng vũ trang",
+   "size": 156,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "fighter": {
+   "name": "Tiêm kích",
+   "size": 156,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "attacker": {
+   "name": "Cường kích",
+   "size": 168,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "bomber": {
+   "name": "Máy bay ném bom",
+   "size": 188,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "transport_plane": {
+   "name": "Máy bay vận tải thả dù",
+   "size": 196,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "vn_dac_cong": {
+   "name": "VN · Đặc công",
+   "size": 56,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "vn_dia_dao": {
+   "name": "VN · Cửa địa đạo",
+   "size": 104,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "us_airborne": {
+   "name": "Hoa Kỳ · Lính dù",
+   "size": 76,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "ru_heavy": {
+   "name": "Nga · Xe tăng hạng nặng",
+   "size": 144,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "cn_mlrs": {
+   "name": "Trung Quốc · Pháo phản lực tầm xa",
+   "size": 144,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "uk_sas": {
+   "name": "Anh · Lính đặc nhiệm",
+   "size": 56,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "fr_gun": {
+   "name": "Pháp · Đại pháo cố định",
+   "size": 168,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "de_td": {
+   "name": "Đức · Pháo chống tăng tự hành",
+   "size": 156,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "it_recon": {
+   "name": "Ý · Xe trinh sát bánh lốp",
    "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "es_legion": {
+   "name": "Tây Ban Nha · Lính lê dương",
+   "size": 56,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "pl_cav": {
+   "name": "Ba Lan · Kỵ binh cơ giới",
+   "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "se_stank": {
+   "name": "Thuỵ Điển · Xe tăng không tháp pháo",
+   "size": 144,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "tr_uav": {
+   "name": "Thổ Nhĩ Kỳ · UAV vũ trang",
+   "size": 156,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "il_intercept": {
+   "name": "Israel · Hệ thống đánh chặn",
+   "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "eg_tank": {
+   "name": "Ai Cập · Xe tăng sa mạc",
+   "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "sa_heavy_apc": {
+   "name": "Ả Rập Xê Út · Xe bọc thép hạng nặng",
+   "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "ir_missile": {
+   "name": "Iran · Tên lửa đạn đạo tầm ngắn",
+   "size": 156,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "in_mountain": {
+   "name": "Ấn Độ · Bộ binh sơn cước",
+   "size": 56,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "pk_gun": {
+   "name": "Pakistan · Pháo kéo hạng nặng",
+   "size": 168,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "jp_tank": {
+   "name": "Nhật Bản · Xe tăng công nghệ cao",
+   "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "kr_spg": {
+   "name": "Hàn Quốc · Pháo tự hành bắn loạt",
+   "size": 156,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "kp_aa": {
+   "name": "Triều Tiên · Pháo cao xạ tự hành",
+   "size": 128,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "th_hauler": {
+   "name": "Thái Lan · Xe kéo hạng nặng",
+   "size": 140,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "id_marine": {
+   "name": "Indonesia · Lính thuỷ đánh bộ",
+   "size": 56,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "sg_ew": {
+   "name": "Singapore · Xe tác chiến điện tử",
+   "size": 136,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "au_recon": {
+   "name": "Úc · Trinh sát đặc nhiệm",
+   "size": 68,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "ca_sniper": {
+   "name": "Canada · Bắn tỉa tầm cực xa",
+   "size": 68,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "br_jungle": {
+   "name": "Brazil · Biệt kích rừng rậm",
+   "size": 68,
+   "oy": 0.78,
+   "facings": 8
+  },
+  "mx_light": {
+   "name": "Mexico · Xe tấn công hạng nhẹ",
+   "size": 116,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "za_mrap": {
+   "name": "Nam Phi · Xe bọc thép chống mìn",
+   "size": 128,
+   "oy": 0.7,
+   "facings": 8
+  },
+  "cu_guerrilla": {
+   "name": "Cuba · Du kích",
+   "size": 56,
+   "oy": 0.78,
    "facings": 8
   },
   "sp_vn_inf": {
    "name": "Đặc công",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "vn",
-   "special": "troop"
+   "country": "vn"
   },
   "sp_us_inf": {
    "name": "Delta Force",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "us",
-   "special": "troop"
+   "country": "us"
   },
   "sp_ru_inf": {
    "name": "Spetsnaz Alpha",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "ru",
-   "special": "troop"
+   "country": "ru"
   },
   "sp_cn_inf": {
    "name": "Lôi Thần",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "cn",
-   "special": "troop"
+   "country": "cn"
   },
   "sp_gb_inf": {
    "name": "SAS",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "gb",
-   "special": "troop"
+   "country": "gb"
   },
   "sp_fr_inf": {
    "name": "1er RPIMa",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "fr",
-   "special": "troop"
+   "country": "fr"
   },
   "sp_de_inf": {
    "name": "KSK",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "de",
-   "special": "troop"
+   "country": "de"
   },
   "sp_it_inf": {
    "name": "COMSUBIN",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "it",
-   "special": "troop"
+   "country": "it"
   },
   "sp_es_inf": {
    "name": "MOE – Mũ nồi xanh",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "es",
-   "special": "troop"
+   "country": "es"
   },
   "sp_pl_inf": {
    "name": "GROM",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "pl",
-   "special": "troop"
+   "country": "pl"
   },
   "sp_se_inf": {
    "name": "SOG",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "se",
-   "special": "troop"
+   "country": "se"
   },
   "sp_tr_inf": {
    "name": "Bordo Bereliler – Mũ nồi hạt dẻ",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "tr",
-   "special": "troop"
+   "country": "tr"
   },
   "sp_il_inf": {
    "name": "Sayeret Matkal",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "il",
-   "special": "troop"
+   "country": "il"
   },
   "sp_eg_inf": {
    "name": "Unit 777",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "eg",
-   "special": "troop"
+   "country": "eg"
   },
   "sp_sa_inf": {
    "name": "Lữ đoàn Đặc nhiệm 64",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "sa",
-   "special": "troop"
+   "country": "sa"
   },
   "sp_ir_inf": {
    "name": "Lực lượng Quds",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "ir",
-   "special": "troop"
+   "country": "ir"
   },
   "sp_in_inf": {
    "name": "MARCOS",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "in",
-   "special": "troop"
+   "country": "in"
   },
   "sp_pk_inf": {
    "name": "SSG",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "pk",
-   "special": "troop"
+   "country": "pk"
   },
   "sp_jp_inf": {
    "name": "Tokushu Sakusen Gun – Cụm Tác chiến Đặc biệt",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "jp",
-   "special": "troop"
+   "country": "jp"
   },
   "sp_kr_inf": {
    "name": "Cụm Đặc nhiệm 707",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "kr",
-   "special": "troop"
+   "country": "kr"
   },
   "sp_kp_inf": {
    "name": "Quân đoàn 11 \"Bão táp\"",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "kp",
-   "special": "troop"
+   "country": "kp"
   },
   "sp_th_inf": {
    "name": "Navy SEALs Thái",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "th",
-   "special": "troop"
+   "country": "th"
   },
   "sp_id_inf": {
    "name": "Kopassus",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "id",
-   "special": "troop"
+   "country": "id"
   },
   "sp_sg_inf": {
    "name": "Commandos",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "sg",
-   "special": "troop"
+   "country": "sg"
   },
   "sp_au_inf": {
    "name": "SASR",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "au",
-   "special": "troop"
+   "country": "au"
   },
   "sp_ca_inf": {
    "name": "JTF2",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "ca",
-   "special": "troop"
+   "country": "ca"
   },
   "sp_br_inf": {
    "name": "1º Batalhão de Forças Especiais",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "br",
-   "special": "troop"
+   "country": "br"
   },
   "sp_mx_inf": {
    "name": "FES – Đặc nhiệm Hải quân",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "mx",
-   "special": "troop"
+   "country": "mx"
   },
   "sp_za_inf": {
    "name": "Recces",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "za",
-   "special": "troop"
+   "country": "za"
   },
   "sp_cu_inf": {
    "name": "Avispas Negras – Ong Đen",
-   "size": 56,
+   "size": 68,
+   "oy": 0.78,
    "facings": 8,
-   "country": "cu",
-   "special": "troop"
+   "country": "cu"
   },
   "sp_vn_eq": {
    "name": "Tên lửa bờ Bastion-P",
-   "size": 168,
+   "size": 220,
+   "oy": 0.7,
    "facings": 8,
-   "country": "vn",
-   "special": "gear",
-   "class": "xe"
+   "country": "vn"
   },
   "sp_us_eq": {
    "name": "Máy bay ném bom tàng hình B-2 Spirit",
-   "size": 176,
+   "size": 228,
+   "oy": 0.7,
    "facings": 8,
-   "country": "us",
-   "special": "gear",
-   "class": "bay"
+   "country": "us"
   },
   "sp_ru_eq": {
    "name": "Tên lửa liên lục địa RS-28 Sarmat",
-   "size": 144,
+   "size": 188,
+   "oy": 0.7,
    "facings": 8,
-   "country": "ru",
-   "special": "gear",
-   "class": "xe"
+   "country": "ru"
   },
   "sp_cn_eq": {
    "name": "Tên lửa liên lục địa DF-41",
-   "size": 200,
+   "size": 260,
+   "oy": 0.7,
    "facings": 8,
-   "country": "cn",
-   "special": "gear",
-   "class": "xe"
+   "country": "cn"
   },
   "sp_gb_eq": {
    "name": "Tàu ngầm hạt nhân lớp Vanguard",
-   "size": 232,
+   "size": 300,
+   "oy": 0.7,
    "facings": 8,
-   "country": "gb",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "gb"
   },
   "sp_fr_eq": {
    "name": "Tàu sân bay hạt nhân Charles de Gaulle",
-   "size": 336,
+   "size": 436,
+   "oy": 0.7,
    "facings": 8,
-   "country": "fr",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "fr"
   },
   "sp_de_eq": {
    "name": "Xe tăng Leopard 2A7+",
-   "size": 120,
+   "size": 156,
+   "oy": 0.7,
    "facings": 8,
-   "country": "de",
-   "special": "gear",
-   "class": "xe"
+   "country": "de"
   },
   "sp_it_eq": {
    "name": "Tàu sân bay Cavour",
-   "size": 304,
+   "size": 396,
+   "oy": 0.7,
    "facings": 8,
-   "country": "it",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "it"
   },
   "sp_es_eq": {
    "name": "Tàu đổ bộ Juan Carlos I",
-   "size": 296,
+   "size": 384,
+   "oy": 0.7,
    "facings": 8,
-   "country": "es",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "es"
   },
   "sp_pl_eq": {
    "name": "Pháo tự hành Krab",
-   "size": 128,
+   "size": 168,
+   "oy": 0.7,
    "facings": 8,
-   "country": "pl",
-   "special": "gear",
-   "class": "xe"
+   "country": "pl"
   },
   "sp_se_eq": {
    "name": "Tiêm kích Gripen E",
-   "size": 120,
+   "size": 156,
+   "oy": 0.7,
    "facings": 8,
-   "country": "se",
-   "special": "gear",
-   "class": "bay"
+   "country": "se"
   },
   "sp_tr_eq": {
    "name": "UAV Bayraktar Akıncı",
-   "size": 144,
+   "size": 188,
+   "oy": 0.7,
    "facings": 8,
-   "country": "tr",
-   "special": "gear",
-   "class": "bay"
+   "country": "tr"
   },
   "sp_il_eq": {
    "name": "Hệ thống phòng thủ Iron Dome",
-   "size": 120,
+   "size": 156,
+   "oy": 0.7,
    "facings": 8,
-   "country": "il",
-   "special": "gear",
-   "class": "xe"
+   "country": "il"
   },
   "sp_eg_eq": {
    "name": "Tàu đổ bộ trực thăng lớp Mistral",
-   "size": 288,
+   "size": 376,
+   "oy": 0.7,
    "facings": 8,
-   "country": "eg",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "eg"
   },
   "sp_sa_eq": {
    "name": "Tiêm kích F-15SA",
-   "size": 128,
+   "size": 168,
+   "oy": 0.7,
    "facings": 8,
-   "country": "sa",
-   "special": "gear",
-   "class": "bay"
+   "country": "sa"
   },
   "sp_ir_eq": {
    "name": "Tên lửa siêu vượt âm Fattah",
-   "size": 176,
+   "size": 228,
+   "oy": 0.7,
    "facings": 8,
-   "country": "ir",
-   "special": "gear",
-   "class": "xe"
+   "country": "ir"
   },
   "sp_in_eq": {
    "name": "Tên lửa hành trình BrahMos",
-   "size": 168,
+   "size": 220,
+   "oy": 0.7,
    "facings": 8,
-   "country": "in",
-   "special": "gear",
-   "class": "xe"
+   "country": "in"
   },
   "sp_pk_eq": {
    "name": "Tên lửa đạn đạo Shaheen-III",
-   "size": 192,
+   "size": 248,
+   "oy": 0.7,
    "facings": 8,
-   "country": "pk",
-   "special": "gear",
-   "class": "xe"
+   "country": "pk"
   },
   "sp_jp_eq": {
    "name": "Tàu ngầm lớp Taigei",
-   "size": 184,
+   "size": 240,
+   "oy": 0.7,
    "facings": 8,
-   "country": "jp",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "jp"
   },
   "sp_kr_eq": {
    "name": "Tên lửa đạn đạo Hyunmoo-5",
-   "size": 208,
+   "size": 272,
+   "oy": 0.7,
    "facings": 8,
-   "country": "kr",
-   "special": "gear",
-   "class": "xe"
+   "country": "kr"
   },
   "sp_kp_eq": {
    "name": "Tên lửa liên lục địa Hwasong-19",
-   "size": 232,
+   "size": 300,
+   "oy": 0.7,
    "facings": 8,
-   "country": "kp",
-   "special": "gear",
-   "class": "xe"
+   "country": "kp"
   },
   "sp_th_eq": {
    "name": "Tàu sân bay Chakri Naruebet",
-   "size": 248,
+   "size": 324,
+   "oy": 0.7,
    "facings": 8,
-   "country": "th",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "th"
   },
   "sp_id_eq": {
    "name": "Tiêm kích Rafale",
-   "size": 120,
+   "size": 156,
+   "oy": 0.7,
    "facings": 8,
-   "country": "id",
-   "special": "gear",
-   "class": "bay"
+   "country": "id"
   },
   "sp_sg_eq": {
    "name": "Tiêm kích F-15SG",
-   "size": 128,
+   "size": 168,
+   "oy": 0.7,
    "facings": 8,
-   "country": "sg",
-   "special": "gear",
-   "class": "bay"
+   "country": "sg"
   },
   "sp_au_eq": {
    "name": "Tiêm kích F-35A",
-   "size": 120,
+   "size": 156,
+   "oy": 0.7,
    "facings": 8,
-   "country": "au",
-   "special": "gear",
-   "class": "bay"
+   "country": "au"
   },
   "sp_ca_eq": {
    "name": "Tiêm kích CF-18 Hornet",
-   "size": 128,
+   "size": 168,
+   "oy": 0.7,
    "facings": 8,
-   "country": "ca",
-   "special": "gear",
-   "class": "bay"
+   "country": "ca"
   },
   "sp_br_eq": {
    "name": "Pháo phản lực Astros II",
-   "size": 112,
+   "size": 144,
+   "oy": 0.7,
    "facings": 8,
-   "country": "br",
-   "special": "gear",
-   "class": "xe"
+   "country": "br"
   },
   "sp_mx_eq": {
    "name": "Tàu hộ vệ ARM Benito Juárez",
-   "size": 216,
+   "size": 280,
+   "oy": 0.7,
    "facings": 8,
-   "country": "mx",
-   "special": "gear",
-   "class": "thuỷ"
+   "country": "mx"
   },
   "sp_za_eq": {
    "name": "Trực thăng tấn công Rooivalk",
-   "size": 120,
+   "size": 156,
+   "oy": 0.7,
    "facings": 8,
-   "country": "za",
-   "special": "gear",
-   "class": "bay"
+   "country": "za"
   },
   "sp_cu_eq": {
    "name": "Tiêm kích MiG-29",
-   "size": 128,
+   "size": 168,
+   "oy": 0.7,
    "facings": 8,
-   "country": "cu",
-   "special": "gear",
-   "class": "bay"
+   "country": "cu"
   },
   "gunboat": {
    "name": "Tàu tuần tra",
-   "size": 152,
+   "size": 196,
+   "oy": 0.7,
    "facings": 8
   }
  },

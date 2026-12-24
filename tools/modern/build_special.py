@@ -10,7 +10,7 @@ BLACK, SEA, DECK, SUB = (44, 46, 50), (120, 128, 134), (78, 82, 88), (40, 44, 50
 def wedge(x0, x1, W, z0, z1, col):   # a pointed bow from x0 (full width) to x1 (the tip)
     a, b, c = np.array([x0, -W/2, 0.]), np.array([x0, W/2, 0.]), np.array([x1, 0, 0.]); lo, hi = np.array([0, 0, z0]), np.array([0, 0, z1])
     return [(np.array([a+hi, b+hi, c+hi]), col), (np.array([a+lo, c+lo, c+hi]), col), (np.array([a+lo, c+hi, a+hi]), col), (np.array([b+lo, b+hi, c+hi]), col), (np.array([b+lo, c+hi, c+lo]), col)]
-def ship(kind, L, W, col=SEA):
+def ship(kind, L, W, col=BODY):
     t = box(-L*0.08, 0, 0, L*0.84, W, 0.2, col) + wedge(L*0.34, L*0.5, W, 0, 0.2, col) + box(-L*0.08, 0, 0.0, L*0.85, W*1.02, 0.05, (120, 40, 36))
     if kind in ('carrier', 'jump', 'lhd'):
         dw = W*1.35; t += box(-L*0.02, 0, 0.2, L*0.96, dw, 0.05, DECK) + box(-L*0.02, 0, 0.251, L*0.8, 0.02, 0.002, WHITE)
@@ -24,7 +24,7 @@ def ship(kind, L, W, col=SEA):
         t += prism(L*0.3, 0, 0.2, 0.08, 0.07, col, 8) + gun(L*0.32, 0.25, 0.22, 0.014, brake=False) + box(-L*0.36, 0, 0.2, L*0.2, W*0.8, 0.012, DECK) + prism(-L*0.36, 0, 0.212, 0.1, 0.002, WHITE, 12) + box(-L*0.1, 0, 0.36, 0.2, W*0.72, 0.02, TEAM)
     return t
 def submarine(L, r=0.16):
-    return cyl((-L/2, 0, 0.06), (L/2-0.2, 0, 0.06), r, SUB, 12) + cyl((L/2-0.2, 0, 0.06), (L/2, 0, 0.05), r*0.6, SUB, 10) + box(L*0.12, 0, 0.16, L*0.14, 0.12, 0.22, SUB, 0.12) + box(L*0.12, 0, 0.3, 0.02, 0.5, 0.02, SUB) \
+    return cyl((-L/2, 0, 0.06), (L/2-0.2, 0, 0.06), r, SUB, 12) + cyl((L/2-0.2, 0, 0.06), (L/2, 0, 0.05), r*0.6, SUB, 10) + box(L*0.12, 0, 0.16, L*0.14, 0.12, 0.22, BODY, 0.12) + box(L*0.12, 0, 0.3, 0.02, 0.5, 0.02, SUB) \
         + fin(-L/2+0.1, 0.2, 0.2, 0.12, SUB) + box(-L/2+0.12, 0, 0.08, 0.14, 0.5, 0.02, SUB) + cyl((L*0.12, 0, 0.38), (L*0.12, 0, 0.56), 0.01, DARK, 4) + box(L*0.12, 0, 0.381, L*0.12, 0.1, 0.006, TEAM) + box(-L*0.15, 0, r+0.055, L*0.3, 0.1, 0.006, (70, 74, 80))
 def tel(camo, axles, L, r, tubes=1, up=0.0, tip=True, canister=WHITE):   # missile carrier on many wheels
     c, d = CAMO[camo]; xs = [(-L/2+0.14)+i*(L-0.28)/(axles-1) for i in range(axles)]
@@ -43,7 +43,7 @@ def delta(camo='grey', L=0.9, span=0.36, canard=True, tails=1):
     for s in (-1, 1): t += box(-0.16, s*span*0.5, Z+0.014, 0.1, 0.06, 0.004, TEAM)
     return t
 def flying_wing():
-    Z = 0.75; c = (58, 60, 66); t = []
+    Z = 0.75; c = BODY_D; t = []
     for s in (-1, 1):
         nose, tip, back = np.array([0.5, 0, Z]), np.array([-0.35, s*0.95, Z]), np.array([-0.2, 0, Z])
         for dz in (0, 0.02): t += [(np.array([nose, tip, back]) + [0, 0, dz], c)]
@@ -72,18 +72,18 @@ def elite(a):
     cloth, dark, hat, hatcol, weapon = a[:5]; pack = a[5] if len(a) > 5 else None; extra = a[6] if len(a) > 6 else None
     return S_(cloth, dark, hat, hatcol, weapon, pack, extra) + box(-0.01, 0, 0.30, 0.11, 0.18, 0.05, (40, 42, 44))   # body armour marks them out
 GEAR = [  # code, name, class, model, sprite size, scale
- ('vn', 'Tên lửa bờ Bastion-P', 'xe', lambda: tel('forest', 4, 1.3, 0.085, 2, 1.0, False, FOREST_D), 168, 0.95), ('us', 'Máy bay ném bom tàng hình B-2 Spirit', 'bay', flying_wing, 176, 0.9),
- ('ru', 'Tên lửa liên lục địa RS-28 Sarmat', 'xe', lambda: tel('forest', 8, 2.3, 0.15), 216, 0.9), ('cn', 'Tên lửa liên lục địa DF-41', 'xe', lambda: tel('forest', 8, 2.1, 0.13, canister=(92, 120, 84)), 200, 0.9),
+ ('vn', 'Tên lửa bờ Bastion-P', 'xe', lambda: tel('forest', 4, 1.3, 0.085, 2, 1.0, False, BODY_D), 168, 0.95), ('us', 'Máy bay ném bom tàng hình B-2 Spirit', 'bay', flying_wing, 176, 0.9),
+ ('ru', 'Tên lửa liên lục địa RS-28 Sarmat', 'xe', lambda: tel('forest', 8, 2.3, 0.15), 216, 0.9), ('cn', 'Tên lửa liên lục địa DF-41', 'xe', lambda: tel('forest', 8, 2.1, 0.13, canister=BODY_D), 200, 0.9),
  ('gb', 'Tàu ngầm hạt nhân lớp Vanguard', 'thuỷ', lambda: submarine(2.6, 0.19), 232, 0.9), ('fr', 'Tàu sân bay hạt nhân Charles de Gaulle', 'thuỷ', lambda: ship('carrier', 3.8, 0.8), 336, 0.9),
  ('de', 'Xe tăng Leopard 2A7+', 'xe', lambda: tank('grey', 1.14, 0.64, 0.2, 0.3, 0.15, 0.78, 0.036, skirts=True) + box(0.16, 0, 0.45, 0.2, 0.4, 0.02, GREY_D), 120, 0.95), ('it', 'Tàu sân bay Cavour', 'thuỷ', lambda: ship('jump', 3.3, 0.74), 304, 0.9),
  ('es', 'Tàu đổ bộ Juan Carlos I', 'thuỷ', lambda: ship('jump', 3.2, 0.8) + box(-1.0, 0, 0.0, 0.4, 0.5, 0.21, DARK), 296, 0.9), ('pl', 'Pháo tự hành Krab', 'xe', lambda: spg('forest', 1.1, 0.35), 128, 0.95),
  ('se', 'Tiêm kích Gripen E', 'bay', lambda: delta('grey', 0.88, 0.34), 120, 0.95), ('tr', 'UAV Bayraktar Akıncı', 'bay', lambda: plane('grey', 0.8, 0.85, 'drone') + cyl((-0.05, 0.2, 0.74), (0.14, 0.2, 0.74), 0.035, GREY_D, 6) + cyl((-0.05, -0.2, 0.74), (0.14, -0.2, 0.74), 0.035, GREY_D, 6), 144, 0.95),
- ('il', 'Hệ thống phòng thủ Iron Dome', 'xe', lambda: wheels([-0.3, 0.3], 0.46, 0.1) + box(0, 0, 0.12, 1.0, 0.44, 0.08, TAN_D) + box(-0.05, 0, 0.2, 0.3, 0.3, 0.2, TAN_D) + lift(box(0.0, 0, 0.0, 0.5, 0.5, 0.42, TAN, 0.0), 0.4) + sum((prism(0.251, y, z, 0.045, 0.002, DARK, 8) for y in (-0.16, 0, 0.16) for z in (0.5, 0.62, 0.74)), []) + box(0, 0, 0.821, 0.3, 0.3, 0.004, TEAM), 120, 0.95),
+ ('il', 'Hệ thống phòng thủ Iron Dome', 'xe', lambda: wheels([-0.3, 0.3], 0.46, 0.1) + box(0, 0, 0.12, 1.0, 0.44, 0.08, TAN_D) + box(-0.05, 0, 0.2, 0.3, 0.3, 0.2, TAN_D) + lift(box(0.0, 0, 0.0, 0.5, 0.5, 0.42, BODY, 0.0), 0.4) + sum((prism(0.251, y, z, 0.045, 0.002, DARK, 8) for y in (-0.16, 0, 0.16) for z in (0.5, 0.62, 0.74)), []) + box(0, 0, 0.821, 0.3, 0.3, 0.004, TEAM), 120, 0.95),
  ('eg', 'Tàu đổ bộ trực thăng lớp Mistral', 'thuỷ', lambda: ship('lhd', 3.1, 0.82), 288, 0.9),
- ('sa', 'Tiêm kích F-15SA', 'bay', lambda: plane('tan', 1.05, 0.44, 'fighter'), 128, 0.95), ('ir', 'Tên lửa siêu vượt âm Fattah', 'xe', lambda: tel('tan', 5, 1.6, 0.09, 1, 0.5, True, (60, 90, 60)), 176, 0.95),
- ('in', 'Tên lửa hành trình BrahMos', 'xe', lambda: tel('tan', 6, 1.7, 0.075, 3, 0.0, False, TAN_D), 168, 0.95), ('pk', 'Tên lửa đạn đạo Shaheen-III', 'xe', lambda: tel('tan', 8, 2.0, 0.11, canister=(70, 100, 70)), 192, 0.9),
- ('jp', 'Tàu ngầm lớp Taigei', 'thuỷ', lambda: submarine(2.0, 0.15), 184, 0.9), ('kr', 'Tên lửa đạn đạo Hyunmoo-5', 'xe', lambda: tel('forest', 9, 2.2, 0.14, canister=(84, 96, 70)), 208, 0.9),
- ('kp', 'Tên lửa liên lục địa Hwasong-19', 'xe', lambda: tel('forest', 11, 2.5, 0.15, canister=(60, 70, 54)), 232, 0.9), ('th', 'Tàu sân bay Chakri Naruebet', 'thuỷ', lambda: ship('jump', 2.6, 0.66), 248, 0.9),
+ ('sa', 'Tiêm kích F-15SA', 'bay', lambda: plane('tan', 1.05, 0.44, 'fighter'), 128, 0.95), ('ir', 'Tên lửa siêu vượt âm Fattah', 'xe', lambda: tel('tan', 5, 1.6, 0.09, 1, 0.5, True, BODY_D), 176, 0.95),
+ ('in', 'Tên lửa hành trình BrahMos', 'xe', lambda: tel('tan', 6, 1.7, 0.075, 3, 0.0, False, BODY_D), 168, 0.95), ('pk', 'Tên lửa đạn đạo Shaheen-III', 'xe', lambda: tel('tan', 8, 2.0, 0.11, canister=BODY_D), 192, 0.9),
+ ('jp', 'Tàu ngầm lớp Taigei', 'thuỷ', lambda: submarine(2.0, 0.15), 184, 0.9), ('kr', 'Tên lửa đạn đạo Hyunmoo-5', 'xe', lambda: tel('forest', 9, 2.2, 0.14, canister=BODY_D), 208, 0.9),
+ ('kp', 'Tên lửa liên lục địa Hwasong-19', 'xe', lambda: tel('forest', 11, 2.5, 0.15, canister=BODY_D), 232, 0.9), ('th', 'Tàu sân bay Chakri Naruebet', 'thuỷ', lambda: ship('jump', 2.6, 0.66), 248, 0.9),
  ('id', 'Tiêm kích Rafale', 'bay', lambda: delta('grey', 0.92, 0.36), 120, 0.95), ('sg', 'Tiêm kích F-15SG', 'bay', lambda: plane('grey', 1.05, 0.44, 'fighter'), 128, 0.95),
  ('au', 'Tiêm kích F-35A', 'bay', lambda: plane('grey', 0.92, 0.38, 'fighter') + box(-0.05, 0, 0.7, 0.5, 0.2, 0.05, GREY, 0.3), 120, 0.95), ('ca', 'Tiêm kích CF-18 Hornet', 'bay', lambda: plane('grey', 0.98, 0.4, 'fighter') + wing(0.14, 0.14, 0.3, 0.705, GREY, 0.1, 0.1), 128, 0.95),
  ('br', 'Pháo phản lực Astros II', 'xe', lambda: spg('forest', rockets=16, tracked=False), 112, 0.95), ('mx', 'Tàu hộ vệ ARM Benito Juárez', 'thuỷ', lambda: ship('frigate', 2.3, 0.44), 216, 0.9),

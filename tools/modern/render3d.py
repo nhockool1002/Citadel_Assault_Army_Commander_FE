@@ -31,37 +31,37 @@ def prism(cx, cy, cz, r, h, col, n=8, squash=1.0, taper=0.0):
         tris += [(np.array([b0,b1,u1]), col), (np.array([b0,u1,u0]), col), (np.array([[cx,cy,cz+h],u0,u1]), col)]
     return tris
 
+import ctypes, os
+_lib = ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raster.so'))
+_lib.fill.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+OUT = 2          # sprite pixels per game pixel: sharp on dense screens
 def render(tris, facing, size=96, scale=1.0, origin=(0.5, 0.72)):
-    """facing in degrees about the vertical. Returns an RGBA image `size` px square."""
-    W = size * S; col = np.zeros((W, W, 3)); alpha = np.zeros((W, W)); zbuf = np.full((W, W), -1e9)
-    c, s = math.cos(math.radians(facing)), math.sin(math.radians(facing)); R = np.array([[c,-s,0],[s,c,0],[0,0,1]])
-    k = UNIT / 2 * S * scale
-    def project(p): return np.stack([(p[:,0]-p[:,1])*k + W*origin[0], (p[:,0]+p[:,1])*k/2 - p[:,2]*k*0.82 + W*origin[1]], 1), p[:,0]+p[:,1]+p[:,2]*0.8
-    # soft ground shadow first
-    yy, xx = np.mgrid[0:W, 0:W]
-    pts = np.concatenate([t for t, _ in tris]) @ R.T; ground = pts.copy(); ground[:,2] = 0; g2, _ = project(ground + np.array([0.06, 0.06, 0]))
-    cxs, cys = g2[:,0].mean(), g2[:,1].mean(); rx, ry = (g2[:,0].max()-g2[:,0].min())/2*1.02, (g2[:,1].max()-g2[:,1].min())/2*1.02
-    sh = np.clip(1.25 - ((xx-cxs)/max(rx,1))**2 - ((yy-cys)/max(ry,1))**2, 0, 1) * 0.42
-    for t, colr in tris:
-        p = t @ R.T; n = np.cross(p[1]-p[0], p[2]-p[0]); ln = np.linalg.norm(n)
-        if ln < 1e-9: continue
-        n /= ln
-        if n @ np.array([1, 1, 0.8]) < 0: n = -n   # face the camera
-        shade = 0.46 + 0.6 * max(0.0, float(n @ LIGHT)) + 0.06 * max(0.0, n[2]); shade *= 0.86 + 0.14 * min(1, p[:,2].mean() / 0.5)  # a little darker near the ground
-        q, d = project(p); x0, x1 = int(max(0, math.floor(q[:,0].min()))), int(min(W-1, math.ceil(q[:,0].max()))); y0, y1 = int(max(0, math.floor(q[:,1].min()))), int(min(W-1, math.ceil(q[:,1].max())))
-        if x1 < x0 or y1 < y0: continue
-        gx, gy = np.meshgrid(np.arange(x0, x1+1)+.5, np.arange(y0, y1+1)+.5)
-        den = (q[1,1]-q[2,1])*(q[0,0]-q[2,0]) + (q[2,0]-q[1,0])*(q[0,1]-q[2,1])
-        if abs(den) < 1e-9: continue
-        a = ((q[1,1]-q[2,1])*(gx-q[2,0]) + (q[2,0]-q[1,0])*(gy-q[2,1]))/den; b = ((q[2,1]-q[0,1])*(gx-q[2,0]) + (q[0,0]-q[2,0])*(gy-q[2,1]))/den; cc = 1-a-b
-        inside = (a >= -1e-4) & (b >= -1e-4) & (cc >= -1e-4); z = a*d[0]+b*d[1]+cc*d[2]
-        sub = zbuf[y0:y1+1, x0:x1+1]; m = inside & (z > sub)
-        sub[m] = z[m]; col[y0:y1+1, x0:x1+1][m] = np.clip(np.array(colr) * shade, 0, 255); alpha[y0:y1+1, x0:x1+1][m] = 1
-    rgba = np.zeros((W, W, 4)); rgba[..., :3] = col * alpha[..., None]; rgba[..., 3] = np.maximum(alpha, sh * (1 - alpha)) * 255
-    rgba[..., :3] = np.where(alpha[..., None] > 0, col, 18)
-    return Image.fromarray(rgba.astype(np.uint8), 'RGBA').resize((size, size), Image.LANCZOS)
+    """facing in degrees about the vertical. Returns an RGBA image size*OUT px square, with inked edges."""
+    SS = 3; W = size * OUT * SS; c, s = math.cos(math.radians(facing)), math.sin(math.radians(facing)); R = np.array([[c,-s,0],[s,c,0],[0,0,1]])
+    k = UNIT / 2 * OUT * SS * scale
+    P = np.stack([t for t, _ in tris]) @ R.T                                  # n x 3 x 3
+    N = np.cross(P[:,1]-P[:,0], P[:,2]-P[:,0]); L = np.linalg.norm(N, axis=1); ok = L > 1e-9; P, N, L = P[ok], N[ok], L[ok]; N /= L[:,None]
+    C = np.array([cl for (t, cl), o in zip(tris, ok) if o], float)
+    N[(N @ np.array([1, 1, 0.8])) < 0] *= -1
+    shade = 0.40 + 0.66 * np.clip(N @ LIGHT, 0, None) + 0.10 * np.clip(N[:,2], 0, None); shade *= 0.84 + 0.16 * np.clip(P[:,:,2].mean(1) / 0.5, 0, 1)
+    C = np.clip(C * shade[:,None] * np.where(N[:,2:3] > 0.7, [1.04, 1.03, 0.98], [0.97, 0.99, 1.04]), 0, 255).astype(np.uint8)
+    Q = np.empty((len(P), 3, 3), np.float32); Q[:,:,0] = (P[:,:,0]-P[:,:,1])*k + W*origin[0]; Q[:,:,1] = (P[:,:,0]+P[:,:,1])*k/2 - P[:,:,2]*k*0.82 + W*origin[1]; Q[:,:,2] = P[:,:,0]+P[:,:,1]+P[:,:,2]*0.8
+    col = np.zeros((W, W, 3), np.uint8); alpha = np.zeros((W, W), np.uint8); zb = np.full((W, W), -1e9, np.float32)
+    Qc = np.ascontiguousarray(Q.reshape(-1, 9)); Cc = np.ascontiguousarray(C)
+    _lib.fill(Qc.ctypes.data, Cc.ctypes.data, len(Qc), W, col.ctypes.data, alpha.ctypes.data, zb.ctypes.data)
+    # ink: a dark line round the outline and a softer one wherever one part stands in front of another
+    a = alpha.astype(bool); colf = col.astype(np.float32); e = SS
+    inner = a.copy(); far = np.zeros((W, W), bool); zz = np.where(a, zb, 0)
+    for dy, dx in ((e,0),(-e,0),(0,e),(0,-e)):
+        sh = np.roll(a, (dy, dx), (0, 1)); inner &= sh; far |= (np.abs(zz - np.roll(zz, (dy, dx), (0, 1))) > 0.11) & sh
+    colf[a & far] *= 0.62; colf[a & ~inner] *= 0.34
+    # soft ground shadow
+    g = P.reshape(-1, 3).copy(); gx = (g[:,0]-g[:,1]+0.0)*k + W*origin[0]; gy = (g[:,0]+g[:,1]+0.12)*k/2 + W*origin[1]
+    yy, xx = np.mgrid[0:W, 0:W]; rx, ry = max((gx.max()-gx.min())/2*1.02, 1), max((gy.max()-gy.min())/2*1.02, 1)
+    sh = np.clip(1.25 - ((xx-gx.mean())/rx)**2 - ((yy-gy.mean())/ry)**2, 0, 1) * 0.42
+    rgba = np.zeros((W, W, 4), np.float32); rgba[..., :3] = np.where(a[..., None], colf, 14); rgba[..., 3] = np.maximum(a, sh * (1 - a)) * 255
+    return Image.fromarray(rgba.astype(np.uint8), 'RGBA').resize((size * OUT, size * OUT), Image.LANCZOS)
 
-OLIVE, OLIVE_D, STEEL, DARK, RUBBER, TEAM = (104,118,72), (78,90,56), (128,132,128), (52,54,50), (38,38,40), (196,48,40)
 def tank():
     t = []
     for side in (-1, 1):   # tracks with road wheels

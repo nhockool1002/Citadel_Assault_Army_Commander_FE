@@ -18,14 +18,16 @@ export class View {
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
   private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>();
-  private fx: Fx[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {};
+  private fx: Fx[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {};
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
     this.ctx = canvas.getContext('2d')!; this.explored = new Uint8Array(world.w * world.h); this.visible = new Uint8Array(world.w * world.h);
     this.zoom = this.goalZoom = this.dpr > 1.4 ? 1.5 : 1; this.resize();
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6 });
-    void fetch(`${BASE}modern/manifest.json`).then(r => r.json()).then((m: { units: Record<string, { size: number }>; buildings: Record<string, { size: number }> }) => { for (const [k, v] of Object.entries(m.units)) this.sizes[k] = v.size; for (const [k, v] of Object.entries(m.buildings)) this.sizes[`b:${k}`] = v.size; });
+    void fetch(`${BASE}modern/manifest.json`).then(r => r.json()).then((m: { units: Record<string, { size: number; oy: number }>; buildings: Record<string, { size: number }> }) => { for (const [k, v] of Object.entries(m.units)) { this.sizes[k] = v.size; this.lift[k] = v.oy; } for (const [k, v] of Object.entries(m.buildings)) this.sizes[`b:${k}`] = v.size; });
   }
+  /** How big a unit's picture is drawn, in game pixels (the file itself is twice that, for dense screens). */
+  sizeOf(sprite: string): number { return this.sizes[sprite] ?? 0; }
   resize(): void { this.canvas.width = Math.round(window.innerWidth * this.dpr); this.canvas.height = Math.round(window.innerHeight * this.dpr); }
   /** The picture for a name, loading it on first use; null until it has arrived. */
   image(path: string): HTMLImageElement | null {
@@ -85,7 +87,7 @@ export class View {
     const g = this.ctx, w = this.world, f = w.field, W = this.canvas.width, H = this.canvas.height; this.frame++;
     if (Math.abs(this.goalZoom - this.zoom) > 0.001) { this.zoom += (this.goalZoom - this.zoom) * 0.25; if (this.anchor) { const a = this.anchor; this.camX = (a.wx - a.wy) * HALF_W - a.px * this.dpr / this.zoom; this.camY = (a.wx + a.wy) * HALF_H - a.py * this.dpr / this.zoom; } } else this.anchor = null;
     if (this.frame % 4 === 1) this.see();
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0c0f14'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = this.zoom < 1;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0c0f14'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     const z = this.zoom, corners = [this.toWorld(0, 0), this.toWorld(window.innerWidth, 0), this.toWorld(0, window.innerHeight), this.toWorld(window.innerWidth, window.innerHeight)];
     const x0 = Math.max(0, Math.floor(Math.min(...corners.map(c => c[0])) - 2)), x1 = Math.min(w.w - 1, Math.ceil(Math.max(...corners.map(c => c[0])) + 2)), y0 = Math.max(0, Math.floor(Math.min(...corners.map(c => c[1])) - 2)), y1 = Math.min(w.h - 1, Math.ceil(Math.max(...corners.map(c => c[1])) + 2));
     const onScreen = (sx: number, sy: number, m: number) => sx > -m && sy > -m && sx < W + m && sy < H + m;
@@ -120,13 +122,13 @@ export class View {
           if (e.type === 'silo' && e.built >= 1) this.bar(sx, sy - (d.h * 16 + 42) * z, 46 * z, e.charge / (600 * 20), '#ff6b6b');
         } });
       } else {
-        const d = defOf(w, e), size = this.sizes[d.sprite] ?? 96, k = 1, oy = size <= 64 ? 0.78 : 0.7;
+        const d = defOf(w, e), size = this.sizes[d.sprite] ?? 96, k = 1, oy = this.lift[d.sprite] ?? 0.7;
         list.push({ d: e.x + e.y + (e.fly ? 40 : 0), draw: () => {
-          if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * this.dpr; g.beginPath(); g.ellipse(sx, sy, (d.armour === 'inf' ? 9 : 22) * z, (d.armour === 'inf' ? 5 : 11) * z, 0, 0, 7); g.stroke(); }
+          if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * this.dpr; g.beginPath(); g.ellipse(sx, sy, (d.armour === 'inf' ? 11 : 28) * z, (d.armour === 'inf' ? 6 : 14) * z, 0, 0, 7); g.stroke(); }
           const im = this.sprite(`modern/units/${d.sprite}.png`, colour);
           if (e.hidden) g.globalAlpha = 0.45;
-          if (im) g.drawImage(im, e.dir * size, 0, size, size, sx - size / 2 * z * k, sy - size * oy * z * k, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
-          g.globalAlpha = 1; const top = sy - (e.fly ? 62 : d.armour === 'inf' ? 30 : d.sea ? 40 : 30) * z;
+          if (im) g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight, sx - size / 2 * z * k, sy - size * oy * z * k, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
+          g.globalAlpha = 1; const top = sy - (e.fly ? 78 : d.armour === 'inf' ? 34 : d.sea ? 48 : 38) * z;
           if (sel || e.hp < e.max) this.bar(sx, top, (d.armour === 'inf' ? 16 : 30) * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
           if (e.kills >= 3) { g.fillStyle = e.kills >= 7 ? '#ffd24a' : '#d8d8d8'; g.font = `${9 * z}px sans-serif`; g.fillText(e.kills >= 7 ? '★★' : '★', sx - 6 * z, top - 3 * z); }
           if (d.role === 'harvester' && e.cargo > 0) this.bar(sx, top + 5 * z, 30 * z, e.cargo / 500, '#f2c94c');
@@ -174,7 +176,7 @@ export class View {
     const g = c.getContext('2d')!, w = this.world, S = c.width, k = S / Math.max(w.w, w.h), ox = (S - w.w * k) / 2, oy = (S - w.h * k) / 2;
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, S, S);
     if (!on) { g.fillStyle = '#7d8794'; g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText('Cần Trạm radar', S / 2, S / 2 - 4); g.fillText('và đủ điện', S / 2, S / 2 + 12); return; }
-    if (!this.miniBase) { const b = document.createElement('canvas'); b.width = w.w; b.height = w.h; const bg = b.getContext('2d')!; for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) { const i = y * w.w + x, o = w.field.object[i]; bg.fillStyle = o === O.TREE ? '#325830' : o === O.ROCK ? '#706c68' : o === O.HOUSE ? '#b06e54' : MINI[w.field.ground[i]]; bg.fillRect(x, y, 1, 1); } this.miniBase = b; }
+    if (!this.miniBase) { const b = document.createElement('canvas'); b.width = w.w; b.height = w.h; const bg = b.getContext('2d')!; for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) { const i = y * w.w + x, o = w.field.object[i]; bg.fillStyle = o === O.TREE ? '#325830' : o === O.ROCK ? '#706c68' : o === O.HOUSE ? '#7c8694' : MINI[w.field.ground[i]]; bg.fillRect(x, y, 1, 1); } this.miniBase = b; }
     g.imageSmoothingEnabled = false; g.drawImage(this.miniBase, ox, oy, w.w * k, w.h * k);
     g.fillStyle = '#e8ba3c'; for (const t of w.oreTiles) if (w.ore[t]) g.fillRect(ox + (t % w.w) * k, oy + Math.floor(t / w.w) * k, Math.max(1, k), Math.max(1, k));
     if (this.fogOn && !w.reveal) { const im = g.getImageData(0, 0, S, S), d = im.data; for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const x = Math.floor((px - ox) / k), y = Math.floor((py - oy) / k); if (x < 0 || y < 0 || x >= w.w || y >= w.h) continue; const i = y * w.w + x, m = this.visible[i] ? 1 : this.explored[i] ? 0.55 : 0.08, j = (py * S + px) * 4; d[j] *= m; d[j + 1] *= m; d[j + 2] *= m; } g.putImageData(im, 0, 0); }
