@@ -11,7 +11,7 @@ const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696
 const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean }
+interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean }
 
 export class View {
   ctx: CanvasRenderingContext2D; dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -76,6 +76,8 @@ export class View {
   }
   shown(e: Ent): boolean { const w = this.world; if (w.players[e.owner].team === w.players[this.me].team) return true; if (e.hidden && !w.reveal) return false; if (!this.fogOn || w.reveal) return true; const c = centre(e), i = Math.floor(c.y) * w.w + Math.floor(c.x); return e.b ? !!this.explored[i] : !!this.visible[i]; }
 
+  /** The flash where an order was given: green for a move, red for an attack. */
+  ping(x: number, y: number, attack: boolean): void { this.fx.push({ k: 'ping', x, y, tx: 0, ty: 0, r: 1.3, age: 0, life: 22, c: attack ? '#ff4d4d' : '#5dff7a', air: false }); }
   take(events: Event[]): void {
     for (const ev of events) {
       if (ev.k === 'shot') this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: ev.w === 'missile' || ev.w === 'he' ? 9 : 4, c: SHOT[ev.w] ?? '#fff', air: ev.air });
@@ -148,10 +150,19 @@ export class View {
     list.sort((a, b) => a.d - b.d); for (const it of list) it.draw();
     if (ghost) { const d = BUILDINGS[ghost.type]; this.footprint(ghost.x, ghost.y, d.w, d.h, ghost.ok ? 'rgba(120,255,140,.95)' : 'rgba(255,90,80,.95)', ghost.ok ? 'rgba(90,220,110,.35)' : 'rgba(230,70,60,.4)'); const im = this.image(`modern/buildings/${ghost.type}.png`), size = this.sizes[`b:${ghost.type}`] ?? 256, [sx, sy] = this.toScreen(ghost.x + d.w / 2, ghost.y + d.h / 2); if (im) { g.globalAlpha = 0.6; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1; } }
 
+    // Where the chosen troops are headed: a green line to a place, a red one to a target
+    g.lineWidth = 1.4 * this.dpr; g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineDashOffset = -this.frame * 0.6;
+    for (const id of selected) {
+      const e = w.byId.get(id); if (!e || e.b || e.owner !== this.me) continue; const o = e.order; let tx = 0, ty = 0, red = false;
+      if (o.k === 'move') { tx = o.x; ty = o.y; red = !!o.attack; } else if (o.k === 'attack') { const t = w.byId.get(o.id); if (!t || !this.shown(t)) continue; const c = centre(t); tx = c.x; ty = c.y; red = true; } else if (o.k === 'raze') { tx = o.x + 0.5; ty = o.y + 0.5; red = true; } else if (o.k === 'board') { const t = w.byId.get(o.id); if (!t) continue; tx = t.x; ty = t.y; } else continue;
+      const [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(tx, ty), lift = e.fly ? 50 * z : 6 * z; g.strokeStyle = red ? 'rgba(255,90,80,.85)' : 'rgba(110,255,130,.85)'; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(ax, ay - lift); g.lineTo(bx, by); g.stroke(); g.fillRect(bx - 2.5 * this.dpr, by - 2.5 * this.dpr, 5 * this.dpr, 5 * this.dpr);
+    }
+    g.setLineDash([]);
     // Shots and blasts
     for (const e of this.fx) {
       const t = e.age / e.life;
       if (e.k === 'line') { const lift = e.air ? 44 * z : 12 * z, [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(e.tx, e.ty); g.strokeStyle = e.c; g.globalAlpha = 1 - t * 0.6; g.lineWidth = (e.life > 4 ? 2.2 : 1.2) * this.dpr; g.beginPath(); if (e.life > 4) { const px = ax + (bx - ax) * t, py = ay - lift + (by - ay + lift) * t - Math.sin(t * Math.PI) * 26 * z, qx = ax + (bx - ax) * Math.max(0, t - 0.15), qy = ay - lift + (by - ay + lift) * Math.max(0, t - 0.15) - Math.sin(Math.max(0, t - 0.15) * Math.PI) * 26 * z; g.moveTo(qx, qy); g.lineTo(px, py); } else { g.moveTo(ax, ay - lift); g.lineTo(bx, by - 8 * z); } g.stroke(); g.globalAlpha = 1; }
+      else if (e.k === 'ping') { const [sx, sy] = this.toScreen(e.x, e.y), k = 1 - t; g.strokeStyle = e.c; g.lineWidth = 2 * this.dpr; g.globalAlpha = 0.35 + 0.65 * k; for (const m of [1, 0.55]) { g.beginPath(); g.ellipse(sx, sy, (0.15 + e.r * k * m) * HALF_W * z, (0.15 + e.r * k * m) * HALF_H * z, 0, 0, 7); g.stroke(); } for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, far = (0.5 + e.r * k) * 1.25, near = far - 0.3; g.beginPath(); g.moveTo(sx + Math.cos(a) * far * HALF_W * z, sy + Math.sin(a) * far * HALF_H * z); g.lineTo(sx + Math.cos(a) * near * HALF_W * z, sy + Math.sin(a) * near * HALF_H * z); g.stroke(); } g.globalAlpha = 1; }
       else if (e.k === 'mark') { const [sx, sy] = this.toScreen(e.x, e.y); g.strokeStyle = e.c; g.globalAlpha = 0.5 + 0.5 * Math.sin(e.age / 3); g.lineWidth = 2 * this.dpr; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
       else if (e.k === 'ring') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = e.c; g.globalAlpha = 0.7 * (1 - t); g.beginPath(); g.ellipse(sx, sy - 6 * z, e.r * HALF_W * z * (0.3 + t * 0.9), e.r * HALF_H * z * (0.3 + t * 0.9) * 1.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     }

@@ -70,7 +70,7 @@ ELITE = [  # code, country, troop, soldier(cloth, dark, hat, hatcol, weapon, pac
 ]
 def elite(a):
     cloth, dark, hat, hatcol, weapon = a[:5]; pack = a[5] if len(a) > 5 else None; extra = a[6] if len(a) > 6 else None
-    return S_(cloth, dark, hat, hatcol, weapon, pack, extra) + box(-0.01, 0, 0.30, 0.11, 0.18, 0.05, (40, 42, 44))   # body armour marks them out
+    return S_(cloth, dark, hat, hatcol, weapon, pack, extra, vest=(38, 40, 44)) + box(0.0, 0.1, 0.402, 0.05, 0.04, 0.012, (236, 200, 70)) + box(0.0, -0.1, 0.402, 0.05, 0.04, 0.012, (236, 200, 70))   # black body armour and gold shoulder tabs mark the elite
 GEAR = [  # code, name, class, model, sprite size, scale
  ('vn', 'Tên lửa bờ Bastion-P', 'xe', lambda: tel('forest', 4, 1.3, 0.085, 2, 1.0, False, BODY_D), 168, 0.95), ('us', 'Máy bay ném bom tàng hình B-2 Spirit', 'bay', flying_wing, 176, 0.9),
  ('ru', 'Tên lửa liên lục địa RS-28 Sarmat', 'xe', lambda: tel('forest', 8, 2.3, 0.15), 216, 0.9), ('cn', 'Tên lửa liên lục địa DF-41', 'xe', lambda: tel('forest', 8, 2.1, 0.13, canister=BODY_D), 200, 0.9),

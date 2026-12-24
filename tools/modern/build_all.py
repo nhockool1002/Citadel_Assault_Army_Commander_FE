@@ -17,12 +17,14 @@ move = lambda tris, dx, dy=0.0: [(t + np.array([dx, dy, 0]), c) for t, c in tris
 
 # ---------------- infantry ----------------
 SKIN, BOOT, GUN = (222,178,138), (46,42,40), (52,52,56)
-def soldier(cloth=(118,132,84), dark=(88,102,62), hat='helmet', hatcol=None, weapon='rifle', pack=None, extra=None):
-    cloth, dark = BODY, BODY_D; hatcol = hatcol if hat in ('beret', 'cap') and hatcol else dark; t = []
-    if pack: pack = ((70, 66, 58), pack[1])
+def soldier(cloth=(118,132,84), dark=(88,102,62), hat='helmet', hatcol=None, weapon='rifle', pack=None, extra=None, vest=None):
+    red = lambda c: c[0] > c[1] * 1.6 and c[0] > c[2] * 1.6   # reds would be repainted with the uniform: keep kit in other colours
+    cloth, dark = BODY, BODY_D; hatcol = hatcol if hatcol and not red(hatcol) else ((60, 64, 58) if hat != 'helmet' else dark); t = []
+    if pack and red(pack[0]): pack = ((70, 66, 58), pack[1])
+    vest = vest or dark
     for sd, fx in ((-1, 0.035), (1, -0.035)):   # a stride: one leg forward, one back
         t += box(fx + 0.012, sd*0.05, 0, 0.09, 0.062, 0.05, BOOT) + cyl((fx, sd*0.05, 0.05), (0, sd*0.045, 0.235), 0.036, dark, 7)
-    t += prism(0, 0, 0.215, 0.098, 0.185, cloth, 8, 0.8, 0.1) + box(0.012, 0, 0.275, 0.115, 0.165, 0.085, dark, 0.05) + box(0, 0, 0.222, 0.125, 0.175, 0.022, (52, 46, 40))
+    t += prism(0, 0, 0.215, 0.098, 0.185, cloth, 8, 0.8, 0.1) + prism(0, 0, 0.268, 0.106, 0.118, vest, 8, 0.82, 0.1) + box(0, 0, 0.222, 0.125, 0.175, 0.022, (52, 46, 40))
     t += box(0.0, 0.1, 0.372, 0.07, 0.05, 0.03, TEAM) + box(0.0, -0.1, 0.372, 0.07, 0.05, 0.03, TEAM)
     if pack: t += box(-0.095, 0, 0.235, 0.075, 0.15, pack[1], pack[0], 0.1)
     for sd in (-1, 1):
@@ -37,19 +39,23 @@ def soldier(cloth=(118,132,84), dark=(88,102,62), hat='helmet', hatcol=None, wea
     elif hat == 'hood': t += prism(0, 0, 0.44, 0.07, 0.06, hatcol, 10, 1, 0.35) + box(-0.04, 0, 0.22, 0.05, 0.2, 0.2, hatcol, 0.2)
     w = weapon
     if w == 'rifle': t += cyl((0.02, -0.05, 0.28), (0.22, 0.03, 0.33), 0.014, GUN, 6) + box(0.06, -0.02, 0.255, 0.03, 0.02, 0.05, GUN)
-    elif w == 'mg': t += cyl((0.0, -0.05, 0.27), (0.30, 0.02, 0.30), 0.018, GUN, 6) + box(0.10, -0.02, 0.22, 0.05, 0.04, 0.05, DARK) + cyl((0.26, 0.01, 0.30), (0.28, 0.05, 0.16), 0.006, GUN, 4) + cyl((0.26, 0.01, 0.30), (0.28, -0.03, 0.16), 0.006, GUN, 4)
-    elif w == 'rpg': t += cyl((-0.14, 0.09, 0.40), (0.20, 0.09, 0.42), 0.022, (96,110,72), 8) + prism(0.24, 0.09, 0.42, 0.001, 0.001, DARK, 4) + cyl((0.20, 0.09, 0.42), (0.30, 0.09, 0.425), 0.034, (70,84,54), 8)
+    elif w == 'mg': t += cyl((-0.02, -0.05, 0.27), (0.36, 0.02, 0.30), 0.024, GUN, 7) + box(0.10, -0.03, 0.2, 0.08, 0.07, 0.07, (86, 98, 66)) + cyl((0.2, 0, 0.3), (0.36, 0.02, 0.3), 0.032, DARK, 7) + cyl((0.26, 0.01, 0.30), (0.28, 0.05, 0.16), 0.006, GUN, 4) + cyl((0.26, 0.01, 0.30), (0.28, -0.03, 0.16), 0.006, GUN, 4)
+    elif w == 'rpg': t += cyl((-0.2, 0.09, 0.40), (0.2, 0.09, 0.425), 0.03, (96,110,72), 8) + cyl((-0.26, 0.09, 0.396), (-0.2, 0.09, 0.4), 0.042, DARK, 8) + cyl((0.2, 0.09, 0.425), (0.3, 0.09, 0.432), 0.048, (60,74,48), 8) + cyl((0.3, 0.09, 0.432), (0.37, 0.09, 0.436), 0.02, (60,74,48), 6)
     elif w == 'sniper': t += cyl((0.0, -0.05, 0.29), (0.36, 0.02, 0.33), 0.011, GUN, 6) + cyl((0.08, -0.03, 0.325), (0.18, -0.01, 0.335), 0.016, DARK, 6)
-    elif w == 'mortar': t += cyl((0.16, 0.0, 0.0), (0.26, 0.0, 0.30), 0.028, (80,84,80), 8) + prism(0.14, 0, 0, 0.07, 0.012, DARK, 8) + cyl((0.24, 0, 0.22), (0.32, 0.07, 0.0), 0.007, GUN, 4) + cyl((0.24, 0, 0.22), (0.32, -0.07, 0.0), 0.007, GUN, 4)
-    elif w == 'flame': t += cyl((-0.09, 0.04, 0.22), (-0.09, 0.04, 0.40), 0.03, (176,60,44), 8) + cyl((-0.09, -0.04, 0.22), (-0.09, -0.04, 0.40), 0.03, (176,60,44), 8) + cyl((0.02, -0.05, 0.28), (0.24, 0.02, 0.30), 0.012, GUN, 6) + prism(0.26, 0.025, 0.285, 0.02, 0.03, (240,150,50), 6)
-    elif w == 'manpads': t += cyl((-0.12, 0.09, 0.41), (0.24, 0.09, 0.44), 0.03, (86,100,66), 8) + box(0.10, 0.09, 0.36, 0.05, 0.03, 0.05, DARK)
-    elif w == 'tool': t += box(0.10, -0.06, 0.20, 0.08, 0.05, 0.07, YELLOW) + cyl((0.06, 0.08, 0.26), (0.18, 0.08, 0.38), 0.01, STEEL, 5)
-    elif w == 'medic': t += box(0.10, -0.06, 0.20, 0.08, 0.05, 0.07, WHITE) + box(0.10, -0.06, 0.27, 0.05, 0.02, 0.004, TEAM)
+    elif w == 'mortar': t += cyl((0.16, 0.0, 0.0), (0.28, 0.0, 0.36), 0.036, (80,84,80), 8) + prism(0.14, 0, 0, 0.09, 0.014, DARK, 8) + cyl((0.24, 0, 0.22), (0.32, 0.07, 0.0), 0.007, GUN, 4) + cyl((0.24, 0, 0.22), (0.32, -0.07, 0.0), 0.007, GUN, 4)
+    elif w == 'flame': t += cyl((-0.11, 0.05, 0.2), (-0.11, 0.05, 0.44), 0.042, (236,160,40), 8) + cyl((-0.11, -0.05, 0.2), (-0.11, -0.05, 0.44), 0.042, (236,160,40), 8) + cyl((-0.11, 0, 0.44), (0.0, -0.05, 0.3), 0.01, DARK, 4) + cyl((0.02, -0.05, 0.28), (0.24, 0.02, 0.30), 0.012, GUN, 6) + prism(0.26, 0.025, 0.285, 0.02, 0.03, (240,150,50), 6)
+    elif w == 'manpads': t += cyl((-0.16, 0.09, 0.41), (0.3, 0.09, 0.45), 0.026, (120,140,170), 8) + box(0.16, 0.09, 0.455, 0.1, 0.07, 0.06, (70,84,110)) + box(0.08, 0.09, 0.355, 0.05, 0.03, 0.06, DARK) + cyl((0.3, 0.09, 0.45), (0.33, 0.09, 0.452), 0.034, DARK, 8)
+    elif w == 'tool': t += box(0.11, -0.07, 0.17, 0.12, 0.07, 0.09, (60,90,150)) + cyl((0.05, 0.09, 0.24), (0.2, 0.09, 0.42), 0.014, STEEL, 5) + box(0.2, 0.09, 0.4, 0.05, 0.02, 0.05, STEEL)
+    elif w == 'medic': t += box(0.11, -0.07, 0.18, 0.11, 0.07, 0.09, WHITE) + box(0.11, -0.07, 0.271, 0.07, 0.02, 0.004, (30,150,80)) + box(0.11, -0.07, 0.271, 0.02, 0.05, 0.004, (30,150,80)) + box(0.062, 0, 0.3, 0.004, 0.07, 0.02, (30,150,80)) + box(0.062, 0, 0.285, 0.004, 0.02, 0.05, (30,150,80))
     elif w == 'smg': t += cyl((0.03, -0.04, 0.29), (0.16, 0.02, 0.31), 0.016, GUN, 6) + box(0.07, -0.01, 0.24, 0.025, 0.02, 0.05, GUN)
     elif w == 'satchel': t += cyl((0.03, -0.04, 0.29), (0.16, 0.02, 0.31), 0.014, GUN, 6) + box(0.03, 0.10, 0.20, 0.07, 0.04, 0.07, (120,96,60))
     elif w == 'binoc': t += box(0.07, 0, 0.42, 0.04, 0.07, 0.025, DARK) + cyl((-0.02, -0.08, 0.22), (0.02, -0.08, 0.44), 0.012, GUN, 5)
     if extra == 'chute': t += prism(0, 0, 0.62, 0.20, 0.07, WHITE, 12, 1, 0.5) + cyl((0, 0.15, 0.62), (0, 0.06, 0.40), 0.004, DARK, 3) + cyl((0, -0.15, 0.62), (0, -0.06, 0.40), 0.004, DARK, 3)
-    if extra == 'ghillie': t += box(-0.02, 0, 0.20, 0.14, 0.22, 0.20, (74,96,54), 0.3)
+    if extra == 'ghillie': t += box(-0.03, 0, 0.16, 0.2, 0.3, 0.26, (74,96,54), 0.35) + prism(0, 0, 0.44, 0.1, 0.07, (86,108,60), 7, 1, 0.5) + sum((box(-0.06 + i * 0.04, s_ * 0.15, 0.1, 0.05, 0.04, 0.12, (60,82,46)) for i in range(3) for s_ in (-1, 1)), [])
+    if extra == 'belt': t += cyl((0.06, -0.09, 0.26), (0.03, 0.09, 0.39), 0.018, (200,170,70), 5) + box(-0.1, 0, 0.24, 0.07, 0.16, 0.14, (86,98,66), 0.1)
+    if extra == 'rockets': t += sum((cyl((-0.1, y, 0.24), (-0.1, y, 0.47), 0.022, (96,110,72), 6) + prism(-0.1, y, 0.47, 0.03, 0.05, (60,74,48), 6, 1, 0.9) for y in (-0.05, 0.02)), [])
+    if extra == 'shells': t += box(-0.1, 0, 0.23, 0.07, 0.17, 0.16, (120,110,84)) + sum((prism(-0.1, y, 0.39, 0.02, 0.05, (200,170,70), 5, 1, 0.8) for y in (-0.05, 0, 0.05)), [])
+    if extra == 'nvg': t += box(0.05, 0, 0.445, 0.03, 0.07, 0.022, (30,30,34)) + box(0.068, 0.018, 0.448, 0.006, 0.02, 0.016, (90,230,120)) + box(0.068, -0.018, 0.448, 0.006, 0.02, 0.016, (90,230,120))
     if extra == 'radio': t += cyl((-0.07, 0.05, 0.37), (-0.07, 0.05, 0.62), 0.005, DARK, 3)
     return t
 
@@ -226,10 +232,10 @@ def tile(kind, seed):
 
 S_ = soldier
 UNITS = [  # id, Vietnamese name, model, sprite size, scale
- ('rifleman', 'Lính bộ binh', lambda: S_(), 48, 1.7), ('mg', 'Lính súng máy', lambda: S_(weapon='mg', pack=((70,84,54), 0.1)), 56, 1.7), ('antitank', 'Lính chống tăng', lambda: S_(weapon='rpg'), 56, 1.7),
- ('sniper', 'Lính bắn tỉa', lambda: S_((92,112,66), (66,86,48), 'boonie', weapon='sniper', extra='ghillie'), 56, 1.7), ('mortar', 'Lính súng cối', lambda: S_(weapon='mortar'), 56, 1.7), ('flamer', 'Lính phun lửa', lambda: S_((120,120,110), (90,90,84), weapon='flame'), 56, 1.7),
- ('manpads', 'Lính phòng không vác vai', lambda: S_(weapon='manpads'), 56, 1.7), ('engineer', 'Công binh', lambda: S_((150,140,100), (110,104,76), 'helmet', YELLOW, 'tool'), 48, 1.7), ('medic', 'Quân y', lambda: S_((150,156,140), (112,118,104), 'helmet', WHITE, 'medic'), 48, 1.7),
- ('scout', 'Trinh sát', lambda: S_((104,120,80), (76,92,58), 'cap', weapon='binoc', extra='radio'), 48, 1.7), ('commando', 'Đặc nhiệm', lambda: S_((60,64,66), (42,44,46), 'beret', (40,60,44), 'smg', ((40,42,44), 0.12)), 48, 1.7), ('para', 'Lính dù', lambda: S_(hat='beret', hatcol=(140,40,40), pack=((90,100,70), 0.16), extra='chute'), 64, 1.5),
+ ('rifleman', 'Lính bộ binh', lambda: S_(), 48, 1.7), ('mg', 'Lính súng máy', lambda: S_(hat='cap', hatcol=(58, 62, 56), weapon='mg', vest=(86, 98, 66), extra='belt'), 56, 1.7), ('antitank', 'Lính chống tăng', lambda: S_(hatcol=(70, 84, 54), weapon='rpg', vest=(70, 84, 54), extra='rockets'), 56, 1.7),
+ ('sniper', 'Lính bắn tỉa', lambda: S_(hat='boonie', hatcol=(74, 96, 54), weapon='sniper', extra='ghillie'), 56, 1.7), ('mortar', 'Lính súng cối', lambda: S_(hatcol=(120, 110, 84), weapon='mortar', vest=(120, 110, 84), extra='shells'), 56, 1.7), ('flamer', 'Lính phun lửa', lambda: S_(hat='hood', hatcol=(48, 48, 52), weapon='flame', vest=(56, 56, 60)), 56, 1.7),
+ ('manpads', 'Lính phòng không vác vai', lambda: S_(hat='cap', hatcol=(84, 100, 128), weapon='manpads', vest=(84, 100, 128)), 56, 1.7), ('engineer', 'Công binh', lambda: S_(hatcol=YELLOW, weapon='tool', vest=(240, 200, 60)), 48, 1.7), ('medic', 'Quân y', lambda: S_(hatcol=WHITE, weapon='medic', vest=WHITE, pack=(WHITE, 0.16)), 48, 1.7),
+ ('scout', 'Trinh sát', lambda: S_(hat='boonie', hatcol=(160, 146, 104), weapon='binoc', vest=(160, 146, 104), extra='radio'), 48, 1.7), ('commando', 'Đặc nhiệm', lambda: S_(hat='hood', hatcol=(30, 32, 36), weapon='smg', vest=(30, 32, 36), pack=((30, 32, 36), 0.12), extra='nvg'), 48, 1.7), ('para', 'Lính dù', lambda: S_(hat='beret', hatcol=(110, 160, 220), pack=((232, 232, 224), 0.2), vest=(110, 160, 220)), 48, 1.7),
  ('harvester', 'Xe khai thác', lambda: apc('tan', 4, 1.05, 'harvest', tracked=True), 104, 0.95), ('recon', 'Xe trinh sát', lambda: apc('olive', 2, 0.74, 'mg'), 88, 1.0), ('apc', 'Xe bọc thép chở quân', lambda: apc('olive', 4, 1.0, 'mg'), 100, 0.95), ('ifv', 'Xe chiến đấu bộ binh', lambda: apc('olive', 4, 1.0, 'cannon', tracked=True), 100, 0.95),
  ('light_tank', 'Xe tăng hạng nhẹ', lambda: tank('olive', 0.9, 0.54, 0.17, 0.21, 0.13, 0.5, 0.025), 96, 0.95), ('mbt', 'Xe tăng chủ lực', lambda: tank(), 104, 0.95), ('heavy_tank', 'Xe tăng hạng nặng', lambda: tank('olive', 1.16, 0.68, 0.23, 0.29, 0.17, 0.7, 0.04, skirts=True), 112, 0.95), ('tank_destroyer', 'Pháo chống tăng tự hành', lambda: casemate(), 112, 0.95),
  ('spg', 'Pháo tự hành', lambda: spg(), 112, 0.95), ('mlrs', 'Pháo phản lực', lambda: spg(rockets=12, tracked=False), 104, 0.95), ('flame_tank', 'Xe phun lửa', lambda: apc('olive', 4, 0.98, 'flame', tracked=True), 104, 0.95), ('spaag', 'Xe phòng không', lambda: apc('olive', 4, 0.96, 'aa', tracked=True), 100, 0.95),
