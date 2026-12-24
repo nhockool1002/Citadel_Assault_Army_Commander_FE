@@ -5,13 +5,13 @@ export type UnitType = 'cart' | 'militia' | 'spearman' | 'archer' | 'shield' | '
 export type Faction = 'trieu_dinh' | 'thuong_hoi' | 'nghia_quan' | 'quan_phiet';
 export interface FactionDef { name: string; regime: string; note: string; /** Multipliers: tax, what a cart carries, soldiers' health, training time, building health. */ tax: number; load: number; unitHp: number; train: number; buildingHp: number; housePop: number }
 export const FACTIONS: Record<Faction, FactionDef> = {
-  trieu_dinh: { name: 'Triều Đình', regime: 'Quân chủ', note: 'Vua và quan lại. Thuế +50%, công trình bền hơn 15%. Quân riêng: Cấm vệ quân, Ngự tiễn thủ.', tax: 1.5, load: 1, unitHp: 1, train: 1, buildingHp: 1.15, housePop: 0 },
+  trieu_dinh: { name: 'Triều Đình', regime: 'Quân chủ', note: 'Vua và quan lại. Thuế +40%, công trình bền hơn 15%. Quân riêng: Cấm vệ quân, Ngự tiễn thủ.', tax: 1.4, load: 1, unitHp: 1, train: 1, buildingHp: 1.15, housePop: 0 },
   thuong_hoi: { name: 'Thương Hội', regime: 'Cộng hoà thương nhân', note: 'Hội buôn cầm quyền. Xe thồ chở nhiều hơn 40%. Quân riêng: Lính đánh thuê (chỉ tốn vàng, ra nhanh), Hoả mai binh.', tax: 1, load: 1.4, unitHp: 1, train: 1, buildingHp: 1, housePop: 0 },
-  nghia_quan: { name: 'Nghĩa Quân', regime: 'Công xã nông dân', note: 'Dân cày tự cầm quyền. Luyện quân nhanh hơn 20%, mỗi nhà thêm 5 chỗ quân. Quân riêng: Nông binh (rất rẻ), Du kích.', tax: 1, load: 1, unitHp: 1, train: 0.8, buildingHp: 1, housePop: 5 },
+  nghia_quan: { name: 'Nghĩa Quân', regime: 'Công xã nông dân', note: 'Dân cày tự cầm quyền. Luyện quân nhanh hơn 28%, mỗi nhà thêm 5 chỗ quân. Quân riêng: Nông binh (rất rẻ), Du kích.', tax: 1, load: 1, unitHp: 1, train: 0.72, buildingHp: 1, housePop: 5 },
   quan_phiet: { name: 'Quân Phiệt', regime: 'Tướng lĩnh cát cứ', note: 'Kẻ mạnh làm chủ. Lính khoẻ hơn 15%, nhưng thuế chỉ còn 70%. Quân riêng: Thiết kỵ, Tử sĩ.', tax: 0.7, load: 1, unitHp: 1.15, train: 1, buildingHp: 1, housePop: 0 },
 };
 export const FACTION_IDS = Object.keys(FACTIONS) as Faction[];
-export type BuildingType = 'hall' | 'house' | 'storehouse' | 'barracks' | 'stable' | 'workshop' | 'tower';
+export type BuildingType = 'hall' | 'house' | 'storehouse' | 'barracks' | 'stable' | 'workshop' | 'tower' | 'wall' | 'gate';
 export interface Cost { gold: number; wood: number }
 
 export interface UnitDef {
@@ -56,6 +56,8 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   barracks: { name: 'Nhà luyện binh', hp: 1250, cost: { gold: 150, wood: 90 }, time: 400, size: [8, 4], sight: 6, sprite: 'barracks_1', looks: ['barracks_1', 'barracks_2', 'barracks_3'], hint: 'Ra bộ binh và cung thủ.' },
   stable: { name: 'Chuồng ngựa', hp: 1000, cost: { gold: 200, wood: 130 }, time: 500, size: [5, 4], sight: 6, sprite: 'stable_1', looks: ['stable_1', 'stable_2', 'stable_3'], needs: 'barracks', hint: 'Ra kỵ binh; mở khoá khiên binh.' },
   workshop: { name: 'Xưởng công thành', hp: 1000, cost: { gold: 250, wood: 220 }, time: 600, size: [5, 4], sight: 6, sprite: 'workshop_1', looks: ['workshop_1', 'workshop_2', 'workshop_3'], needs: 'stable', hint: 'Ra xe húc và pháo.' },
+  wall: { name: 'Tường thành', hp: 900, cost: { gold: 5, wood: 25 }, time: 70, size: [1, 1], sight: 2, sprite: '', hint: 'Chặn mọi quân. Nhấn giữ và kéo để xây cả dãy. Xe húc và pháo phá tường nhanh nhất.' },
+  gate: { name: 'Cổng thành', hp: 1300, cost: { gold: 40, wood: 70 }, time: 160, size: [1, 1], sight: 4, sprite: '', hint: 'Quân bạn và đồng minh đi qua được, địch thì không.' },
   tower: { name: 'Tháp canh', hp: 750, cost: { gold: 110, wood: 90 }, time: 300, size: [2, 2], sight: 9, sprite: 'corner_tower', scale: 0.5, needs: 'barracks', attack: { damage: 15, range: 7, cooldown: 24 }, hint: 'Tự bắn địch trong tầm.' },
 };
 export const BUILDING_TYPES = Object.keys(BUILDINGS) as BuildingType[];

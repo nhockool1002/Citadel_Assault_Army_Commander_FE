@@ -72,3 +72,16 @@ describe('upgrades', () => {
     expect(three.ticks).toBeLessThan(one.ticks * 0.75); expect(three.hp).toBeGreaterThan(one.hp);
   });
 });
+
+describe('walls and gates', () => {
+  it('a gate lets its own team through and nobody else', () => {
+    const w = createWorld(setup(0, [[1, 'easy'], [2, 'easy']])); w.players[1].ai = null; w.players[2].ai = null; w.players[1].gold = w.players[1].wood = 99999;
+    const s0 = w.map.starts[0], y = s0.y + 9;
+    // A wall right across the map in front of the first base, with one gate in it
+    for (let x = 0; x < w.w; x++) { if (w.blocked[x * w.h + y]) continue; w.blocked[x * w.h + y] = x === s0.x ? 2 + w.players[1].team : 1; }
+    const inside = [s0.x + 0.5, y - 2.5], outside = [s0.x, y + 3];
+    const mine = findPath(w, inside[0], inside[1], outside[0], outside[1], 1, 1, 60000, w.players[1].team).slice(-2), theirs = findPath(w, inside[0], inside[1], outside[0], outside[1], 1, 1, 60000, w.players[2].team).slice(-2);
+    expect(Math.hypot(mine[0] - outside[0], mine[1] - outside[1])).toBeLessThan(1.5);
+    expect(theirs.length === 0 || theirs[1] < y).toBe(true);
+  });
+});

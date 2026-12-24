@@ -4,10 +4,9 @@ import { tintReds } from '../engine/tint';
 import { drawCharacter, type CharPose } from '../render/characters';
 import { BUILDINGS, UNITS, spriteOf, upgradeTime, type BuildingType, type Faction, type UnitType } from './data';
 import { drawHair, lookOf } from '../render/looks';
-import { drawWork } from '../render/work';
-import type { Citizen } from '../world/citizens';
+import { drawWork, type Citizen } from '../render/work';
 import { BRIDGE, DIRT, FOREST, ROCK, WATER } from './map';
-import { BUILDING, MINE, SPAN, UNIT, cx, cy, type Ent, type Event, type World } from './sim';
+import { BUILDING, MINE, SPAN, UNIT, cx, cy, near, type Ent, type Event, type World } from './sim';
 
 const TW = 64, TH = 32, CHUNK = 16;
 const GRASS_SHADES = ['#6c8c3c', '#6a8a3b', '#6e8e3d', '#688839'], DIRT_SHADES = ['#8a7350', '#836c4b'], WATER_SHADES = ['#3f7a8c', '#3a7386', '#458294'];
@@ -37,6 +36,10 @@ export class View {
   private effects: Effect[] = [];
   private mini: ImageData | null = null;
   private walkers: Walker[] = [];
+  /** The fallen, and the scorched ground where a building stood: they fade with time. */
+  private bodies: Array<{ x: number; y: number; type: string; owner: number; dir: number; at: number }> = [];
+  private scars: Array<{ x: number; y: number; r: number; at: number }> = [];
+  private readonly around: Ent[] = [];
   /** For each bridge tile: which way the bridge runs, and whether the tile is on its far or near edge. */
   private spans = new Map<number, { axis: 'x' | 'y'; far: boolean; near: boolean; first: boolean; last: boolean }>();
   private homes = new Map<number, number>();
@@ -94,7 +97,11 @@ export class View {
   addEvents(events: Event[]): void {
     for (const e of events) {
       if (e.k === 'shot') this.effects.push({ k: 'shot', x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: e.big ? 0.5 : 0.22, big: e.big });
-      else if (e.k === 'die') this.effects.push({ k: 'puff', x0: e.x, y0: e.y, x1: e.x, y1: e.y, t: 0, life: e.building ? 0.9 : 0.4, big: e.building });
+      else if (e.k === 'die') {
+        this.effects.push({ k: 'puff', x0: e.x, y0: e.y, x1: e.x, y1: e.y, t: 0, life: e.building ? 0.9 : 0.4, big: e.building });
+        if (e.building) { if (e.w > 1 && e.type !== 'bridge') this.scars.push({ x: e.x, y: e.y, r: e.w, at: this.time }); }
+        else if (e.type !== 'cart' && e.type !== 'ram' && e.type !== 'cannon' && this.bodies.length < 300) this.bodies.push({ x: e.x, y: e.y, type: e.type, owner: e.owner, dir: e.dir, at: this.time });
+      }
     }
   }
 
@@ -136,6 +143,34 @@ export class View {
     };
     if (span?.far) rail(fa0, fa1);
     if (span?.near) rail(nb0, nb1);
+  }
+  /** A stone block of wall, or a gate: drawn here, since they are too plain to need a picture. */
+  private block(g: CanvasRenderingContext2D, x: number, y: number, gate: boolean, colour: string, alpha = 1): void {
+    const o = this.px(x, y), h = gate ? 30 : 22, T = [o.x, o.y], R = [o.x + TW / 2, o.y + TH / 2], B = [o.x, o.y + TH], L = [o.x - TW / 2, o.y + TH / 2];
+    const face = (pts: number[][], fill: string) => { g.fillStyle = fill; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); }, up = (p: number[], by = h) => [p[0], p[1] - by];
+    g.globalAlpha = alpha;
+    face([L, B, up(B), up(L)], '#8f8474'); face([B, R, up(R), up(B)], '#766c60'); face([up(T), up(R), up(B), up(L)], '#b4a894');
+    g.fillStyle = 'rgba(38,26,40,.35)'; for (let k = 6; k < h; k += 7) { g.fillRect(L[0], L[1] - k + (k % 2 ? 0 : 0), 1, 1); } // courses of stone
+    for (let k = 1; k < 3; k++) { g.strokeStyle = 'rgba(38,26,40,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L[0], L[1] - k * 7); g.lineTo(B[0], B[1] - k * 7); g.lineTo(R[0], R[1] - k * 7); g.stroke(); }
+    // Battlements: a merlon at each end of the top
+    for (const c of [up(L), up(R), up(T), up(B)]) { g.fillStyle = '#261a28'; g.fillRect(c[0] - 5, c[1] - 9, 10, 9); g.fillStyle = '#c4b8a4'; g.fillRect(c[0] - 4, c[1] - 8, 8, 4); g.fillStyle = '#8f8474'; g.fillRect(c[0] - 4, c[1] - 4, 8, 4); }
+    if (gate) { // doors on both visible faces, in the owner's colour
+      face([[L[0] + 9, L[1] + 4], [B[0] - 7, B[1] - 4], [B[0] - 7, B[1] - 22], [L[0] + 9, L[1] - 14]], '#261a28'); face([[L[0] + 11, L[1] + 5], [B[0] - 9, B[1] - 4], [B[0] - 9, B[1] - 19], [L[0] + 11, L[1] - 10]], colour);
+      face([[B[0] + 7, B[1] - 4], [R[0] - 9, R[1] + 4], [R[0] - 9, R[1] - 14], [B[0] + 7, B[1] - 22]], '#261a28'); face([[B[0] + 9, B[1] - 4], [R[0] - 11, R[1] + 5], [R[0] - 11, R[1] - 10], [B[0] + 9, B[1] - 19]], colour);
+    }
+    g.globalAlpha = 1;
+  }
+  /** A picture of a wall or gate for the build buttons. */
+  blockIcon(gate: boolean, colour: string): string { const c = document.createElement('canvas'); c.width = 72; c.height = 64; const g = c.getContext('2d')!; g.translate(36 - this.px(0, 0).x, 24); this.block(g, 0, 0, gate, colour); return c.toDataURL(); }
+  /** Where something sorts among the things standing up: by depth, but never the wrong side of a building beside it. */
+  private depth(x: number, y: number): number {
+    let key = x + y;
+    for (const b of near(this.w, x, y, 5, this.around)) {
+      if (b.kind !== BUILDING || b.w < 2) continue;
+      const bKey = b.x + b.w + b.y + b.h - 1, front = (x >= b.x + b.w && y >= b.y - 0.5) || (y >= b.y + b.h && x >= b.x - 0.5);
+      if (!front && key >= bKey) key = bKey - 0.01; else if (front && key <= bKey) key = bKey + 0.01;
+    }
+    return key;
   }
   private pose(e: Ent): CharPose {
     const base = { dir: e.dir, moving: e.moving, phase: e.moving ? this.time * 9 + e.id : 0 };
@@ -224,6 +259,12 @@ export class View {
       if (!onScreen(a * CHUNK + CHUNK / 2, b * CHUNK + CHUNK / 2, CHUNK)) continue;
       g.drawImage(this.chunk(a, b), (a * CHUNK - (b * CHUNK + CHUNK)) * (TW / 2), (a * CHUNK + b * CHUNK) * (TH / 2));
     }
+    // Scorched ground where buildings fell
+    for (let i = this.scars.length - 1; i >= 0; i--) {
+      const sc = this.scars[i], age = this.time - sc.at; if (age > 120) { this.scars.splice(i, 1); continue; }
+      const p = this.px(sc.x, sc.y); g.fillStyle = `rgba(30,22,26,${0.55 * (1 - age / 120)})`; g.beginPath(); g.ellipse(p.x, p.y, sc.r * 22, sc.r * 11, 0, 0, 6.283); g.fill();
+      g.fillStyle = `rgba(90,80,84,${0.8 * (1 - age / 120)})`; for (let k = 0; k < 9; k++) g.fillRect(p.x + (hash2(k, i) - 0.5) * sc.r * 36, p.y + (hash2(i, k) - 0.5) * sc.r * 18, 5, 3);
+    }
     // Rings under what is selected, and the footprint of what is being placed
     for (const id of selected) {
       const e = w.byId.get(id); if (!e) continue;
@@ -245,12 +286,15 @@ export class View {
       if (!onScreen(cx(e), cy(e), 8)) continue;
       const friend = e.owner > 0 && w.players[e.owner].team === this.team;
       if (!friend && !this.canSee(e)) continue;
-      if (e.kind === UNIT) { const p = this.px(e.x, e.y); draws.push({ key: e.x + e.y, draw: () => { this.drawUnit(g, e, Math.round(p.x), Math.round(p.y)); if (selected.has(e.id) || w.tick - e.hitAt < 60) this.bar(p.x, p.y - (e.type === 'cavalry' ? 50 : 40), 18, e.hp / e.maxHp); } }); }
+      if (e.kind === UNIT) { const p = this.px(e.x, e.y); draws.push({ key: this.depth(e.x, e.y), draw: () => { this.drawUnit(g, e, Math.round(p.x), Math.round(p.y)); if (selected.has(e.id) || w.tick - e.hitAt < 60) this.bar(p.x, p.y - (e.type === 'cavalry' ? 50 : 40), 18, e.hp / e.maxHp); } }); }
       else if (e.kind === BUILDING) {
         const d = BUILDINGS[e.type as BuildingType], s = this.assets.sprites[spriteOf(e.type as BuildingType, e.look, w.players[e.owner].faction, e.level)] ?? this.assets.sprites[d.sprite], sc = d.scale ?? 1, colour = w.players[e.owner].colour;
         draws.push({ key: e.x + e.w + e.y + e.h - 1, draw: () => {
-          if (s) { const o = this.px(e.x + (e.w - s.fw * sc) / 2, e.y + (e.h - s.fh * sc) / 2); g.globalAlpha = e.build ? 0.55 : 1; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; }
-          const f = this.px(e.x + e.w + 0.2, e.y + e.h + 0.2); g.fillStyle = '#261a28'; g.fillRect(f.x, f.y - 30, 2, 30); g.fillStyle = colour; g.fillRect(f.x + 2, f.y - 30, 12, 8); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(f.x + 2, f.y - 24, 12, 2);
+          const plain = e.type === 'wall' || e.type === 'gate';
+          if (plain) this.block(g, e.x, e.y, e.type === 'gate', colour, e.build ? 0.55 : 1);
+          else if (s) { const o = this.px(e.x + (e.w - s.fw * sc) / 2, e.y + (e.h - s.fh * sc) / 2); g.globalAlpha = e.build ? 0.55 : 1; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; }
+          const f = this.px(e.x + e.w + 0.2, e.y + e.h + 0.2);
+          if (!plain) { g.fillStyle = '#261a28'; g.fillRect(f.x, f.y - 30, 2, 30); g.fillStyle = colour; g.fillRect(f.x + 2, f.y - 30, 12, 8); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(f.x + 2, f.y - 24, 12, 2); }
           const top = this.px(e.x + e.w / 2, e.y + e.h / 2);
           for (let k = 1; k < e.level; k++) { g.fillStyle = '#261a28'; g.fillRect(f.x + 1 + k * 7 - 7, f.y - 40, 6, 6); g.fillStyle = '#ffd96a'; g.fillRect(f.x + 2 + k * 7 - 7, f.y - 39, 4, 4); }
           if (e.upgrade) this.bar(top.x, top.y - 28, 40, 1 - e.upgrade / upgradeTime(e.type as BuildingType, e.level), '#ffd96a');
@@ -261,12 +305,18 @@ export class View {
       } else if (e.kind === MINE) { const p = this.px(e.x + 1, e.y + 1); draws.push({ key: e.x + e.y + 3, draw: () => { g.fillStyle = '#5c5560'; g.fillRect(p.x - 22, p.y - 16, 44, 22); g.fillStyle = '#7d7580'; g.fillRect(p.x - 18, p.y - 26, 34, 14); g.fillStyle = '#261a28'; g.fillRect(p.x - 7, p.y - 10, 14, 16); g.fillStyle = '#ffd96a'; for (let k = 0; k < 6; k++) g.fillRect(p.x - 18 + hash2(e.id, k) * 34, p.y - 24 + hash2(k, e.id) * 22, 4, 3); g.fillStyle = '#c9a03a'; g.fillRect(p.x - 4, p.y + 2, 8, 3); } }); }
       else if (e.kind === SPAN && (selected.has(e.id) || e.hp < e.maxHp)) { const p = this.px(cx(e), cy(e)); draws.push({ key: 1e6, draw: () => this.bar(p.x, p.y - 10, 40, e.hp / e.maxHp) }); }
     }
+    for (let i = this.bodies.length - 1; i >= 0; i--) {
+      const b = this.bodies[i], age = this.time - b.at; if (age > 14) { this.bodies.splice(i, 1); continue; }
+      if (!onScreen(b.x, b.y) || (this.fogOn && !this.visible[Math.floor(b.x) * H + Math.floor(b.y)])) continue;
+      const p = this.px(b.x, b.y), fake = { id: i, owner: b.owner, type: b.type, dir: b.dir, moving: false } as Ent;
+      draws.push({ key: b.x + b.y - 0.3, draw: () => { g.globalAlpha = age > 10 ? 1 - (age - 10) / 4 : 1; g.fillStyle = 'rgba(140,36,38,.5)'; g.beginPath(); g.ellipse(p.x, p.y, 9, 4, 0, 0, 6.283); g.fill(); drawCharacter(g, this.assets.chars, Math.round(p.x), Math.round(p.y), { ...this.pose(fake), mount: undefined, fall: Math.min(1, age * 4), noShadow: true }); g.globalAlpha = 1; } });
+    }
     for (const k of this.walkers) {
       if (!onScreen(k.x, k.y) || (this.fogOn && !this.visible[Math.floor(k.x) * H + Math.floor(k.y)])) continue;
       const p = this.px(k.x, k.y), c = k.who;
-      draws.push({ key: k.x + k.y, draw: () => { const look = lookOf(this.assets.chars, c); drawCharacter(g, this.assets.chars, Math.round(p.x), Math.round(p.y), { variant: c.variant, dir: c.dir, moving: c.moving, phase: c.phase, sheet: look.sheet }); drawHair(g, Math.round(p.x), Math.round(p.y), look, c.dir); drawWork(g, Math.round(p.x), Math.round(p.y), c); } });
+      draws.push({ key: this.depth(k.x, k.y), draw: () => { const look = lookOf(this.assets.chars, c); drawCharacter(g, this.assets.chars, Math.round(p.x), Math.round(p.y), { variant: c.variant, dir: c.dir, moving: c.moving, phase: c.phase, sheet: look.sheet }); drawHair(g, Math.round(p.x), Math.round(p.y), look, c.dir); drawWork(g, Math.round(p.x), Math.round(p.y), c); } });
     }
-    if (ghost) { const d = BUILDINGS[ghost.type], s = this.assets.sprites[spriteOf(ghost.type, ghost.look, ghost.faction)], sc = d.scale ?? 1; if (s) draws.push({ key: ghost.x + d.size[0] + ghost.y + d.size[1] - 1, draw: () => { const o = this.px(ghost.x + (d.size[0] - s.fw * sc) / 2, ghost.y + (d.size[1] - s.fh * sc) / 2); g.globalAlpha = 0.6; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; } }); }
+    if (ghost) { const d = BUILDINGS[ghost.type], s = this.assets.sprites[spriteOf(ghost.type, ghost.look, ghost.faction)], sc = d.scale ?? 1; if (ghost.type === 'wall' || ghost.type === 'gate') draws.push({ key: ghost.x + ghost.y + 1, draw: () => this.block(g, ghost.x, ghost.y, ghost.type === 'gate', '#b8f26a', 0.6) }); else if (s) draws.push({ key: ghost.x + d.size[0] + ghost.y + d.size[1] - 1, draw: () => { const o = this.px(ghost.x + (d.size[0] - s.fw * sc) / 2, ghost.y + (d.size[1] - s.fh * sc) / 2); g.globalAlpha = 0.6; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; } }); }
     draws.sort((a, b) => a.key - b.key);
     for (const d of draws) d.draw();
     // Arrows, shot and dust

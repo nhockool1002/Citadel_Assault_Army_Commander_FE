@@ -20,6 +20,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0a14; col
 .rts-side .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; overflow: auto; }
 .rts-sel[hidden] { display: none; }
 .rts-sel .up { color: var(--gold); padding: 0 6px !important; }
+.rts-guide { position: fixed; left: 8px; top: 48px; width: 300px; padding: 8px 10px; background: rgba(42,32,48,.92); border: 2px solid var(--line); z-index: 3; font-size: 12px; } .rts-guide[hidden] { display: none; }
+.rts-guide ol { margin: 6px 0 0; padding-left: 18px; } .rts-guide li { margin: 3px 0; color: var(--paper); } .rts-guide li.done { color: var(--leaf); text-decoration: line-through; } .rts-guide button { float: right; padding: 0 7px !important; }
 .rts-hover { position: fixed; z-index: 4; pointer-events: none; padding: 5px 9px; background: rgba(26,20,32,.95); border: 2px solid var(--line); font-size: 12px; line-height: 1.4; white-space: nowrap; } .rts-hover[hidden] { display: none; }
 .rts-side .grid button { overflow: hidden; position: relative; height: 80px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-size: 11px; line-height: 1.1; }
 .rts-side .grid button span { display: block; max-height: 2.2em; overflow: hidden; }

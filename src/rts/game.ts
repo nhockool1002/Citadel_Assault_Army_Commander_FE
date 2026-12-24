@@ -11,24 +11,28 @@ import { spriteOf } from './data';
 const SWORD = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M3 3l4 1 15 15-3 3L4 7z" fill="#e8e4dc" stroke="#1a1420" stroke-width="1.5"/><path d="M17 24l7-7 2 2-3 3 5 5-2 2-5-5-2 2z" fill="#c9a03a" stroke="#1a1420" stroke-width="1.5"/></svg>')}") 3 3, crosshair`;
 /** The testing menu shows in development builds, or when the site is built with VITE_DEV_MENU=1. */
 const DEV = import.meta.env.DEV || import.meta.env.VITE_DEV_MENU === '1';
+export const SAVE_KEY = 'cong-thanh.save';
 export interface MatchResult { won: boolean; world: World; me: number; seconds: number }
-const KEYS: Record<string, string> = { hall: 'L', house: 'N', storehouse: 'K', barracks: 'B', stable: 'G', workshop: 'X', tower: 'T', cart: 'C', militia: 'D', spearman: 'F', archer: 'R', shield: 'E', cavalry: 'V', ram: 'U', cannon: 'P', guard: 'J', bowman: 'I', mercenary: 'M', musketeer: 'O', levy: 'W', skirmisher: 'Y', ironrider: 'Z', zealot: 'M' };
+const KEYS: Record<string, string> = { hall: 'L', house: 'N', storehouse: 'K', barracks: 'B', stable: 'G', workshop: 'X', tower: 'T', wall: '[', gate: ']', cart: 'C', militia: 'D', spearman: 'F', archer: 'R', shield: 'E', cavalry: 'V', ram: 'U', cannon: 'P', guard: 'J', bowman: 'I', mercenary: 'M', musketeer: 'O', levy: 'W', skirmisher: 'Y', ironrider: 'Z', zealot: 'M' };
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** One battle on screen: runs the world forward, turns mouse and keys into commands, and keeps the panels up to date. */
-export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, assets: Assets, setup: Setup, me: number, fog: boolean): Promise<MatchResult> {
-  const w = createWorld(setup), team = w.players[me].team, view = new View(canvas, w, assets, team);
+export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, assets: Assets, setup: Setup, me: number, fog: boolean, resume?: { tick: number; log: Array<[number, Command[]]> }): Promise<MatchResult> {
+  const w = createWorld(setup);
+  // A saved battle is its commands: play them back, quickly, to stand where the player left off.
+  if (resume) { let i = 0; while (w.tick < resume.tick && !w.winner) { const cmds = resume.log[i] && resume.log[i][0] === w.tick ? resume.log[i++][1] : []; step(w, cmds); } }
+  const team = w.players[me].team, view = new View(canvas, w, assets, team);
   view.fogOn = fog; await view.dress();
   root.innerHTML = `<div class="rts-top"><span class="res gold" title="Vàng; số nhỏ là thuế dân nộp mỗi phút"><i></i><b data-s="gold"></b><small data-s="tax"></small></span><span class="res wood" title="Gỗ"><i></i><b data-s="wood"></b></span><span class="res pop" title="Quân số / sức chứa"><i></i><b data-s="pop"></b></span><span class="clock" data-s="clock"></span><span class="alert" data-s="alert"></span>
       <span class="grow"></span>${DEV ? '<button data-a="dev" class="dev">DEV</button>' : ''}<button data-a="speed" title="Tốc độ trận">Tốc độ ×1</button><button data-a="sound" title="Âm thanh">♪</button><button data-a="menu">Trình đơn (Esc)</button></div>
     <aside class="rts-side"><canvas class="mini" width="232" height="116"></canvas>
       <div class="tabs"><button data-tab="b" aria-selected="true">Công trình</button><button data-tab="u" aria-selected="false">Quân</button></div><div class="grid" data-s="grid"></div><div class="tipbox" data-s="tip">Rê chuột lên một ô để xem.</div></aside>
-    <div class="rts-sel" data-s="sel" hidden></div><div class="rts-mode" data-s="mode"></div><div class="rts-hover" data-s="hover" hidden></div><div class="rts-over" data-s="over" hidden></div><div class="dev-pop" data-s="dev" hidden><button data-cheat="gold">+5.000 vàng</button><button data-cheat="wood">+5.000 gỗ</button><button data-cheat="finish">Xong ngay mọi công trình và quân đang luyện</button><button data-cheat="army">+20 quân (giáo, cung, khiên, kỵ)</button><button data-cheat="fog">Bật/tắt sương mù</button><button data-cheat="win">Thắng ngay</button></div>`;
+    <div class="rts-sel" data-s="sel" hidden></div><div class="rts-mode" data-s="mode"></div><div class="rts-guide" data-s="guide" hidden></div><div class="rts-hover" data-s="hover" hidden></div><div class="rts-over" data-s="over" hidden></div><div class="dev-pop" data-s="dev" hidden><button data-cheat="gold">+5.000 vàng</button><button data-cheat="wood">+5.000 gỗ</button><button data-cheat="finish">Xong ngay mọi công trình và quân đang luyện</button><button data-cheat="army">+20 quân (giáo, cung, khiên, kỵ)</button><button data-cheat="fog">Bật/tắt sương mù</button><button data-cheat="win">Thắng ngay</button></div>`;
   const slot = (name: string) => root.querySelector<HTMLElement>(`[data-s="${name}"]`)!, mini = root.querySelector<HTMLCanvasElement>('.mini')!;
   const icons: Record<string, string> = {};
   for (const u of UNIT_TYPES) icons[u] = view.icon(u, me);
   const faction = w.players[me].faction, myUnits = UNIT_TYPES.filter((u) => !UNITS[u].faction || UNITS[u].faction === faction);
-  for (const b of BUILDING_TYPES) icons[b] = (assets.sprites[spriteOf(b, 0, faction)]?.image as HTMLImageElement | undefined)?.src ?? '';
+  for (const b of BUILDING_TYPES) icons[b] = b === 'wall' || b === 'gate' ? view.blockIcon(b === 'gate', w.players[me].colour) : (assets.sprites[spriteOf(b, 0, faction)]?.image as HTMLImageElement | undefined)?.src ?? '';
 
   const selected = new Set<number>(), groups: number[][] = [], pending: Command[] = [];
   let look = 0, mouseSeen = false;
@@ -36,7 +40,9 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   let tab: 'b' | 'u' = 'b', placing: BuildingType | null = null, amove = false, mouse = { x: 0, y: 0 }, drag: { x0: number; y0: number; moved: boolean } | null = null, panning: { x: number; y: number } | null = null;
   let fightAt = -1e9;
   setMusic('march');
-  let panned = 0;
+  let panned = 0, wallFrom: { x: number; y: number } | null = null, ordered = false, guideOff = false;
+  try { guideOff = localStorage.getItem('cong-thanh.guide') === 'off'; } catch { /* shown */ }
+  const log: Array<[number, Command[]]> = [];
   let speed = 1, paused = false, over = false, alertText = '', alertUntil = 0, lastAlert = { x: 0, y: 0 }, lastClick = { t: 0, id: 0 };
   const held = new Set<string>();
   const start = w.ents.find((e) => e.owner === me && e.kind === BUILDING)!;
@@ -67,6 +73,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     if (target && target.kind === MINE && carts.length) { send({ p: me, k: 'gather', ids: carts, res: 'gold', at: target.id }); return; }
     const tile = Math.floor(t.x) * w.h + Math.floor(t.y);
     if (!attackMove && carts.length && t.x >= 0 && t.y >= 0 && t.x < w.w && t.y < w.h && w.tiles[tile] === FOREST && view.explored[tile]) { send({ p: me, k: 'gather', ids: carts, res: 'wood', at: w.wood[tile] ? tile : nearestWood(w, t.x, t.y) }); return; }
+    ordered = true;
+    if (target && target.kind === BUILDING && !hostile(w, me, target.owner) && target.hp < target.maxHp && !target.build && carts.length && !(BUILDINGS[target.type as BuildingType].depot && units.some((u) => u.type === 'cart' && u.load > 0))) { send({ p: me, k: 'repair', ids: carts, target: target.id }); speak('cart', 'go'); return; }
     if (target && target.kind === BUILDING && target.owner === me && BUILDINGS[target.type as BuildingType].depot && carts.length) { for (const id of carts) { const c = w.byId.get(id)!; send({ p: me, k: 'gather', ids: [id], res: c.loadKind, at: -1 }); } return; }
     send({ p: me, k: attackMove ? 'amove' : 'move', ids, x: t.x, y: t.y });
   };
@@ -78,6 +86,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     unlockSound(); mouse = at(e);
     if (over || paused) return;
     if (e.button === 1 || e.button === 2) { panning = { x: e.clientX, y: e.clientY }; panned = 0; e.preventDefault(); return; }
+    if (placing === 'wall') { const gh = ghostAt()!; wallFrom = { x: gh.x, y: gh.y }; return; } // press, drag, release: a whole run of wall
     if (placing) { const gh = ghostAt()!; if (gh.ok) { send({ p: me, k: 'build', type: gh.type, x: gh.x, y: gh.y, look }); sound('tap'); if (!e.shiftKey) placing = null; } else say(buildBlocker(w, me, gh.type, gh.x, gh.y) ?? ''); return; }
     if (amove) { order(mouse.x, mouse.y, true); amove = false; return; }
     drag = { x0: mouse.x, y0: mouse.y, moved: false };
@@ -93,12 +102,17 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       if (panning && e.button === 2 && panned < 6 && !over && !paused) { if (placing || amove) { placing = null; amove = false; } else selected.clear(); }
       panning = null; return;
     }
+    if (e.button === 0 && wallFrom) {
+      const gh = ghostAt(), from = wallFrom; wallFrom = null;
+      if (gh) { const n = Math.max(Math.abs(gh.x - from.x), Math.abs(gh.y - from.y)); for (let i = 0; i <= n; i++) send({ p: me, k: 'build', type: 'wall', x: Math.round(from.x + ((gh.x - from.x) * i) / (n || 1)), y: Math.round(from.y + ((gh.y - from.y) * i) / (n || 1)) }); sound('tap'); }
+      return;
+    }
     if (e.button !== 0 || !drag) return;
     const d = drag; drag = null;
     if (!d.moved) {
       // A plain left click with troops (or a building) in hand is an order, unless it lands on something of your own to select.
       const hit = pick(mouse.x, mouse.y), mine = own();
-      const cartJob = hit && hit.owner === me && hit.kind === BUILDING && BUILDINGS[hit.type as BuildingType].depot && mine.some((u) => u.type === 'cart' && u.load > 0);
+      const cartJob = hit && hit.owner === me && hit.kind === BUILDING && mine.some((u) => u.type === 'cart') && ((BUILDINGS[hit.type as BuildingType].depot && mine.some((u) => u.type === 'cart' && u.load > 0)) || (hit.hp < hit.maxHp && !hit.build));
       if (mine.length && !e.shiftKey && (!hit || hit.owner !== me || cartJob) && (mine.some((u) => u.kind === UNIT) || !hit)) { order(mouse.x, mouse.y, false); view.ping(mouse.x, mouse.y); return; }
     }
     if (!e.shiftKey) selected.clear();
@@ -169,6 +183,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       case 'amove': amove = true; break;
       case 'surrender': paused = false; send({ p: me, k: 'surrender' }); slot('over').hidden = true; break;
       case 'quit': finish(false); break;
+      case 'save': try { localStorage.setItem(SAVE_KEY, JSON.stringify({ map: setup.map.spec.id, seed: setup.seed, slots: setup.slots, startGold: setup.startGold, startWood: setup.startWood, me, fog, tick: w.tick, log })); } catch { say('Không lưu được'); break; } done(); break;
+      case 'guide-off': guideOff = true; try { localStorage.setItem('cong-thanh.guide', 'off'); } catch { /* not kept */ } break;
       case 'leave': done(); break;
     }
   };
@@ -177,7 +193,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const toggleMenu = () => {
     if (over) return;
     paused = !paused; const o = slot('over'); o.hidden = !paused;
-    o.innerHTML = `<div class="card"><h2>Tạm dừng</h2><button data-a="resume" class="primary">Chơi tiếp</button><button data-a="surrender">Đầu hàng</button><button data-a="quit">Thoát về trình đơn</button>
+    o.innerHTML = `<div class="card"><h2>Tạm dừng</h2><button data-a="resume" class="primary">Chơi tiếp</button><button data-a="save">Lưu trận và thoát</button><button data-a="surrender">Đầu hàng</button><button data-a="quit">Thoát về trình đơn</button>
       <p class="keys"><b>Chuột trái</b> chọn, kéo để chọn nhiều; khi đang chọn quân thì nhấn để đi, đánh, khai thác; đang chọn công trình thì đặt điểm tập kết · <b>Chuột phải</b> bỏ chọn hoặc huỷ, giữ và kéo để cuộn bản đồ · <b>A</b> + chuột trái: vừa đi vừa đánh · <b>S</b> dừng · <b>Ctrl+số</b> lập nhóm, <b>số</b> gọi nhóm · <b>Nhấn đúp</b> chọn cùng loại · <b>Mũi tên</b>, rê chuột ra mép hoặc giữ chuột giữa để cuộn · <b>Lăn chuột</b> phóng to thu nhỏ · <b>H</b> về căn cứ · <b>Dấu cách</b> tới nơi vừa báo động · <b>Shift</b> khi luyện: 5 quân · <b>Delete</b> bán công trình</p></div>`;
   };
   const onResize = () => { const c = view.centre(); view.resize(); view.lookAt(c.x, c.y); };
@@ -227,6 +243,14 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     const k3 = html.replace(/\d+%/g, (m) => String(Math.floor(parseInt(m) / 10))); // do not rebuild the panel for every percent
     if (k3 !== selKey) { selKey = k3; slot('sel').innerHTML = html; slot('sel').hidden = !html; }
     view.drawMini(mini, me);
+    // First steps, ticked off as they are done
+    if (!guideOff && !over) {
+      const mineNow = w.ents.filter((e) => e.owner === me), has = (t: string) => mineNow.some((e) => e.type === t && !e.build), soldiers = mineNow.filter((e) => e.kind === UNIT && e.type !== 'cart').length;
+      const steps: Array<[string, boolean]> = [['Xây <b>nhà dân</b> (phím N) để có thêm chỗ quân và thuế', has('house')], ['Xây <b>nhà luyện binh</b> (B)', has('barracks')], ['Sang tab <b>Quân</b>, luyện thêm 5 lính', soldiers >= 9], ['<b>Kéo chuột</b> chọn lính, rồi <b>nhấn chuột trái</b> tới nơi cần đi', ordered && soldiers > 0], ['Xây <b>tường</b> ([) bằng cách nhấn giữ và kéo; thêm một <b>cổng</b> (])', has('wall') && has('gate')], ['Tìm và phá hết công trình của địch', false]];
+      const html = '<b>Bước đầu</b><button data-a="guide-off" title="Ẩn hướng dẫn">×</button><ol>' + steps.map(([text, done]) => `<li class="${done ? 'done' : ''}">${text}</li>`).join('') + '</ol>', g2 = slot('guide');
+      if (g2.dataset.k !== html) { g2.dataset.k = html; g2.innerHTML = html; }
+      g2.hidden = false;
+    } else slot('guide').hidden = true;
     // Under the pointer: name and level of a building, and a blade for a cursor over anything your troops would attack.
     const tip = slot('hover'), under = !over && !paused && !drag?.moved && !panning && mouseSeen && mouse.x < canvas.width - 240 * view.dpr && mouse.y > 40 * view.dpr ? pick(mouse.x, mouse.y) : null;
     const foe = !!under && under.kind !== MINE && under.kind !== SPAN && hostile(w, me, under.owner) && own().some((u) => u.kind === UNIT && UNITS[u.type as UnitType].damage > 0);
@@ -250,6 +274,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     resolve({ won: w.winner === team, world: w, me, seconds: w.tick / TICKS_PER_SEC });
   };
   const finish = (won: boolean) => {
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing saved */ }
     over = true; paused = false; setMusic(won ? 'march' : 'calm'); view.fogOn = false; view.updateFog(); sound(won ? 'victory' : 'alarm');
     const rows = w.players.filter((p) => p.id).map((p) => `<tr class="${p.team === w.winner ? 'win' : ''}"><td><span style="color:${p.colour}">■</span> ${p.name}</td><td>${p.team}</td><td>${p.stats.unitsBuilt}</td><td>${p.stats.unitsKilled}</td><td>${p.stats.unitsLost}</td><td>${p.stats.buildingsDestroyed}</td><td>${p.stats.goldGathered}</td><td>${p.stats.woodGathered}</td></tr>`).join('');
     const o = slot('over'); o.hidden = false;
@@ -270,7 +295,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       owed += dt * TICKS_PER_SEC * speed;
       let ran = 0;
       while (owed >= 1 && ran++ < 8) {
-        owed -= 1; step(w, pending.splice(0)); view.addEvents(w.events);
+        owed -= 1; const cmds = pending.splice(0); if (cmds.length) log.push([w.tick, cmds]); step(w, cmds); view.addEvents(w.events);
         for (const ev of w.events) {
           if (ev.k === 'attacked' && ev.owner === me) { const p = view.toScreen(ev.x, ev.y); if (p.x < 0 || p.y < 0 || p.x > canvas.width || p.y > canvas.height) { if (performance.now() > alertUntil) sound('alarm'); say('Quân ta đang bị tấn công! (dấu cách để tới)', ev.x, ev.y); } }
           if ((ev.k === 'hit' || ev.k === 'shot') && w.tick % 4 === 0) { const p = view.toScreen(ev.k === 'hit' ? ev.x : ev.x1, ev.k === 'hit' ? ev.y : ev.y1); if (p.x > 0 && p.y > 0 && p.x < canvas.width && p.y < canvas.height) fightAt = now; }

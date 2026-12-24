@@ -11,8 +11,8 @@ export async function start(): Promise<void> {
   const assets = await loadAssets();
   boot?.remove();
   for (;;) {
-    const { setup, me, fog } = await showMenu(root);
-    await playMatch(root, canvas, assets, setup, me, fog);
+    const { setup, me, fog, resume } = await showMenu(root);
+    await playMatch(root, canvas, assets, setup, me, fog, resume);
     canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height);
   }
 }

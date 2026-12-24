@@ -1,11 +1,12 @@
 import { COLOURS, DIFFICULTIES, BOTS, FACTIONS, FACTION_IDS, type Difficulty, type Faction } from './data';
 import { MAPS, makeMap, WATER, FOREST, ROCK, BRIDGE, type GameMap } from './map';
-import type { Setup } from './sim';
+import type { Command, Setup } from './sim';
 import { setMusic, unlockSound } from '../engine/sound';
 
-export interface Skirmish { setup: Setup; me: number; fog: boolean }
+export interface Skirmish { setup: Setup; me: number; fog: boolean; resume?: { tick: number; log: Array<[number, Command[]]> } }
 interface Saved { map: string; colour: string; team: number; name: string; res: number; fog: boolean; faction: Faction; bots: Array<{ level: Difficulty; team: number; faction?: Faction }> }
 const KEY = 'cong-thanh.skirmish', RES = [{ name: 'Ít', gold: 600, wood: 300 }, { name: 'Vừa', gold: 1000, wood: 600 }, { name: 'Nhiều', gold: 2500, wood: 1500 }, { name: 'Rất nhiều', gold: 6000, wood: 4000 }];
+const hasSave = (): boolean => { try { return !!localStorage.getItem('cong-thanh.save'); } catch { return false; } };
 const BOT_NAMES = ['Đinh', 'Lê', 'Lý', 'Trần', 'Hồ', 'Mạc', 'Trịnh', 'Nguyễn', 'Tây Sơn', 'Chiêm', 'Ngô', 'Khúc'];
 
 function preview(canvas: HTMLCanvasElement, map: GameMap): void {
@@ -32,7 +33,7 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
       const spec = MAPS.find((m) => m.id === saved.map) ?? MAPS[0], max = spec.players - 1;
       saved.bots = saved.bots.slice(0, Math.max(1, max));
       if (screen === 'title') root.innerHTML = `<div class="rts-menu"><h1>Công Thành</h1><p class="sub">Thống Lĩnh Quân Đội</p>
-        <button data-a="single" class="primary">Chơi một mình</button><button disabled title="Đang chờ máy chủ trận">Chơi qua mạng <small>đang chờ máy chủ</small></button><button data-a="keys">Điều khiển</button></div>`;
+        ${hasSave() ? '<button data-a="resume" class="primary">Chơi tiếp trận đã lưu</button>' : ''}<button data-a="single" ${hasSave() ? '' : 'class="primary"'}>Chơi một mình</button><button disabled title="Đang chờ máy chủ trận">Chơi qua mạng <small>đang chờ máy chủ</small></button><button data-a="keys">Điều khiển</button></div>`;
       else if (screen === 'keys') root.innerHTML = `<div class="rts-menu wide"><h2>Điều khiển</h2><table class="keys">
         <tr><td>Chuột trái</td><td>Chọn; kéo để chọn nhiều quân; nhấn đúp chọn cùng loại đang thấy. Khi đang chọn quân: nhấn xuống đất để đi, vào địch để đánh, vào mỏ hoặc rừng để xe thồ khai thác. Khi đang chọn công trình: đặt điểm tập kết</td></tr><tr><td>Chuột phải</td><td>Bỏ chọn, huỷ thao tác đang làm; giữ và kéo để cuộn bản đồ</td></tr>
         <tr><td>A rồi chuột trái</td><td>Vừa đi vừa đánh mọi thứ gặp trên đường</td></tr><tr><td>S</td><td>Dừng</td></tr><tr><td>Ctrl + số, rồi số</td><td>Lập nhóm quân và gọi lại nhóm</td></tr>
@@ -66,6 +67,16 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
       unlockSound();
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return;
       switch (b.dataset.a) {
+        case 'resume': {
+          try {
+            const sv = JSON.parse(localStorage.getItem('cong-thanh.save') ?? '') as { map: string; seed: number; slots: Setup['slots']; startGold: number; startWood: number; me: number; fog: boolean; tick: number; log: Array<[number, Command[]]> }, spec = MAPS.find((m) => m.id === sv.map);
+            if (!spec) throw new Error('map');
+            root.removeEventListener('click', click); root.removeEventListener('change', change); root.innerHTML = '<div class="rts-menu"><p>Đang dựng lại trận đã lưu…</p></div>';
+            window.setTimeout(() => resolve({ me: sv.me, fog: sv.fog, setup: { map: makeMap(spec), seed: sv.seed, slots: sv.slots, startGold: sv.startGold, startWood: sv.startWood }, resume: { tick: sv.tick, log: sv.log } }), 30);
+            return;
+          } catch { try { localStorage.removeItem('cong-thanh.save'); } catch { /* gone */ } }
+          break;
+        }
         case 'single': screen = 'setup'; break; case 'keys': screen = 'keys'; break; case 'back': screen = 'title'; break;
         case 'add': saved.bots.push({ level: saved.bots[saved.bots.length - 1]?.level ?? 'normal', team: saved.bots.length + 2 }); save(); break;
         case 'drop': saved.bots.splice(Number(b.dataset.i), 1); save(); break;

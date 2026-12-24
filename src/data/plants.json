@@ -1,9 +1,0 @@
-{
-  "tree_round": { "name": "Cây đa", "price": 60 },
-  "tree_dark": { "name": "Cây tùng", "price": 80 },
-  "tree_blossom": { "name": "Cây đào", "price": 120 },
-  "tree_fruit": { "name": "Cây cam", "price": 100 },
-  "tree_palm": { "name": "Cây cọ", "price": 90 },
-  "tree_willow": { "name": "Liễu rủ", "price": 110 },
-  "bush": { "name": "Bụi cây", "price": 20 }
-}

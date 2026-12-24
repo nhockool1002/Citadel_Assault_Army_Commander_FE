@@ -1,7 +1,0 @@
-{
-  "fisher": { "name": "Đánh cá", "place": "Sông, hồ", "taxPerMin": 0.6, "yield": { "food": 1 } },
-  "farmer": { "name": "Trồng trọt", "place": "Ruộng vườn", "taxPerMin": 0.5, "yield": { "food": 2 } },
-  "hunter": { "name": "Săn bắn", "place": "Rừng ngoài thành", "taxPerMin": 0.8, "yield": { "food": 0.5 } },
-  "lumberjack": { "name": "Đốn gỗ", "place": "Rặng cây quanh thành", "taxPerMin": 0.3, "yield": { "wood": 1.2 } },
-  "mason": { "name": "Đục đá", "place": "Bãi đá cạnh tường", "taxPerMin": 0.3, "yield": { "stone": 0.7 } }
-}

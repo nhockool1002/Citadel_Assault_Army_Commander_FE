@@ -12,6 +12,7 @@ export const UNIT = 0, BUILDING = 1, MINE = 2, SPAN = 3;
 export type Order =
   | { k: 'idle' } | { k: 'move'; x: number; y: number } | { k: 'amove'; x: number; y: number }
   | { k: 'attack'; target: number; /** Picked a fight on its own: goes back to this afterwards. */ then?: Order }
+  | { k: 'repair'; target: number }
   | { k: 'gather'; res: 'gold' | 'wood'; /** Mine id, or tile index for wood. */ at: number; phase: 'go' | 'load' | 'back' };
 
 export interface Ent {
@@ -27,6 +28,7 @@ export type Command =
   | { p: number; k: 'move' | 'amove'; ids: number[]; x: number; y: number }
   | { p: number; k: 'attack'; ids: number[]; target: number }
   | { p: number; k: 'gather'; ids: number[]; res: 'gold' | 'wood'; at: number }
+  | { p: number; k: 'repair'; ids: number[]; target: number }
   | { p: number; k: 'stop'; ids: number[] }
   | { p: number; k: 'build'; type: BuildingType; x: number; y: number; look?: number }
   | { p: number; k: 'train'; id: number; type: UnitType } | { p: number; k: 'cancel'; id: number }
@@ -34,7 +36,7 @@ export type Command =
   | { p: number; k: 'rally'; id: number; x: number; y: number } | { p: number; k: 'sell'; id: number } | { p: number; k: 'surrender' }
   /** Testing only: free resources, or everything under way finished at once. Never sent in a network game. */
   | { p: number; k: 'cheat'; what: 'gold' | 'wood' | 'finish' | 'army' };
-export type Event = { k: 'shot'; x0: number; y0: number; x1: number; y1: number; big: boolean } | { k: 'die'; x: number; y: number; building: boolean; owner: number } | { k: 'built'; owner: number; type: string } | { k: 'hit'; x: number; y: number } | { k: 'attacked'; owner: number; x: number; y: number };
+export type Event = { k: 'shot'; x0: number; y0: number; x1: number; y1: number; big: boolean } | { k: 'die'; x: number; y: number; building: boolean; owner: number; type: string; dir: number; w: number } | { k: 'built'; owner: number; type: string } | { k: 'hit'; x: number; y: number } | { k: 'attacked'; owner: number; x: number; y: number };
 
 export interface World {
   tick: number; seed: number; map: GameMap; w: number; h: number; tiles: Uint8Array; wood: Uint16Array; /** 1 where nothing can walk. */ blocked: Uint8Array;
@@ -65,7 +67,7 @@ export function addBuilding(w: World, owner: number, type: BuildingType, x: numb
   const d = BUILDINGS[type], e = spawn(w, owner, BUILDING, type, x, y, d.size[0], d.size[1], Math.round(d.hp * (owner ? FACTIONS[w.players[owner].faction].buildingHp : 1)));
   e.look = Math.max(0, Math.min((d.looks?.length ?? 1) - 1, look | 0));
   if (!done) { e.build = d.time; e.hp = Math.ceil(e.maxHp * 0.1); }
-  block(w, e, 1);
+  block(w, e, type === 'gate' ? 2 + w.players[owner].team : 1); // a gate is open to its own team only
   return e;
 }
 
@@ -97,8 +99,10 @@ export function createWorld(setup: Setup): World {
 let stamp = new Uint32Array(0), gCost = new Float32Array(0), from = new Int32Array(0), heap = new Int32Array(0), fCost = new Float32Array(0), mark = 0;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /** A* over the tiles to a goal rectangle (stops beside it when the goal itself is solid). Returns tile centres, or as near as it got. */
-export function findPath(w: World, sx: number, sy: number, gx: number, gy: number, gw = 1, gh = 1, limit = 5000): number[] {
-  const W = w.w, H = w.h, n = W * H;
+/** May this team walk on a tile holding this value? (0 open ground, 1 solid, 2 + team a gate of that team.) */
+export const open = (v: number, team: number): boolean => v === 0 || v === 2 + team;
+export function findPath(w: World, sx: number, sy: number, gx: number, gy: number, gw = 1, gh = 1, limit = 5000, team = -1): number[] {
+  const W = w.w, H = w.h, n = W * H, gateOf = 2 + team, shut = (i: number) => { const v = w.blocked[i]; return v !== 0 && v !== gateOf; };
   if (stamp.length < n) { stamp = new Uint32Array(n); gCost = new Float32Array(n); from = new Int32Array(n); heap = new Int32Array(n); fCost = new Float32Array(n); }
   mark++;
   const startX = Math.max(0, Math.min(W - 1, Math.floor(sx))), startY = Math.max(0, Math.min(H - 1, Math.floor(sy))), start = startX * H + startY;
@@ -110,13 +114,13 @@ export function findPath(w: World, sx: number, sy: number, gx: number, gy: numbe
   while (size && spent++ < limit) {
     const cur = pop(), x = Math.floor(cur / H), y = cur % H, hh = hOf(x, y);
     if (hh < bestH) { bestH = hh; best = cur; }
-    if (hh <= (w.blocked[Math.min(W - 1, gx) * H + Math.min(H - 1, gy)] || gw > 1 || gh > 1 ? 1 : 0) && !w.blocked[cur]) { found = cur; break; }
+    if (hh <= (w.blocked[Math.min(W - 1, gx) * H + Math.min(H - 1, gy)] || gw > 1 || gh > 1 ? 1 : 0) && !shut(cur)) { found = cur; break; }
     for (let d = 0; d < 8; d++) {
       const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const k = nx * H + ny;
-      if (w.blocked[k]) continue;
-      if (d > 3 && (w.blocked[nx * H + y] || w.blocked[x * H + ny])) continue;
+      if (shut(k)) continue;
+      if (d > 3 && (shut(nx * H + y) || shut(x * H + ny))) continue;
       const g = gCost[cur] + (d > 3 ? 1.414 : 1);
       if (stamp[k] === mark && gCost[k] <= g) continue;
       stamp[k] = mark; gCost[k] = g; from[k] = cur; fCost[k] = g + hOf(nx, ny) * 1.05; push(k);
@@ -199,6 +203,7 @@ export function apply(w: World, c: Command): void {
       break;
     }
     case 'attack': { const t = w.byId.get(c.target); if (t) for (const e of mine(w, c)) if (UNITS[e.type as UnitType].damage) setOrder(e, { k: 'attack', target: t.id }); break; }
+    case 'repair': { const t = w.byId.get(c.target); if (t && t.kind === BUILDING && !hostile(w, c.p, t.owner)) for (const e of mine(w, c)) if (e.type === 'cart') setOrder(e, { k: 'repair', target: t.id }); break; }
     case 'gather': for (const e of mine(w, c)) if (e.type === 'cart') setOrder(e, { k: 'gather', res: c.res, at: c.at, phase: e.load >= CART_LOAD && e.loadKind === c.res ? 'back' : 'go' }); break;
     case 'stop': for (const e of mine(w, c)) setOrder(e, { k: 'idle' }); break;
     case 'build': if (!buildBlocker(w, c.p, c.type, c.x, c.y)) { const d = BUILDINGS[c.type]; pl.gold -= d.cost.gold; pl.wood -= d.cost.wood; addBuilding(w, c.p, c.type, c.x, c.y, false, c.look); } break;
@@ -260,14 +265,14 @@ function walk(w: World, e: Ent, speed: number): boolean {
   if (e.needPath) return false;
   if (e.pi >= e.path.length) { e.moving = false; return true; }
   const tx = e.path[e.pi], ty = e.path[e.pi + 1], dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
-  if (w.blocked[Math.floor(tx) * w.h + Math.floor(ty)]) { e.needPath = true; return false; } // something was built in the way
+  if (!open(w.blocked[Math.floor(tx) * w.h + Math.floor(ty)], w.players[e.owner].team)) { e.needPath = true; return false; } // something was built in the way
   if (d <= speed) { e.x = tx; e.y = ty; e.pi += 2; } else { e.x += (dx / d) * speed; e.y += (dy / d) * speed; }
   if (d > 0.001) e.dir = (((1 - Math.round(Math.atan2(dy, dx) / (Math.PI / 4))) % 8) + 8) % 8;
   e.moving = true;
   return false;
 }
 function route(w: World, e: Ent, gx: number, gy: number, gw = 1, gh = 1): void {
-  e.path = findPath(w, e.x, e.y, Math.floor(gx), Math.floor(gy), gw, gh); e.pi = 0; e.needPath = false; e.repathAt = w.tick + 40;
+  e.path = findPath(w, e.x, e.y, Math.floor(gx), Math.floor(gy), gw, gh, 5000, w.players[e.owner].team); e.pi = 0; e.needPath = false; e.repathAt = w.tick + 40;
   // The last step goes to the exact spot asked for, not the middle of its tile.
   if (gw === 1 && gh === 1 && !w.blocked[Math.floor(gx) * w.h + Math.floor(gy)] && (e.path.length ? Math.floor(e.path[e.path.length - 2]) === Math.floor(gx) && Math.floor(e.path[e.path.length - 1]) === Math.floor(gy) : Math.floor(e.x) === Math.floor(gx) && Math.floor(e.y) === Math.floor(gy))) { if (e.path.length) e.path.length -= 2; e.path.push(gx, gy); }
 }
@@ -360,6 +365,13 @@ function tickUnit(w: World, e: Ent): void {
       break;
     }
     case 'gather': tickCart(w, e, o); break;
+    case 'repair': { // a cart beside a damaged building mends it, for a little gold
+      const t = w.byId.get(o.target), pl = w.players[e.owner];
+      if (!t || t.hp <= 0 || t.hp >= t.maxHp || t.build) { setOrder(e, { k: 'idle' }); break; }
+      if (gap(t, e.x, e.y) <= 1.3) { e.moving = false; if (pl.gold >= 1) { t.hp = Math.min(t.maxHp, t.hp + 3); if (w.tick % 6 === 0) pl.gold -= 1; } }
+      else { if (e.needPath || e.pi >= e.path.length) { route(w, e, t.x, t.y, t.w, t.h); if (!e.path.length) { setOrder(e, { k: 'idle' }); break; } } walk(w, e, d.speed); }
+      break;
+    }
   }
 }
 function spawnPoint(w: World, b: Ent): { x: number; y: number } | null {
@@ -427,7 +439,7 @@ export function step(w: World, commands: Command[]): void {
       const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy);
       if (d >= 0.55) continue;
       const push = (0.55 - d) * 0.5, ux = d > 0.001 ? dx / d : ((e.id * 7) % 3) - 1, uy = d > 0.001 ? dy / d : ((e.id * 5) % 3) - 1, nx = e.x + ux * push, ny = e.y + uy * push;
-      if (nx > 0 && ny > 0 && nx < w.w && ny < w.h && !w.blocked[Math.floor(nx) * w.h + Math.floor(ny)]) { e.x = nx; e.y = ny; }
+      if (nx > 0 && ny > 0 && nx < w.w && ny < w.h && open(w.blocked[Math.floor(nx) * w.h + Math.floor(ny)], w.players[e.owner].team)) { e.x = nx; e.y = ny; }
     }
   }
   // The dead
@@ -436,7 +448,7 @@ export function step(w: World, commands: Command[]): void {
     if (e.hp > 0 && !(e.kind === MINE && e.amount <= 0)) continue;
     died = true; w.byId.delete(e.id);
     if (e.kind === MINE) { block(w, e, 0); continue; }
-    w.events.push({ k: 'die', x: cx(e), y: cy(e), building: e.kind !== UNIT, owner: e.owner });
+    w.events.push({ k: 'die', x: cx(e), y: cy(e), building: e.kind !== UNIT, owner: e.owner, type: e.type, dir: e.dir, w: Math.max(e.w, e.h) });
     if (e.kind === BUILDING) { block(w, e, 0); w.players[e.owner].stats.buildingsLost++; for (const q of e.queue) { /* lost with the building */ void q; } }
     else if (e.kind === UNIT) { if (e.owner) w.players[e.owner].stats.unitsLost++; }
     else if (e.kind === SPAN) { // the bridge goes into the river, and so does anyone on it

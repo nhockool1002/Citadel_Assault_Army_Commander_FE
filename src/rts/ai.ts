@@ -14,8 +14,9 @@ export function botThink(w: World, pl: Player): Command[] {
   if (!ai.wave) { ai.wave = def.wave; ai.think = def.think; ai.income = def.income; ai.attackAt = def.peace; }
   const mine: Ent[] = [], carts: Ent[] = [], army: Ent[] = [], count: Record<string, number> = {};
   let hall: Ent | null = null, threat: Ent | null = null;
+  let allyThreat: Ent | null = null;
   for (const e of w.ents) {
-    if (e.owner !== p) continue;
+    if (e.owner !== p) { if (e.kind === BUILDING && e.owner && w.players[e.owner].team === pl.team && w.tick - e.hitAt < 60) allyThreat = e; continue; }
     mine.push(e); count[e.type] = (count[e.type] ?? 0) + 1;
     if (e.kind === BUILDING) { if (e.type === 'hall' && !e.build && !hall) hall = e; if (w.tick - e.hitAt < 60) threat = e; }
     else if (e.type === 'cart') carts.push(e); else army.push(e);
@@ -76,6 +77,8 @@ export function botThink(w: World, pl: Player): Command[] {
   if (threat) {
     const home = army.filter((e) => gap(threat!, e.x, e.y) < 40 && e.order.k !== 'attack');
     if (home.length) out.push({ p, k: 'amove', ids: home.map((e) => e.id), x: cx(threat) + 1, y: cy(threat) + threat.h / 2 + 1.5 });
+  } else if (allyThreat && free.length >= 4 && w.tick % (def.think * 4) < def.think) { // an ally is under attack: go and help
+    out.push({ p, k: 'amove', ids: free.map((e) => e.id), x: cx(allyThreat) + 1, y: cy(allyThreat) + allyThreat.h / 2 + 1.5 });
   } else if (w.tick >= ai.attackAt && free.length >= ai.wave) {
     let target: Ent | null = null, bestD = 1e9;
     for (const e of w.ents) if (e.kind === BUILDING && e.owner && hostile(w, p, e.owner)) { const d = gap(e, bx, by) + (e.type === 'hall' ? 0 : 6); if (d < bestD) { bestD = d; target = e; } }

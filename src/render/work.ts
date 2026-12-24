@@ -1,4 +1,5 @@
-import type { Citizen } from '../world/citizens';
+/** What the drawing needs to know about one of the townsfolk. */
+export interface Citizen { id: number; kind: string; variant: number; outfit: number; hair: number; job: string; task: string; carry: boolean; dir: number; moving: boolean; phase: number }
 
 const WOOD = '#7a5433', WOOD_DARK = '#5a3d2c', IRON = '#a8958c', IRON_LIGHT = '#d9d6cc', STRAW = '#d6b060', LEAF = '#5f6f38', STONE = '#8f8590', INK = '#261a28';
 
