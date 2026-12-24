@@ -11,14 +11,17 @@ const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696
 const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean }
+interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string }
+/** A puff of fire, smoke or a spark: a place on the map, a height above it, and how it drifts. */
+interface Part { k: 'fire' | 'smoke' | 'spark' | 'flak'; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; r0: number; r1: number; c?: string }
+const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16, missile: 14, flame: 3 };
 
 export class View {
   ctx: CanvasRenderingContext2D; dpr = Math.min(2, window.devicePixelRatio || 1);
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
   private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>();
-  private fx: Fx[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {};
+  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {};
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
     this.ctx = canvas.getContext('2d')!; this.explored = new Uint8Array(world.w * world.h); this.visible = new Uint8Array(world.w * world.h);
@@ -78,17 +81,31 @@ export class View {
 
   /** The flash where an order was given: green for a move, red for an attack. */
   ping(x: number, y: number, attack: boolean): void { this.fx.push({ k: 'ping', x, y, tx: 0, ty: 0, r: 1.3, age: 0, life: 22, c: attack ? '#ff4d4d' : '#5dff7a', air: false }); }
+  private puff(k: Part['k'], x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, r0: number, r1: number, c?: string): void { if (this.parts.length < 900) this.parts.push({ k, x, y, z, vx, vy, vz, age: 0, life, r0, r1, c }); }
+  /** An explosion: a bright core, flying sparks, and smoke that climbs and thins. */
+  private blast(x: number, y: number, r: number, big: boolean): void {
+    this.puff('fire', x, y, 8, 0, 0, 0.6, big ? 16 : 10, r * 9, r * 26);
+    for (let i = 0; i < (big ? 5 : 2); i++) this.puff('fire', x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r, 6 + Math.random() * 10, 0, 0, 0.9, 9 + i * 3, r * 5, r * 14);
+    for (let i = 0; i < Math.round(4 + r * 3); i++) { const a = Math.random() * 6.283, v = (0.03 + Math.random() * 0.07) * Math.min(2, r); this.puff('spark', x, y, 6, Math.cos(a) * v, Math.sin(a) * v, 2.5 + Math.random() * 3.5, 14 + Math.random() * 12, 2.2, 0.6); }
+    for (let i = 0; i < Math.round(3 + r * 2); i++) this.puff('smoke', x + (Math.random() - 0.5) * r * 0.8, y + (Math.random() - 0.5) * r * 0.8, 6, (Math.random() - 0.5) * 0.01, (Math.random() - 0.5) * 0.01, 0.7 + Math.random() * 0.5, (big ? 70 : 40) + Math.random() * 30, r * 6, r * 20);
+  }
   take(events: Event[]): void {
     for (const ev of events) {
-      if (ev.k === 'shot') this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: ev.w === 'missile' || ev.w === 'he' ? 9 : 4, c: SHOT[ev.w] ?? '#fff', air: ev.air });
-      else if (ev.k === 'boom') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 14, c: '#ffb347', air: false });
-      else if (ev.k === 'die') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 2.4 : 0.8, age: 0, life: ev.b ? 26 : 14, c: '#ff8a3a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 1.6 : 0.5, age: 0, life: 900, c: '#000', air: false }); }
+      if (ev.k === 'shot') {
+        this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: LIFE[ev.w] ?? 5, c: SHOT[ev.w] ?? '#fff', air: ev.air, w: ev.w });
+        const lift = ev.air ? 44 : 12, dx = ev.tx - ev.x, dy = ev.ty - ev.y, far = Math.hypot(dx, dy) || 1;
+        if (ev.w === 'flame') for (let i = 0; i < 9; i++) { const sp = (0.5 + Math.random() * 0.5) * far / 12; this.puff('fire', ev.x, ev.y, lift, dx / far * sp + (Math.random() - 0.5) * 0.05, dy / far * sp + (Math.random() - 0.5) * 0.05, 0.2, 13 + i, 3, 11); }
+        else this.puff('fire', ev.x + dx / far * 0.35, ev.y + dy / far * 0.35, lift, 0, 0, 0, ev.w === 'small' || ev.w === 'aa' ? 2 : 4, ev.w === 'small' || ev.w === 'aa' || ev.w === 'sniper' ? 4 : 9, 2, ev.w === 'aa' ? '#9fe8ff' : undefined);   // muzzle flash
+        if (ev.w === 'ap' || ev.w === 'he') this.puff('smoke', ev.x + dx / far * 0.4, ev.y + dy / far * 0.4, lift, 0, 0, 0.5, 16, 4, 10);
+      }
+      else if (ev.k === 'boom') this.blast(ev.x, ev.y, ev.r, false);
+      else if (ev.k === 'die') { this.blast(ev.x, ev.y, ev.b ? 2.4 : 0.9, ev.b); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 1.6 : 0.5, age: 0, life: 900, c: '#000', air: false }); }
       else if (ev.k === 'razed') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.8, age: 0, life: 16, c: '#c9b48a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.45, age: 0, life: 600, c: '#000', air: false }); this.miniBase = null; }
       else if (ev.k === 'intercept') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.9, age: 0, life: 12, c: '#9fe0ff', air: false });
       else if (ev.k === 'drop') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.7, age: 0, life: 22, c: '#ffffff', air: false });
       else if (ev.k === 'incoming') this.fx.push({ k: 'mark', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 60, c: '#ff4d4d', air: false });
       else if (ev.k === 'terrain') { this.chunks.clear(); this.miniBase = null; }
-      else if (ev.k === 'nuke') { this.fx.push({ k: 'flash', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0, age: 0, life: 50, c: '#fff', air: false }); this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS, age: 0, life: 70, c: '#ffe08a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS * 0.8, age: 0, life: 4000, c: '#000', air: false }); }
+      else if (ev.k === 'nuke') { for (let i = 0; i < 5; i++) this.blast(ev.x + (Math.random() - 0.5) * 4, ev.y + (Math.random() - 0.5) * 4, 3.5, true); for (let i = 0; i < 26; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * 2, ev.y + (Math.random() - 0.5) * 2, 20 + i * 9, (Math.random() - 0.5) * 0.02 * (i > 18 ? 6 : 1), (Math.random() - 0.5) * 0.02 * (i > 18 ? 6 : 1), 1.6, 150 + i * 3, 26, 60 + (i > 18 ? 40 : 0)); this.fx.push({ k: 'flash', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0, age: 0, life: 50, c: '#fff', air: false }); this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS, age: 0, life: 70, c: '#ffe08a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS * 0.8, age: 0, life: 4000, c: '#000', air: false }); }
     }
   }
 
@@ -161,11 +178,36 @@ export class View {
     // Shots and blasts
     for (const e of this.fx) {
       const t = e.age / e.life;
-      if (e.k === 'line') { const lift = e.air ? 44 * z : 12 * z, [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(e.tx, e.ty); g.strokeStyle = e.c; g.globalAlpha = 1 - t * 0.6; g.lineWidth = (e.life > 4 ? 2.2 : 1.2) * this.dpr; g.beginPath(); if (e.life > 4) { const px = ax + (bx - ax) * t, py = ay - lift + (by - ay + lift) * t - Math.sin(t * Math.PI) * 26 * z, qx = ax + (bx - ax) * Math.max(0, t - 0.15), qy = ay - lift + (by - ay + lift) * Math.max(0, t - 0.15) - Math.sin(Math.max(0, t - 0.15) * Math.PI) * 26 * z; g.moveTo(qx, qy); g.lineTo(px, py); } else { g.moveTo(ax, ay - lift); g.lineTo(bx, by - 8 * z); } g.stroke(); g.globalAlpha = 1; }
+      if (e.k === 'line') {
+        const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), ay = ay0 - (e.air ? 44 : 12) * z, by = by0 - 8 * z, wp = e.w ?? 'small', arc = wp === 'he' ? 46 * z : wp === 'missile' ? 12 * z : 0;
+        const at = (u: number): [number, number] => { const v = Math.max(0, Math.min(1, u)); return [ax + (bx - ax) * v, ay + (by - ay) * v - Math.sin(v * Math.PI) * arc]; }, head = (e.age + 1) / e.life;
+        g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        if (wp === 'small' || wp === 'aa') { g.strokeStyle = e.c; g.lineWidth = (wp === 'aa' ? 2 : 1.6) * this.dpr; for (const lag of [0, 0.3, 0.6]) { const u = head - lag; if (u <= 0 || u > 1.05) continue; const [px, py] = at(u), [qx, qy] = at(u - 0.12); g.globalAlpha = 0.95; g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke(); } if (e.age === e.life - 1) wp === 'aa' ? this.puff('flak', e.tx, e.ty, e.air ? 8 : 40, 0, 0, 0.3, 16, 4, 12) : this.puff('spark', e.tx, e.ty, 8, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, 2, 7, 2, 0.5); }
+        else if (wp === 'sniper') { const fade = 1 - t; g.strokeStyle = '#bff4ff'; g.globalAlpha = fade * 0.55; g.lineWidth = 4 * this.dpr; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.strokeStyle = '#ffffff'; g.globalAlpha = fade; g.lineWidth = 1.2 * this.dpr; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); if (e.age === 0) this.puff('fire', e.tx, e.ty, 8, 0, 0, 0, 5, 3, 8, '#dff8ff'); }
+        else if (wp === 'flame') { /* the stream itself is made of drifting fire */ }
+        else {   // a shell or a missile: a glowing head with a tail behind it
+          const [px, py] = at(head), [qx, qy] = at(head - (wp === 'missile' ? 0.16 : 0.22)), size = (wp === 'ap' ? 3 : wp === 'he' ? 4 : 3.4) * this.dpr * Math.max(0.7, z / this.dpr);
+          const tail = g.createLinearGradient(qx, qy, px, py); tail.addColorStop(0, 'rgba(255,140,40,0)'); tail.addColorStop(1, wp === 'missile' ? 'rgba(255,200,120,.95)' : 'rgba(255,210,120,.95)'); g.strokeStyle = tail; g.lineWidth = size * (wp === 'ap' ? 0.8 : 1.1); g.globalAlpha = 1; g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke();
+          const glow = g.createRadialGradient(px, py, 0, px, py, size * 3); glow.addColorStop(0, '#fff'); glow.addColorStop(0.35, wp === 'missile' ? 'rgba(255,190,110,.9)' : 'rgba(255,170,70,.9)'); glow.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = glow; g.beginPath(); g.arc(px, py, size * 3, 0, 7); g.fill();
+          if (wp !== 'ap' && e.age % 2 === 0) { const v = Math.max(0, Math.min(1, head - 0.1)), wx = e.x + (e.tx - e.x) * v, wy = e.y + (e.ty - e.y) * v, zh = ((e.air ? 44 : 12) * (1 - v) + 8 * v) + Math.sin(v * Math.PI) * arc / z; this.puff('smoke', wx, wy, zh, 0, 0, 0.15, wp === 'missile' ? 26 : 14, 2.5, wp === 'missile' ? 8 : 5); }
+          if (e.age === e.life - 1 && wp === 'ap') { for (let i = 0; i < 6; i++) { const a2 = Math.random() * 6.283; this.puff('spark', e.tx, e.ty, 8, Math.cos(a2) * 0.06, Math.sin(a2) * 0.06, 2 + Math.random() * 3, 10 + Math.random() * 8, 2, 0.5); } this.puff('fire', e.tx, e.ty, 8, 0, 0, 0.3, 6, 5, 13); } else if (e.age === e.life - 1 && wp === 'missile') this.blast(e.tx, e.ty, 0.7, false);
+        }
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineCap = 'butt';
+      }
       else if (e.k === 'ping') { const [sx, sy] = this.toScreen(e.x, e.y), k = 1 - t; g.strokeStyle = e.c; g.lineWidth = 2 * this.dpr; g.globalAlpha = 0.35 + 0.65 * k; for (const m of [1, 0.55]) { g.beginPath(); g.ellipse(sx, sy, (0.15 + e.r * k * m) * HALF_W * z, (0.15 + e.r * k * m) * HALF_H * z, 0, 0, 7); g.stroke(); } for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, far = (0.5 + e.r * k) * 1.25, near = far - 0.3; g.beginPath(); g.moveTo(sx + Math.cos(a) * far * HALF_W * z, sy + Math.sin(a) * far * HALF_H * z); g.lineTo(sx + Math.cos(a) * near * HALF_W * z, sy + Math.sin(a) * near * HALF_H * z); g.stroke(); } g.globalAlpha = 1; }
       else if (e.k === 'mark') { const [sx, sy] = this.toScreen(e.x, e.y); g.strokeStyle = e.c; g.globalAlpha = 0.5 + 0.5 * Math.sin(e.age / 3); g.lineWidth = 2 * this.dpr; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
       else if (e.k === 'ring') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = e.c; g.globalAlpha = 0.7 * (1 - t); g.beginPath(); g.ellipse(sx, sy - 6 * z, e.r * HALF_W * z * (0.3 + t * 0.9), e.r * HALF_H * z * (0.3 + t * 0.9) * 1.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     }
+    // Fire, sparks and smoke
+    for (const p of this.parts) {
+      const u = p.age / p.life, [sx, sy0] = this.toScreen(p.x, p.y), sy = sy0 - p.z * z, r = (p.r0 + (p.r1 - p.r0) * u) * z;
+      if (p.k === 'smoke' || p.k === 'flak') { g.globalAlpha = (p.k === 'flak' ? 0.75 : 0.42) * (1 - u); g.fillStyle = p.k === 'flak' ? '#3a3f48' : u < 0.25 ? '#5a4a3c' : '#4a4d52'; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill(); }
+      else if (p.k === 'spark') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - u * 0.7; g.strokeStyle = u < 0.5 ? '#fff2b0' : '#ff9a3a'; g.lineWidth = Math.max(1, r); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - p.vx * 60 * z + p.vy * 60 * z, sy + p.vz * 2.2 * z - (p.vx + p.vy) * 30 * z); g.stroke(); }
+      else { g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(sx, sy, 0, sx, sy, Math.max(1, r)); if (p.c) { gr.addColorStop(0, '#fff'); gr.addColorStop(0.4, p.c); gr.addColorStop(1, 'rgba(0,0,0,0)'); } else { gr.addColorStop(0, u < 0.3 ? '#ffffff' : '#ffe9a8'); gr.addColorStop(0.35, u < 0.5 ? 'rgba(255,190,70,.95)' : 'rgba(255,110,30,.85)'); gr.addColorStop(0.75, u < 0.6 ? 'rgba(255,90,20,.5)' : 'rgba(160,40,10,.35)'); gr.addColorStop(1, 'rgba(60,10,0,0)'); } g.globalAlpha = 1 - u * u; g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, Math.max(1, r), 0, 7); g.fill(); }
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      p.x += p.vx; p.y += p.vy; p.z = Math.max(0, p.z + p.vz); if (p.k === 'spark') p.vz -= 0.45; else if (p.k === 'fire') { p.vx *= 0.94; p.vy *= 0.94; } p.age++;
+    }
+    this.parts = this.parts.filter(p => p.age < p.life);
     // The dark over ground not yet seen, and the dim over ground no longer watched
     if (fog) {
       for (const pass of [0, 1]) { g.fillStyle = pass ? 'rgba(6,8,12,.42)' : '#06080c'; g.beginPath(); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w.w + x; if (pass ? !(this.explored[i] && !this.visible[i]) : this.explored[i]) continue; const [sx, sy] = this.toScreen(x, y); if (!onScreen(sx, sy, 70 * z)) continue; g.moveTo(sx, sy - 1); g.lineTo(sx + HALF_W * z + 1, sy + HALF_H * z); g.lineTo(sx, sy + HALF_H * 2 * z + 1); g.lineTo(sx - HALF_W * z - 1, sy + HALF_H * z); } g.fill(); }
