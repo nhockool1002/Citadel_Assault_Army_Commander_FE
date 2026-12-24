@@ -16,6 +16,9 @@ interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: numbe
 interface Part { k: 'fire' | 'smoke' | 'spark' | 'flak'; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; r0: number; r1: number; c?: string }
 const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16, missile: 14, flame: 3 };
 
+/** Time of day and overcast laid over the picture in one wash (two washes laid one over the other give the same colour, at twice the cost). */
+const SKY_WASH: Record<string, string> = (() => { const out: Record<string, string> = {}, time: Record<string, number[]> = { night: [14, 22, 60, 0.42], dusk: [190, 90, 30, 0.16] }, sky: Record<string, number[]> = { fog: [210, 216, 222, 0.26], cloudy: [70, 80, 95, 0.16] };
+  for (const t of ['day', 'night', 'dusk', 'dawn']) for (const s of ['', 'fog', 'cloudy']) { const a = time[t === 'dawn' ? 'dusk' : t], b = sky[s]; if (!a && !b) continue; if (!a || !b) { const c = a ?? b; out[`${t}/${s}`] = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; continue; } const al = b[3] + a[3] * (1 - b[3]), m = (i: number) => Math.round((b[i] * b[3] + a[i] * a[3] * (1 - b[3])) / al); out[`${t}/${s}`] = `rgba(${m(0)},${m(1)},${m(2)},${al.toFixed(3)})`; } return out; })();
 export class View {
   ctx: CanvasRenderingContext2D; dpr = Math.min(2, window.devicePixelRatio || 1);
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
@@ -31,6 +34,8 @@ export class View {
   }
   /** How big a unit's picture is drawn, in game pixels (the file itself is twice that, for dense screens). */
   sizeOf(sprite: string): number { return this.sizes[sprite] ?? 0; }
+  /** Draw with fewer or more dots per screen point: the picture keeps its size and place, only its fineness changes. */
+  setScale(dpr: number): void { if (Math.abs(dpr - this.dpr) < 0.01) return; const k = dpr / this.dpr; this.dpr = dpr; this.zoom *= k; this.goalZoom *= k; this.resize(); }
   resize(): void { this.canvas.width = Math.round(window.innerWidth * this.dpr); this.canvas.height = Math.round(window.innerHeight * this.dpr); }
   /** The picture for a name, loading it on first use; null until it has arrived. */
   image(path: string): HTMLImageElement | null {
@@ -127,7 +132,7 @@ export class View {
     const g = this.ctx, w = this.world, f = w.field, W = this.canvas.width, H = this.canvas.height; this.frame++;
     if (Math.abs(this.goalZoom - this.zoom) > 0.001) { this.zoom += (this.goalZoom - this.zoom) * 0.25; if (this.anchor) { const a = this.anchor; this.camX = (a.wx - a.wy) * HALF_W - a.px * this.dpr / this.zoom; this.camY = (a.wx + a.wy) * HALF_H - a.py * this.dpr / this.zoom; } } else this.anchor = null;
     if (this.frame % 4 === 1) this.see();
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0c0f14'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0c0f14'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';   // the finer setting costs half the frame rate for a difference hard to see
     const z = this.zoom, corners = [this.toWorld(0, 0), this.toWorld(window.innerWidth, 0), this.toWorld(0, window.innerHeight), this.toWorld(window.innerWidth, window.innerHeight)];
     const x0 = Math.max(0, Math.floor(Math.min(...corners.map(c => c[0])) - 2)), x1 = Math.min(w.w - 1, Math.ceil(Math.max(...corners.map(c => c[0])) + 2)), y0 = Math.max(0, Math.floor(Math.min(...corners.map(c => c[1])) - 2)), y1 = Math.min(w.h - 1, Math.ceil(Math.max(...corners.map(c => c[1])) + 2));
     const onScreen = (sx: number, sy: number, m: number) => sx > -m && sy > -m && sx < W + m && sy < H + m;
@@ -249,8 +254,7 @@ export class View {
       for (const pass of [0, 1]) { g.fillStyle = pass ? 'rgba(6,8,12,.42)' : '#06080c'; g.beginPath(); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w.w + x; if (pass ? !(this.explored[i] && !this.visible[i]) : this.explored[i]) continue; const [sx, sy] = this.toScreen(x, y); if (!onScreen(sx, sy, 70 * z)) continue; g.moveTo(sx, sy - 1); g.lineTo(sx + HALF_W * z + 1, sy + HALF_H * z); g.lineTo(sx, sy + HALF_H * 2 * z + 1); g.lineTo(sx - HALF_W * z - 1, sy + HALF_H * z); } g.fill(); }
     }
     // Sky: time of day, then weather
-    const spec = f.spec; if (spec.time !== 'day') { g.fillStyle = spec.time === 'night' ? 'rgba(14,22,60,.42)' : 'rgba(190,90,30,.16)'; g.fillRect(0, 0, W, H); }
-    if (spec.weather === 'fog' || spec.weather === 'cloudy') { g.fillStyle = spec.weather === 'fog' ? 'rgba(210,216,222,.26)' : 'rgba(70,80,95,.16)'; g.fillRect(0, 0, W, H); }
+    const spec = f.spec, sky = SKY_WASH[`${spec.time}/${spec.weather === 'fog' || spec.weather === 'cloudy' ? spec.weather : ''}`]; if (sky) { g.fillStyle = sky; g.fillRect(0, 0, W, H); }
     if (spec.weather === 'rain' || spec.weather === 'snow' || spec.weather === 'wind') {
       const rain = spec.weather === 'rain', snow = spec.weather === 'snow'; g.strokeStyle = rain ? 'rgba(190,210,235,.5)' : snow ? 'rgba(255,255,255,.85)' : 'rgba(225,205,160,.35)'; g.fillStyle = g.strokeStyle; g.lineWidth = this.dpr; g.beginPath();
       for (const d of this.drops) { d.y += (rain ? 0.035 : snow ? 0.006 : 0.002) * d.v; d.x += (rain ? -0.006 : snow ? Math.sin(this.frame / 30 + d.v * 9) * 0.001 : 0.02 * d.v); if (d.y > 1) d.y -= 1; if (d.x < 0) d.x += 1; if (d.x > 1) d.x -= 1; const px = d.x * W, py = d.y * H; if (snow) { g.moveTo(px + 2 * this.dpr, py); g.arc(px, py, 1.6 * this.dpr, 0, 7); } else if (rain) { g.moveTo(px, py); g.lineTo(px - 5 * this.dpr, py + 16 * this.dpr); } else { g.moveTo(px, py); g.lineTo(px + 26 * this.dpr, py + 2 * this.dpr); } }

@@ -40,7 +40,11 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
     let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
-    let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button></div>'; root.appendChild(curtain);
+    let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button><p class="m-gfx">Hình ảnh: <button data-gfx="auto">Tự động</button> <button data-gfx="sharp">Nét nhất</button> <button data-gfx="fast">Nhanh nhất</button><br><small id="m-gfx-note"></small></p></div>'; root.appendChild(curtain);
+    // How finely the picture is drawn. On 'auto' it starts sharp and steps down while the machine cannot keep up, never back up within a battle, so it does not flicker between the two.
+    const full = Math.min(2, window.devicePixelRatio || 1), STEPS = [full, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < full); let gfx = (() => { try { return localStorage.getItem('cong-thanh.modern.gfx') ?? 'auto'; } catch { return 'auto'; } })(), step_ = 0, slow = 0, counted = 0;
+    const gfxShow = () => { for (const b of curtain.querySelectorAll<HTMLElement>('[data-gfx]')) b.classList.toggle('primary', b.dataset.gfx === gfx); curtain.querySelector('#m-gfx-note')!.textContent = gfx === 'auto' ? (step_ ? 'Đang tự giảm độ nét để giữ trận đấu mượt.' : 'Tự giảm độ nét khi máy chạy không kịp.') : gfx === 'sharp' ? 'Luôn vẽ nét nhất, kể cả khi chậm.' : 'Vẽ ít điểm ảnh nhất: mượt nhất, hình hơi mềm.'; };
+    const gfxSet = (mode: string) => { gfx = mode; try { localStorage.setItem('cong-thanh.modern.gfx', mode); } catch { /* private window */ } step_ = 0; slow = counted = 0; view.setScale(mode === 'fast' ? 1 : full); gfxShow(); };
     const pause = (on: boolean) => { if (over || paused === on) return; paused = on; curtain.hidden = !on; if (on) { pausedAt = performance.now(); setMusic('calm'); } else { view.resume(performance.now() - pausedAt); last = performance.now(); bank = 0; setMusic('march'); } };
     const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let lastGroup = { n: -1, t: 0 }; let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
     const send = (c: Command) => apply(world, me, c), say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
@@ -85,6 +89,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const bridge = () => { for (const e of sel()) if (e.owner === me && !e.b && defOf(world, e).bridge) { const was = e.charge; send({ k: 'bridge', id: e.id }); say(e.charge < was ? 'Đã bắc cầu' : 'Không bắc được: xe phải quay mặt ra sông hẹp, bờ bên kia trong 14 ô'); } };
     const click = (ev: Event) => {
       const t = ev.target as HTMLElement, tb = t.closest<HTMLElement>('[data-tab]'), it = t.closest<HTMLElement>('.m-item'), dev = t.closest<HTMLElement>('[data-dev]'), a = t.closest<HTMLElement>('[data-act]'); unlockSound();
+      const gx = t.closest<HTMLElement>('[data-gfx]'); if (gx) { gfxSet(gx.dataset.gfx!); return; }
       const pz = t.closest<HTMLElement>('[data-pause]'); if (pz) { const k = pz.dataset.pause; if (k === 'go') pause(false); else if (k === 'save') { const ok = save(false); pz.textContent = ok ? 'Đã lưu ✓' : 'Không lưu được'; } else { pause(false); save(); finish('Bạn đã rời trận', false, true); } return; }
       if (tb) { tab = tb.dataset.tab as Tab; fillGrid(); refresh(); }
       else if (it) {
@@ -178,9 +183,11 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
         else if (ev.k === 'die' && ev.b) play('clash');
       }
     };
+    if (gfx === 'fast') view.setScale(1); gfxShow();
     setMusic('march'); if (!resume) { say('Chọn Xe nhà chính rồi bấm D để bung ra thành Sở chỉ huy', 9000); const mcv = world.ents.find(e => e.owner === me && e.type === 'mcv'); if (mcv) selected.add(mcv.id); } else say('Đã vào lại trận đang dở', 4000);
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop); const dt = Math.min(250, now - last); last = now;
+      if (gfx === 'auto' && !paused && !document.hidden && step_ < STEPS.length - 1 && view.frame > 90) { counted++; if (dt > 24) slow++; if (counted >= 90) { if (slow > 45) { view.setScale(STEPS[++step_]); gfxShow(); } slow = counted = 0; } }
       if (!over && !paused) {
         bank += dt; let n = 0;
         while (bank >= 1000 / TPS && n++ < 4) { bank -= 1000 / TPS; for (const p of world.players) if (p.bot) botThink(world, p.id); step(world); view.take(world.events); events(); world.events = []; if (world.tick % (15 * TPS) === 0) save(); }

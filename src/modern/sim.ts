@@ -134,29 +134,34 @@ function recount(w: World): void {
 }
 
 // ---------------------------------------------------------------- finding the way
-let open: number[] = [], cost = new Float32Array(0), stamp = new Int32Array(0), from = new Int32Array(0), mark = 0;
-/** A path of tile indices from (sx, sy) to within `reach` tiles of the rectangle, or as near as a limited search gets. */
+let cost = new Float32Array(0), score = new Float32Array(0), stamp = new Int32Array(0), done = new Int32Array(0), from = new Int32Array(0), heap = new Int32Array(1024), mark = 0;
+const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+/** How the last search went: tiles looked at, and whether it got within reach. */
+export const lastPath = { seen: 0, reached: false };
+/** A* over tiles to within `reach` of a rectangle. If the goal cannot be reached, the path leads to the nearest tile found. */
 export function findPath(w: World, sx: number, sy: number, gx: number, gy: number, gw: number, gh: number, reach: number, mode = 0, team = -1): number[] {
-  const W = w.w, n = W * w.h; if (cost.length < n) { cost = new Float32Array(n); stamp = new Int32Array(n); from = new Int32Array(n); }
-  mark++; open = [];
-  const gap = (x: number, y: number) => Math.max(gx - x, x - (gx + gw - 1), 0, gy - y, y - (gy + gh - 1));
-  const key = (i: number) => cost[i] + gap(i % W, (i - i % W) / W) * 1.01;
-  const push = (i: number) => { open.push(i); let c = open.length - 1; const k = key(i); while (c > 0) { const p = (c - 1) >> 1; if (key(open[p]) <= k) break; open[c] = open[p]; c = p; } open[c] = i; };
-  const pop = () => { const top = open[0], last = open.pop()!; if (open.length) { let c = 0; const k = key(last); for (;;) { let m = c * 2 + 1; if (m >= open.length) break; if (m + 1 < open.length && key(open[m + 1]) < key(open[m])) m++; if (key(open[m]) >= k) break; open[c] = open[m]; c = m; } open[c] = last; } return top; };
-  const start = sy * W + sx; cost[start] = 0; stamp[start] = mark; from[start] = -1; push(start);
-  let best = start, bestGap = gap(sx, sy), seen = 0;
-  while (open.length && seen++ < 12000) {
-    const i = pop(), x = i % W, y = (i - x) / W, d = gap(x, y);
+  const W = w.w, n = W * w.h; if (cost.length < n) { cost = new Float32Array(n); score = new Float32Array(n); stamp = new Int32Array(n); done = new Int32Array(n); from = new Int32Array(n); }
+  mark++; let size = 0;
+  const gx1 = gx + gw - 1, gy1 = gy + gh - 1, gap = (x: number, y: number) => Math.max(gx - x, x - gx1, 0, gy - y, y - gy1);
+  const push = (i: number, k: number) => { if (size === heap.length) { const h = new Int32Array(size * 2); h.set(heap); heap = h; } score[i] = k; let c = size++; while (c > 0) { const p = (c - 1) >> 1; if (score[heap[p]] <= k) break; heap[c] = heap[p]; c = p; } heap[c] = i; };
+  const pop = () => { const top = heap[0], last = heap[--size]; if (size) { let c = 0; const k = score[last]; for (;;) { let m = c * 2 + 1; if (m >= size) break; if (m + 1 < size && score[heap[m + 1]] < score[heap[m]]) m++; if (score[heap[m]] >= k) break; heap[c] = heap[m]; c = m; } heap[c] = last; } return top; };
+  const start = sy * W + sx; cost[start] = 0; stamp[start] = mark; from[start] = -1; push(start, gap(sx, sy) * 1.01);
+  let best = start, bestGap = gap(sx, sy), seen = 0; lastPath.reached = false;
+  while (size && seen < 12000) {
+    const i = pop(); if (done[i] === mark) continue; done[i] = mark; seen++;
+    const x = i % W, y = (i - x) / W, d = gap(x, y);
     if (d < bestGap) { bestGap = d; best = i; }
-    if (d <= reach) { best = i; break; }
+    if (d <= reach) { best = i; lastPath.reached = true; break; }
     for (let k = 0; k < 8; k++) {
-      const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k], nx = x + dx, ny = y + dy;
+      const dx = DX[k], dy = DY[k], nx = x + dx, ny = y + dy, j = ny * W + nx;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || done[j] === mark) continue;
+      const c = cost[i] + (k > 3 ? 1.414 : 1); if (stamp[j] === mark && c >= cost[j]) continue;
       if (!walkable(w, nx, ny, mode, team)) continue;
       if (k > 3 && (!walkable(w, x + dx, y, mode, team) || !walkable(w, x, y + dy, mode, team))) continue;
-      const j = ny * W + nx, c = cost[i] + (k > 3 ? 1.414 : 1);
-      if (stamp[j] !== mark || c < cost[j]) { stamp[j] = mark; cost[j] = c; from[j] = i; push(j); }
+      stamp[j] = mark; cost[j] = c; from[j] = i; push(j, c + gap(nx, ny) * 1.01);
     }
   }
+  lastPath.seen = seen;
   const out: number[] = []; for (let i = best; i !== start && i >= 0; i = from[i]) out.push(i);
   return out.reverse();
 }
@@ -296,8 +301,8 @@ function walk(w: World, e: Ent, tx: number, ty: number, gw: number, gh: number, 
   if (e.fly) { const dx = tx + gw / 2 - e.x, dy = ty + gh / 2 - e.y, d = Math.hypot(dx, dy); if (d <= Math.max(reach, speed)) return true; e.x += dx / d * speed; e.y += dy / d * speed; face(e, dx, dy); return false; }
   if (!e.path) {
     if (w.paths <= 0 || e.wait > w.tick) return false;
-    w.paths--; e.path = findPath(w, Math.floor(e.x), Math.floor(e.y), Math.floor(tx), Math.floor(ty), gw, gh, reach, modeOf(defOf(w, e)), w.players[e.owner].team); e.repath = w.tick + 40;
-    if (!e.path.length) { e.path = null; e.wait = w.tick + 20; return true; }
+    e.path = findPath(w, Math.floor(e.x), Math.floor(e.y), Math.floor(tx), Math.floor(ty), gw, gh, reach, modeOf(defOf(w, e)), w.players[e.owner].team); e.repath = w.tick + 40; w.paths -= lastPath.seen + 50;
+    if (!e.path.length) { e.path = null; e.wait = w.tick + (lastPath.reached ? 20 : 100); return true; }   // a place that cannot be reached is not asked about again for a while: those are the costly searches
   }
   const i = e.path[0], px = i % w.w + 0.5, py = (i - i % w.w) / w.w + 0.5;
   if (!walkable(w, Math.floor(px), Math.floor(py), modeOf(defOf(w, e)), w.players[e.owner].team)) { e.path = null; return false; }
@@ -309,7 +314,7 @@ function walk(w: World, e: Ent, tx: number, ty: number, gw: number, gh: number, 
 const face = (e: Ent, dx: number, dy: number): void => { e.dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; };
 
 export function step(w: World): void {
-  w.tick++; w.paths = 30;
+  w.tick++; w.paths = 16000;   // tiles the path-finder may look at this tick; units past the budget wait for the next
   if (w.tick % 10 === 1) recount(w);
   w.cells.clear();
   for (const e of w.ents) { const c = centre(e), k = Math.floor(c.y / CELL) * 4096 + Math.floor(c.x / CELL); let l = w.cells.get(k); if (!l) w.cells.set(k, l = []); l.push(e); }
