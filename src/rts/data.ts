@@ -45,6 +45,22 @@ export const POP_MAX = 120;
 export const TAX_EVERY = 40;
 /** Which picture a building uses. */
 export const spriteOf = (type: BuildingType, look: number): string => BUILDINGS[type].looks?.[look] ?? BUILDINGS[type].sprite;
+/** Buildings can be raised to this level. */
+export const MAX_LEVEL = 3;
+/** What the next level costs and how long it takes: a share of the building's own price, growing with the level. */
+export const upgradeCost = (type: BuildingType, level: number): Cost => ({ gold: Math.round(BUILDINGS[type].cost.gold * 0.6 * level), wood: Math.round(BUILDINGS[type].cost.wood * 0.6 * level) });
+export const upgradeTime = (type: BuildingType, level: number): number => Math.round(BUILDINGS[type].time * 0.5 * level);
+/** What a level is worth: sturdier walls; and by kind, quicker training, more tax and room, harder-hitting towers. */
+export const levelHp = (type: BuildingType, level: number): number => Math.round(BUILDINGS[type].hp * (1 + 0.25 * (level - 1)));
+export const trainSpeed = (level: number): number => 1 + 0.25 * (level - 1);
+export const levelNote = (type: BuildingType): string => {
+  const d = BUILDINGS[type], parts = ['máu +25%'];
+  if (UNIT_TYPES.some((u) => UNITS[u].from === type)) parts.push('luyện quân nhanh hơn 25%');
+  if (d.tax) parts.push('thuế +50%');
+  if (type === 'house') parts.push('thêm 5 chỗ quân');
+  if (d.attack) parts.push('sát thương +30%');
+  return parts.join(', ');
+};
 export const CART_LOAD = 40, CART_LOAD_TICKS = 70;
 /** A building may go up this close to something you already own, or to your own troops when it is a hall. */
 export const BUILD_REACH = 7;

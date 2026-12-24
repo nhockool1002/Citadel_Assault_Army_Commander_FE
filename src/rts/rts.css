@@ -19,6 +19,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0a14; col
 .rts-side .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .rts-side .tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--gold); color: var(--gold); font-weight: 700; }
 .rts-side .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; overflow: auto; }
 .rts-sel[hidden] { display: none; }
+.rts-sel .up { color: var(--gold); padding: 0 6px !important; }
+.rts-hover { position: fixed; z-index: 4; pointer-events: none; padding: 5px 9px; background: rgba(26,20,32,.95); border: 2px solid var(--line); font-size: 12px; line-height: 1.4; white-space: nowrap; } .rts-hover[hidden] { display: none; }
 .rts-side .grid button { overflow: hidden; position: relative; height: 88px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-size: 11px; line-height: 1.1; }
 .rts-side .grid button span { display: block; max-height: 2.2em; overflow: hidden; }
 .rts-side .grid img { flex: none; max-width: 74%; height: 32px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }

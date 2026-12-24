@@ -60,6 +60,8 @@ export function botThink(w: World, pl: Player): Command[] {
     }
   }
 
+  // Stronger bots put spare gold into upgrades: barracks first, then the hall.
+  if (def.expands && pl.gold > 900 && w.tick % (def.think * 8) < def.think) { const b = mine.find((e) => e.kind === BUILDING && (e.type === 'barracks' || e.type === 'hall' || e.type === 'stable') && e.level < 3 && !e.upgrade && !e.build); if (b) out.push({ p, k: 'upgrade', id: b.id }); }
   // Army: a mix that shifts to heavier troops as the base grows.
   const mix: UnitType[] = ['spearman', 'archer', 'militia', 'archer', 'spearman'];
   if (count.stable) mix.push('cavalry', 'shield', 'cavalry');

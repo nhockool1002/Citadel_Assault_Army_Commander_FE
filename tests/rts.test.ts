@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLOURS, DIFFICULTIES } from '../src/rts/data';
 import { MAPS, makeMap, WATER, FOREST } from '../src/rts/map';
-import { BUILDING, UNIT, createWorld, findPath, hashWorld, step, type Setup, type World } from '../src/rts/sim';
+import { BUILDING, UNIT, buildBlocker, createWorld, findPath, hashWorld, step, type Setup, type World } from '../src/rts/sim';
 
 const setup = (mapIndex: number, bots: Array<[number, (typeof DIFFICULTIES)[number]]>, seed = 7): Setup => ({
   map: makeMap(MAPS[mapIndex]), seed, startGold: 1000, startWood: 600,
@@ -50,4 +50,25 @@ describe('the battle', () => {
     expect(w.players.filter((p) => p.id && p.alive).length).toBeGreaterThan(6);
     expect(ms).toBeLessThan(25);
   }, 120000);
+});
+
+describe('upgrades', () => {
+  it('a higher-level barracks trains faster and is sturdier', () => {
+    const time = (level: number) => {
+      const w = createWorld(setup(0, [[1, 'easy'], [2, 'easy']])); w.players[1].ai = null; w.players[2].ai = null; w.players[1].gold = 99999; w.players[1].wood = 99999;
+      const spot = (type: 'house' | 'barracks') => { const s0 = w.map.starts[0]; for (let r = 4; r < 14; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (!buildBlocker(w, 1, type, s0.x + dx, s0.y + dy)) return { x: s0.x + dx, y: s0.y + dy }; throw new Error('no room'); };
+      step(w, [{ p: 1, k: 'build', type: 'house', ...spot('house') }]); step(w, [{ p: 1, k: 'build', type: 'barracks', ...spot('barracks') }]);
+      step(w, [{ p: 1, k: 'cheat', what: 'finish' }]); step(w, []);
+      const b = w.ents.find((e) => e.owner === 1 && e.type === 'barracks')!;
+      expect(b, 'barracks placed').toBeTruthy();
+      for (let l = 1; l < level; l++) { step(w, [{ p: 1, k: 'upgrade', id: b.id }]); while (b.upgrade) step(w, []); }
+      expect(b.level).toBe(level);
+      const before = w.ents.filter((e) => e.type === 'spearman').length, t0 = w.tick;
+      step(w, [{ p: 1, k: 'train', id: b.id, type: 'spearman' }]);
+      while (w.ents.filter((e) => e.type === 'spearman').length === before && w.tick - t0 < 1000) step(w, []);
+      return { ticks: w.tick - t0, hp: b.maxHp };
+    };
+    const one = time(1), three = time(3);
+    expect(three.ticks).toBeLessThan(one.ticks * 0.75); expect(three.hp).toBeGreaterThan(one.hp);
+  });
 });

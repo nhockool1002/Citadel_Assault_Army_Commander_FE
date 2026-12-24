@@ -1,10 +1,12 @@
 import type { Assets } from '../engine/assets';
 import { play as sound, setMusic, setSound, soundOn, unlockSound } from '../engine/sound';
-import { BUILDING_TYPES, BUILDINGS, TICKS_PER_SEC, UNIT_TYPES, UNITS, type BuildingType, type UnitType } from './data';
+import { BUILDING_TYPES, BUILDINGS, MAX_LEVEL, TICKS_PER_SEC, UNIT_TYPES, UNITS, levelNote, upgradeCost, upgradeTime, type BuildingType, type UnitType } from './data';
 import { FOREST } from './map';
-import { BUILDING, MINE, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, type Command, type Ent, type Setup, type World } from './sim';
+import { BUILDING, MINE, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, upgradeBlocker, type Command, type Ent, type Setup, type World } from './sim';
 import { View } from './view';
 
+/** A blade for a cursor: shown over anything the selected troops would attack. */
+const SWORD = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M3 3l4 1 15 15-3 3L4 7z" fill="#e8e4dc" stroke="#1a1420" stroke-width="1.5"/><path d="M17 24l7-7 2 2-3 3 5 5-2 2-5-5-2 2z" fill="#c9a03a" stroke="#1a1420" stroke-width="1.5"/></svg>')}") 3 3, crosshair`;
 /** The testing menu shows in development builds, or when the site is built with VITE_DEV_MENU=1. */
 const DEV = import.meta.env.DEV || import.meta.env.VITE_DEV_MENU === '1';
 export interface MatchResult { won: boolean; world: World; me: number; seconds: number }
@@ -19,7 +21,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       <span class="grow"></span>${DEV ? '<button data-a="dev" class="dev">DEV</button>' : ''}<button data-a="speed" title="Tốc độ trận">Tốc độ ×1</button><button data-a="sound" title="Âm thanh">♪</button><button data-a="menu">Trình đơn (Esc)</button></div>
     <aside class="rts-side"><canvas class="mini" width="232" height="116"></canvas>
       <div class="tabs"><button data-tab="b" aria-selected="true">Công trình</button><button data-tab="u" aria-selected="false">Quân</button></div><div class="grid" data-s="grid"></div><div class="tipbox" data-s="tip">Rê chuột lên một ô để xem.</div></aside>
-    <div class="rts-sel" data-s="sel" hidden></div><div class="rts-mode" data-s="mode"></div><div class="rts-over" data-s="over" hidden></div><div class="dev-pop" data-s="dev" hidden><button data-cheat="gold">+5.000 vàng</button><button data-cheat="wood">+5.000 gỗ</button><button data-cheat="finish">Xong ngay mọi công trình và quân đang luyện</button><button data-cheat="army">+20 quân (giáo, cung, khiên, kỵ)</button><button data-cheat="fog">Bật/tắt sương mù</button><button data-cheat="win">Thắng ngay</button></div>`;
+    <div class="rts-sel" data-s="sel" hidden></div><div class="rts-mode" data-s="mode"></div><div class="rts-hover" data-s="hover" hidden></div><div class="rts-over" data-s="over" hidden></div><div class="dev-pop" data-s="dev" hidden><button data-cheat="gold">+5.000 vàng</button><button data-cheat="wood">+5.000 gỗ</button><button data-cheat="finish">Xong ngay mọi công trình và quân đang luyện</button><button data-cheat="army">+20 quân (giáo, cung, khiên, kỵ)</button><button data-cheat="fog">Bật/tắt sương mù</button><button data-cheat="win">Thắng ngay</button></div>`;
   const slot = (name: string) => root.querySelector<HTMLElement>(`[data-s="${name}"]`)!, mini = root.querySelector<HTMLCanvasElement>('.mini')!;
   const icons: Record<string, string> = {};
   for (const u of UNIT_TYPES) icons[u] = view.icon(u, me);
@@ -117,6 +119,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const startBuild = (type: BuildingType) => { const d = BUILDINGS[type]; if (d.needs && !w.ents.some((e) => e.owner === me && e.type === d.needs && !e.build)) { say(`Cần ${BUILDINGS[d.needs].name.toLowerCase()} trước`); return; } if (w.players[me].gold < d.cost.gold || w.players[me].wood < d.cost.wood) { say('Không đủ tài nguyên'); return; } if (placing !== type) look = lastLook[type] ?? 0; placing = type; amove = false; };
   const setLook = (n: number) => { if (!placing) return; const count = BUILDINGS[placing].looks?.length ?? 1; look = ((n % count) + count) % count; lastLook[placing] = look; };
   const train = (type: UnitType, many: boolean) => { for (let i = 0; i < (many ? 5 : 1); i++) { const why = trainBlocker(w, me, type), sel = own().find((e) => e.kind === BUILDING && e.type === UNITS[type].from && !e.build && e.queue.length < 8), b = sel ?? trainer(w, me, type); if (why || !b) { say(why ?? 'Hàng đợi đã đầy'); return; } w.players[me].gold -= 0; send({ p: me, k: 'train', id: b.id, type }); } sound('tap'); };
+  const upgrade = () => { for (const b of own()) { if (b.kind !== BUILDING) continue; const why = upgradeBlocker(w, b); if (why) say(why); else { send({ p: me, k: 'upgrade', id: b.id }); sound('tap'); } } };
   const key = (e: KeyboardEvent) => {
     if (e.type === 'keyup') { held.delete(e.key); return; }
     held.add(e.key);
@@ -128,6 +131,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     if (k === 'a' && own().some((u) => u.kind === UNIT)) { amove = true; placing = null; }
     else if (k === 's') send({ p: me, k: 'stop', ids: [...selected] });
     else if (k === 'h') view.lookAt(cx(start), cy(start));
+    else if (k === 'q') upgrade();
     else if (k === ' ') { view.lookAt(lastAlert.x || cx(start), lastAlert.y || cy(start)); e.preventDefault(); }
     else if (k === 'delete') { for (const b of own()) if (b.kind === BUILDING) send({ p: me, k: 'sell', id: b.id }); }
     else { const hit = Object.entries(KEYS).find(([, v]) => v.toLowerCase() === k); if (hit) { if (hit[0] in BUILDINGS) startBuild(hit[0] as BuildingType); else train(hit[0] as UnitType, e.shiftKey); } }
@@ -153,6 +157,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       case 'speed': speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; b.textContent = `Tốc độ ×${speed}`; break;
       case 'sound': setSound(!soundOn()); b.classList.toggle('off', !soundOn()); break;
       case 'sell': for (const s of own()) if (s.kind === BUILDING) send({ p: me, k: 'sell', id: s.id }); break;
+      case 'upgrade': upgrade(); break;
       case 'stop': send({ p: me, k: 'stop', ids: [...selected] }); break;
       case 'amove': amove = true; break;
       case 'surrender': paused = false; send({ p: me, k: 'surrender' }); slot('over').hidden = true; break;
@@ -188,7 +193,6 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       const looks = placing ? BUILDINGS[placing].looks ?? [] : [];
       slot('mode').innerHTML = placing ? `<span>Đặt ${BUILDINGS[placing].name.toLowerCase()}: chuột trái để đặt, chuột phải để huỷ</span>` + (looks.length > 1 ? `<div class="looks">${looks.map((name, i) => `<button data-look="${i}" aria-pressed="${i === look}" title="Mẫu ${i + 1}"><img src="${(assets.sprites[name]?.image as HTMLImageElement | undefined)?.src ?? ''}" alt="Mẫu ${i + 1}"></button>`).join('')}<small>Chọn mẫu (phím Tab để đổi)</small></div>` : '') : amove ? 'Vừa đi vừa đánh: chọn nơi tới' : '';
     }
-    canvas.style.cursor = placing ? 'cell' : amove ? 'crosshair' : 'default';
     const built = new Set(w.ents.filter((e) => e.owner === me && e.kind === BUILDING && !e.build).map((e) => e.type)), queued: Record<string, number> = {};
     for (const e of w.ents) if (e.owner === me) for (const q of e.queue) queued[q.type] = (queued[q.type] ?? 0) + 1;
     const cells = tab === 'b'
@@ -206,8 +210,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     let html = '';
     if (sel.length === 1) {
       const e = sel[0], name = e.kind === UNIT ? UNITS[e.type as UnitType].name : e.kind === BUILDING ? BUILDINGS[e.type as BuildingType].name : e.kind === MINE ? 'Mỏ vàng' : 'Cầu gỗ', owner = e.owner ? w.players[e.owner] : null;
-      html = `<b>${name}</b>${owner ? ` <span style="color:${owner.colour}">■</span> ${owner.name}` : e.kind === UNIT ? ' · lính lạc' : ''}<br>` + (e.kind === MINE ? `Còn ${e.amount} vàng` : `Máu ${Math.ceil(e.hp)}/${e.maxHp}`) + (e.build ? ` · đang xây ${Math.round(100 - (e.build / BUILDINGS[e.type as BuildingType].time) * 100)}%` : '') + (e.type === 'cart' && e.load ? ` · chở ${e.load} ${e.loadKind === 'gold' ? 'vàng' : 'gỗ'}` : '');
-      if (e.owner === me && e.kind === BUILDING) html += `<div class="q">${e.queue.map((q, i) => `<span title="${UNITS[q.type].name}"><img src="${icons[q.type]}" alt="">${i ? '' : Math.round(100 - (q.left / UNITS[q.type].time) * 100) + '%'}</span>`).join('')}${e.queue.length ? `<button data-cancel="${e.id}">Huỷ cuối</button>` : ''}<button data-a="sell">Bán</button></div>`;
+      html = `<b>${name}${e.kind === BUILDING ? ` · cấp ${e.level}` : ''}</b>${owner ? ` <span style="color:${owner.colour}">■</span> ${owner.name}` : e.kind === UNIT ? ' · lính lạc' : ''}<br>` + (e.kind === MINE ? `Còn ${e.amount} vàng` : `Máu ${Math.ceil(e.hp)}/${e.maxHp}`) + (e.build ? ` · đang xây ${Math.round(100 - (e.build / BUILDINGS[e.type as BuildingType].time) * 100)}%` : '') + (e.type === 'cart' && e.load ? ` · chở ${e.load} ${e.loadKind === 'gold' ? 'vàng' : 'gỗ'}` : '');
+      if (e.owner === me && e.kind === BUILDING) html += `<div class="q">${e.queue.map((q, i) => `<span title="${UNITS[q.type].name}"><img src="${icons[q.type]}" alt="">${i ? '' : Math.round(100 - (q.left / UNITS[q.type].time) * 100) + '%'}</span>`).join('')}${e.queue.length ? `<button data-cancel="${e.id}">Huỷ cuối</button>` : ''}${e.level < MAX_LEVEL && !e.build ? (e.upgrade ? `<span class="up">Đang nâng cấp ${Math.round(100 - (e.upgrade / upgradeTime(e.type as BuildingType, e.level)) * 100)}%</span>` : `<button data-a="upgrade" data-tip="<b>Lên cấp ${e.level + 1}</b>: ${levelNote(e.type as BuildingType)}" title="Lên cấp ${e.level + 1}: ${levelNote(e.type as BuildingType)}">Nâng cấp (Q) · ${cost(upgradeCost(e.type as BuildingType, e.level))}</button>`) : ''}<button data-a="sell">Bán</button></div>`;
     } else if (sel.length) {
       const by: Record<string, number> = {}; for (const e of sel) by[e.type] = (by[e.type] ?? 0) + 1;
       html = `<b>${sel.length} đơn vị</b><div class="q">${Object.entries(by).map(([t, n]) => `<span><img src="${icons[t] ?? ''}" alt="">${n}</span>`).join('')}</div>`;
@@ -216,6 +220,16 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     const k3 = html.replace(/\d+%/g, (m) => String(Math.floor(parseInt(m) / 10))); // do not rebuild the panel for every percent
     if (k3 !== selKey) { selKey = k3; slot('sel').innerHTML = html; slot('sel').hidden = !html; }
     view.drawMini(mini, me);
+    // Under the pointer: name and level of a building, and a blade for a cursor over anything your troops would attack.
+    const tip = slot('hover'), under = !over && !paused && !drag?.moved && !panning && mouseSeen && mouse.x < canvas.width - 240 * view.dpr && mouse.y > 40 * view.dpr ? pick(mouse.x, mouse.y) : null;
+    const foe = !!under && under.kind !== MINE && under.kind !== SPAN && hostile(w, me, under.owner) && own().some((u) => u.kind === UNIT && UNITS[u.type as UnitType].damage > 0);
+    canvas.style.cursor = placing ? 'cell' : amove || foe ? SWORD : 'default';
+    if (under && under.kind !== UNIT && !placing) {
+      const who = under.owner ? w.players[under.owner] : null, label = under.kind === BUILDING ? `<b>${BUILDINGS[under.type as BuildingType].name}</b> · cấp ${under.level}${under.build ? ' · đang xây' : under.upgrade ? ' · đang nâng cấp' : ''}` : under.kind === MINE ? `<b>Mỏ vàng</b> · còn ${under.amount}` : '<b>Cầu gỗ</b> · phá được';
+      const html = label + (who ? `<br><span style="color:${who.colour}">■</span> ${who.name}${who.id === me ? '' : who.team === team ? ' · đồng minh' : ' · địch'}` : '') + (under.kind !== MINE ? `<br>Máu ${Math.ceil(under.hp)}/${under.maxHp}` : '');
+      if (tip.dataset.k !== html) { tip.dataset.k = html; tip.innerHTML = html; }
+      tip.hidden = false; tip.style.left = `${mouse.x / view.dpr + 16}px`; tip.style.top = `${mouse.y / view.dpr + 18}px`;
+    } else tip.hidden = true;
   };
 
   // ----- The loop -----

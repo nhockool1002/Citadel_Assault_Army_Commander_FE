@@ -1,4 +1,4 @@
-import { BUILD_REACH, BUILDINGS, CART_LOAD, CART_LOAD_TICKS, POP_MAX, TAX_EVERY, UNITS, type BuildingType, type Difficulty, type UnitType } from './data';
+import { BUILD_REACH, BUILDINGS, CART_LOAD, CART_LOAD_TICKS, MAX_LEVEL, POP_MAX, TAX_EVERY, UNITS, levelHp, upgradeCost, upgradeTime, type BuildingType, type Difficulty, type UnitType } from './data';
 import { BRIDGE, GRASS, MINE_GOLD, WATER, pickStarts, type GameMap } from './map';
 import { botThink, newBot, type BotState } from './ai';
 
@@ -18,7 +18,7 @@ export interface Ent {
   order: Order; path: number[]; pi: number; needPath: boolean; repathAt: number; cd: number; dir: number; moving: boolean;
   /** Cart: what it carries. */ load: number; loadKind: 'gold' | 'wood'; work: number;
   /** Building: ticks of construction left; what it is training; where new units go. */ build: number; queue: Array<{ type: UnitType; left: number }>; rally: { x: number; y: number } | null;
-  /** Mine: gold left. */ amount: number; hitAt: number; /** Building: which of its looks the player chose. */ look: number;
+  /** Mine: gold left. */ amount: number; hitAt: number; /** Building: which of its looks the player chose. */ look: number; /** Building: its level, and ticks left on the upgrade under way. */ level: number; upgrade: number;
 }
 export interface Stats { unitsBuilt: number; unitsLost: number; unitsKilled: number; buildingsBuilt: number; buildingsLost: number; buildingsDestroyed: number; goldGathered: number; woodGathered: number }
 export interface Player { id: number; name: string; team: number; colour: string; gold: number; wood: number; alive: boolean; bot: Difficulty | null; ai: BotState | null; pop: number; popCap: number; /** Gold a minute from the townsfolk's taxes. */ taxPerMin: number; stats: Stats }
@@ -29,6 +29,7 @@ export type Command =
   | { p: number; k: 'stop'; ids: number[] }
   | { p: number; k: 'build'; type: BuildingType; x: number; y: number; look?: number }
   | { p: number; k: 'train'; id: number; type: UnitType } | { p: number; k: 'cancel'; id: number }
+  | { p: number; k: 'upgrade'; id: number }
   | { p: number; k: 'rally'; id: number; x: number; y: number } | { p: number; k: 'sell'; id: number } | { p: number; k: 'surrender' }
   /** Testing only: free resources, or everything under way finished at once. Never sent in a network game. */
   | { p: number; k: 'cheat'; what: 'gold' | 'wood' | 'finish' | 'army' };
@@ -53,7 +54,7 @@ export const cx = (e: Ent) => (e.kind === UNIT ? e.x : e.x + e.w / 2), cy = (e: 
 export const gap = (e: Ent, x: number, y: number): number => (e.kind === UNIT ? Math.hypot(e.x - x, e.y - y) : Math.hypot(Math.max(e.x - x, 0, x - (e.x + e.w)), Math.max(e.y - y, 0, y - (e.y + e.h))));
 
 function spawn(w: World, owner: number, kind: number, type: string, x: number, y: number, bw = 0, bh = 0, hp = 1): Ent {
-  const e: Ent = { id: w.nextId++, owner, kind, type, x, y, w: bw, h: bh, hp, maxHp: hp, order: { k: 'idle' }, path: [], pi: 0, needPath: false, repathAt: 0, cd: 0, dir: 0, moving: false, load: 0, loadKind: 'gold', work: 0, build: 0, queue: [], rally: null, amount: 0, hitAt: -999, look: 0 };
+  const e: Ent = { id: w.nextId++, owner, kind, type, x, y, w: bw, h: bh, hp, maxHp: hp, order: { k: 'idle' }, path: [], pi: 0, needPath: false, repathAt: 0, cd: 0, dir: 0, moving: false, load: 0, loadKind: 'gold', work: 0, build: 0, queue: [], rally: null, amount: 0, hitAt: -999, look: 0, level: 1, upgrade: 0 };
   w.ents.push(e); w.byId.set(e.id, e);
   return e;
 }
@@ -155,6 +156,14 @@ export function trainBlocker(w: World, p: number, type: UnitType): string | null
   if (!canAfford(pl, d.cost)) return 'Không đủ tài nguyên';
   return null;
 }
+/** Why a building cannot be upgraded right now, or null if it can. */
+export function upgradeBlocker(w: World, b: Ent): string | null {
+  if (b.kind !== BUILDING) return 'Không nâng cấp được';
+  if (b.build) return 'Đang xây';
+  if (b.upgrade) return 'Đang nâng cấp';
+  if (b.level >= MAX_LEVEL) return 'Đã đạt cấp cao nhất';
+  return canAfford(w.players[b.owner], upgradeCost(b.type as BuildingType, b.level)) ? null : 'Không đủ tài nguyên';
+}
 /** The building that would train this soonest. */
 export function trainer(w: World, p: number, type: UnitType): Ent | null {
   let best: Ent | null = null;
@@ -197,6 +206,11 @@ export function apply(w: World, c: Command): void {
       break;
     }
     case 'cancel': { const b = w.byId.get(c.id), q = b && b.owner === c.p ? b.queue.pop() : undefined; if (q) { pl.gold += UNITS[q.type].cost.gold; pl.wood += UNITS[q.type].cost.wood; } break; }
+    case 'upgrade': {
+      const b = w.byId.get(c.id);
+      if (b && b.owner === c.p && !upgradeBlocker(w, b)) { const cost = upgradeCost(b.type as BuildingType, b.level); pl.gold -= cost.gold; pl.wood -= cost.wood; b.upgrade = upgradeTime(b.type as BuildingType, b.level); }
+      break;
+    }
     case 'rally': { const b = w.byId.get(c.id); if (b && b.owner === c.p && b.kind === BUILDING) b.rally = { x: c.x, y: c.y }; break; }
     case 'sell': { const b = w.byId.get(c.id); if (b && b.owner === c.p && b.kind === BUILDING) { const d = BUILDINGS[b.type as BuildingType]; pl.gold += Math.floor(d.cost.gold * 0.5 * (b.hp / b.maxHp)); pl.wood += Math.floor(d.cost.wood * 0.5 * (b.hp / b.maxHp)); b.hp = 0; b.hitAt = -1; } break; }
     case 'surrender': for (const e of w.ents) if (e.owner === c.p && e.kind === BUILDING) e.hp = 0; break;
@@ -347,23 +361,26 @@ function tickUnit(w: World, e: Ent): void {
   }
 }
 function spawnPoint(w: World, b: Ent): { x: number; y: number } | null {
-  for (let r = 1; r <= 4; r++) for (let x = b.x - r; x < b.x + b.w + r; x++) for (let y = b.y - r; y < b.y + b.h + r; y++) {
-    if (x > b.x - r && x < b.x + b.w + r - 1 && y > b.y - r && y < b.y + b.h + r - 1) continue;
+  // The free tile nearest the door, which is in the middle of the front (the side towards larger y).
+  const doorX = b.x + b.w / 2, doorY = b.y + b.h + 0.5;
+  let best: { x: number; y: number } | null = null, bestD = 1e9;
+  for (let x = b.x - 3; x < b.x + b.w + 3; x++) for (let y = b.y - 3; y < b.y + b.h + 3; y++) {
     if (x < 0 || y < 0 || x >= w.w || y >= w.h || w.blocked[x * w.h + y]) continue;
-    // Prefer the front of the building (towards larger x + y), where its door is.
-    if (r === 1 && x + y < b.x + b.y + (b.w + b.h) / 2) continue;
-    return { x: x + 0.5, y: y + 0.5 };
+    const d = Math.abs(x + 0.5 - doorX) + Math.abs(y + 0.5 - doorY) + (y < b.y + b.h && x < b.x + b.w ? 6 : 0); // not round the back
+    if (d < bestD) { bestD = d; best = { x: x + 0.5, y: y + 0.5 }; }
   }
-  return null;
+  return best;
 }
 function tickBuilding(w: World, e: Ent): void {
   const d = BUILDINGS[e.type as BuildingType], pl = w.players[e.owner];
   if (e.build > 0) { e.build--; e.hp = Math.min(e.maxHp, e.hp + (e.maxHp * 0.9) / d.time); if (!e.build) { pl.stats.buildingsBuilt++; w.events.push({ k: 'built', owner: e.owner, type: e.type }); } return; }
   if (e.cd > 0) e.cd--;
-  if (d.attack && e.cd <= 0 && (w.tick + e.id) % 4 === 0) { const t = acquire(w, e, d.attack.range); if (t && t.kind === UNIT) strike(w, e, t, d.attack.damage, d.attack.cooldown, true); }
+  if (e.upgrade > 0 && --e.upgrade === 0) { e.level++; const hp = levelHp(e.type as BuildingType, e.level); e.hp += hp - e.maxHp; e.maxHp = hp; w.events.push({ k: 'built', owner: e.owner, type: e.type }); }
+  if (d.attack && e.cd <= 0 && (w.tick + e.id) % 4 === 0) { const t = acquire(w, e, d.attack.range); if (t && t.kind === UNIT) strike(w, e, t, d.attack.damage * (1 + 0.3 * (e.level - 1)), d.attack.cooldown, true); }
   const q = e.queue[0];
   if (!q) return;
-  if (q.left > 0) { if (pl.pop + UNITS[q.type].pop <= pl.popCap || q.left > 1) q.left--; return; }
+  // A higher level trains faster: an extra tick of work every fourth tick at level 2, every second at level 3.
+  if (q.left > 0) { if (pl.pop + UNITS[q.type].pop <= pl.popCap || q.left > 1) { q.left--; if (e.level > 1 && q.left > 1 && w.tick % (e.level === 2 ? 4 : 2) === 0) q.left--; } return; }
   const at = spawnPoint(w, e);
   if (!at) return;
   const u = addUnit(w, e.owner, q.type, at.x, at.y); e.queue.shift(); pl.stats.unitsBuilt++; pl.pop += UNITS[q.type].pop;
@@ -383,10 +400,10 @@ export function step(w: World, commands: Command[]): void {
   for (const pl of w.players) { pl.pop = 0; pl.popCap = 0; }
   for (const e of w.ents) {
     if (e.kind === UNIT) { buckets[Math.min(w.cellN - 1, Math.floor(e.x / CELL)) * w.cellN + Math.min(w.cellN - 1, Math.floor(e.y / CELL))].push(e.id); w.players[e.owner].pop += UNITS[e.type as UnitType].pop; }
-    else { for (let a = Math.floor(e.x / CELL); a <= Math.floor((e.x + e.w - 0.01) / CELL); a++) for (let b = Math.floor(e.y / CELL); b <= Math.floor((e.y + e.h - 0.01) / CELL); b++) buckets[a * w.cellN + b].push(e.id); if (e.kind === BUILDING && !e.build) { w.players[e.owner].popCap += BUILDINGS[e.type as BuildingType].pop ?? 0; tax[e.owner] += BUILDINGS[e.type as BuildingType].tax ?? 0; } }
+    else { for (let a = Math.floor(e.x / CELL); a <= Math.floor((e.x + e.w - 0.01) / CELL); a++) for (let b = Math.floor(e.y / CELL); b <= Math.floor((e.y + e.h - 0.01) / CELL); b++) buckets[a * w.cellN + b].push(e.id); if (e.kind === BUILDING && !e.build) { const d = BUILDINGS[e.type as BuildingType]; w.players[e.owner].popCap += (d.pop ?? 0) + (e.type === 'house' ? 5 * (e.level - 1) : 0); tax[e.owner] += (d.tax ?? 0) * (1 + 0.5 * (e.level - 1)); } }
   }
   // The townsfolk work and pay their taxes whether or not the carts are running.
-  for (const pl of w.players) { pl.popCap = Math.min(POP_MAX, pl.popCap); pl.taxPerMin = (tax[pl.id] * 1200) / TAX_EVERY; if (pl.id && pl.alive && w.tick % TAX_EVERY === 0) { pl.gold += tax[pl.id]; pl.stats.goldGathered += tax[pl.id]; } }
+  for (const pl of w.players) { pl.popCap = Math.min(POP_MAX, pl.popCap); pl.taxPerMin = (tax[pl.id] * 1200) / TAX_EVERY; if (pl.id && pl.alive && w.tick % TAX_EVERY === 0) { pl.gold += Math.round(tax[pl.id]); pl.stats.goldGathered += Math.round(tax[pl.id]); } }
   buckets.forEach((b, i) => { w.cells[i] = Int32Array.from(b); });
   w.pathQueue.length = 0;
   for (let i = 0, n = w.ents.length; i < n; i++) { const e = w.ents[i]; if (e.hp <= 0) continue; if (e.kind === UNIT) tickUnit(w, e); else if (e.kind === BUILDING) tickBuilding(w, e); }
@@ -441,7 +458,7 @@ export function step(w: World, commands: Command[]): void {
 export function hashWorld(w: World): string {
   let h = 2166136261 ^ w.tick;
   const mix = (v: number) => { h ^= v | 0; h = Math.imul(h, 16777619); };
-  for (const e of w.ents) { mix(e.id); mix(Math.round(e.x * 1000)); mix(Math.round(e.y * 1000)); mix(Math.round(e.hp * 100)); }
+  for (const e of w.ents) { mix(e.id); mix(Math.round(e.x * 1000)); mix(Math.round(e.y * 1000)); mix(Math.round(e.hp * 100)); mix(e.level); }
   for (const p of w.players) { mix(p.gold); mix(p.wood); }
   return (h >>> 0).toString(16).padStart(8, '0');
 }

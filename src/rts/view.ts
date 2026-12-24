@@ -2,7 +2,7 @@ import type { Assets } from '../engine/assets';
 import { hash2 } from '../engine/rng';
 import { tintReds } from '../engine/tint';
 import { drawCharacter, type CharPose } from '../render/characters';
-import { BUILDINGS, UNITS, spriteOf, type BuildingType, type UnitType } from './data';
+import { BUILDINGS, UNITS, spriteOf, upgradeTime, type BuildingType, type UnitType } from './data';
 import { drawHair, lookOf } from '../render/looks';
 import { drawWork } from '../render/work';
 import type { Citizen } from '../world/citizens';
@@ -207,6 +207,8 @@ export class View {
           if (s) { const o = this.px(e.x + (e.w - s.fw * sc) / 2, e.y + (e.h - s.fh * sc) / 2); g.globalAlpha = e.build ? 0.55 : 1; g.drawImage(s.image, Math.round(o.x + s.ax * sc), Math.round(o.y + s.ay * sc), s.w * sc, s.h * sc); g.globalAlpha = 1; }
           const f = this.px(e.x + e.w + 0.2, e.y + e.h + 0.2); g.fillStyle = '#261a28'; g.fillRect(f.x, f.y - 30, 2, 30); g.fillStyle = colour; g.fillRect(f.x + 2, f.y - 30, 12, 8); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(f.x + 2, f.y - 24, 12, 2);
           const top = this.px(e.x + e.w / 2, e.y + e.h / 2);
+          for (let k = 1; k < e.level; k++) { g.fillStyle = '#261a28'; g.fillRect(f.x + 1 + k * 7 - 7, f.y - 40, 6, 6); g.fillStyle = '#ffd96a'; g.fillRect(f.x + 2 + k * 7 - 7, f.y - 39, 4, 4); }
+          if (e.upgrade) this.bar(top.x, top.y - 28, 40, 1 - e.upgrade / upgradeTime(e.type as BuildingType, e.level), '#ffd96a');
           if (e.build) this.bar(top.x, top.y - 20, 40, 1 - e.build / d.time, '#ffd96a'); else if (selected.has(e.id) || e.hp < e.maxHp) this.bar(top.x, top.y - (s ? s.h * sc * 0.55 : 30), 44, e.hp / e.maxHp);
           if (e.queue.length && e.owner === me) this.bar(top.x, top.y - 12, 40, 1 - e.queue[0].left / UNITS[e.queue[0].type].time, '#6fb4dc');
           if (w.tick - e.hitAt < 30 && e.hp < e.maxHp * 0.5) { g.fillStyle = `rgba(255,${120 + Math.floor(hash2(w.tick, e.id) * 100)},40,.9)`; g.fillRect(top.x - 6 + hash2(e.id, w.tick) * 12, top.y - 40 - hash2(w.tick, 3) * 20, 4, 6); }
