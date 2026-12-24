@@ -80,10 +80,11 @@ export function createWorld(setup: Setup): World {
     addBuilding(w, id, 'hall', at.x - 2, at.y - 2, true);
     // Carts set to work at once: three to the nearest mine, one to the nearest wood.
     for (let k = 0; k < 4; k++) {
-      const cart = addUnit(w, id, 'cart', at.x - 2.5 + k * 1.2, at.y + 4.2), m = nearestMine(w, at.x, at.y), tree = nearestWood(w, at.x, at.y, 20);
+      const cart = addUnit(w, id, 'cart', at.x - 2.6 + k * 1.4, at.y + 5.6), m = nearestMine(w, at.x, at.y), tree = nearestWood(w, at.x, at.y, 20);
       if (k === 3 && tree >= 0) setOrder(cart, { k: 'gather', res: 'wood', at: tree, phase: 'go' }); else if (m) setOrder(cart, { k: 'gather', res: 'gold', at: m.id, phase: 'go' });
     }
-    for (let k = 0; k < 4; k++) addUnit(w, id, 'militia', at.x + 3.2, at.y - 1.5 + k);
+    // The guard forms up on the forecourt, clear of the hall's eaves.
+    for (let k = 0; k < 4; k++) addUnit(w, id, 'militia', at.x - 1.4 + k * 0.95, at.y + 7.2);
   });
   return w;
 }

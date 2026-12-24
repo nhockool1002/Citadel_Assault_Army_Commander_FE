@@ -121,7 +121,7 @@ export class View {
       if (n >= 3 || made > 4 || this.walkers.length > 360) continue;
       const e = w.byId.get(id)!, r = hash2(id * 3 + n, this.walkers.length), kind = KINDS[Math.floor(r * KINDS.length)], job = JOBS[Math.floor(hash2(id, n * 7) * JOBS.length)];
       const who = { id: id * 10 + n, kind, variant: chars.index[kind][Math.floor(hash2(n, id) * chars.index[kind].length)], outfit: Math.floor(hash2(id, n) * 1e6), hair: Math.floor(hash2(n * 5, id * 3) * 1e6), job: kind === 'peasant' || kind === 'porter' ? (job === 'idle' ? 'farmer' : job) : 'idle', dir: 0, moving: false, phase: 0, task: 'stroll', carry: false } as unknown as Citizen;
-      const x = e.x + e.w + 0.5, y = e.y + e.h * 0.5;
+      const x = e.x + e.w * 0.5 + n * 0.6, y = e.y + e.h + 0.7; // out of the front door
       this.walkers.push({ home: id, x, y, tx: x, ty: y, wait: r * 3, speed: kind === 'elder' ? 0.5 : kind === 'child' ? 1.5 : 0.7 + r * 0.7, who }); made++;
     }
     for (const k of this.walkers) {
@@ -138,9 +138,11 @@ export class View {
       const e = w.byId.get(k.home); if (!e) continue;
       const goingHome = c.job !== 'idle' && !c.carry && c.task === 'working';
       c.carry = goingHome; c.task = 'stroll';
-      if (goingHome || c.carry) { k.tx = e.x + e.w + 0.4; k.ty = e.y + e.h * 0.5; k.wait = 1; if (!goingHome) c.carry = false; }
+      if (goingHome || c.carry) { k.tx = e.x + e.w * 0.5; k.ty = e.y + e.h + 0.6; k.wait = 1; if (!goingHome) c.carry = false; }
       for (let tries = 0; tries < 6 && !goingHome; tries++) {
-        const a = hash2(c.id + tries, Math.floor(this.time * 10)) * 6.283, r = 2 + hash2(Math.floor(this.time * 7), c.id + tries) * 5, tx = e.x + e.w / 2 + Math.cos(a) * (r + e.w / 2), ty = e.y + e.h / 2 + Math.sin(a) * (r + e.h / 2);
+        // Only out in front of the house: behind it they would be walking under the roof.
+        const a = (-0.12 + hash2(c.id + tries, Math.floor(this.time * 10)) * 0.74) * Math.PI, r = 2 + hash2(Math.floor(this.time * 7), c.id + tries) * 5, tx = e.x + e.w / 2 + Math.cos(a) * (r + e.w / 2), ty = e.y + e.h / 2 + Math.sin(a) * (r + e.h / 2);
+        if (!((tx >= e.x + e.w + 1 && ty >= e.y + 1.5) || (ty >= e.y + e.h + 1 && tx >= e.x + 1.5))) continue;
         if (tx < 1 || ty < 1 || tx >= w.w - 1 || ty >= w.h - 1 || w.blocked[Math.floor(tx) * w.h + Math.floor(ty)]) continue;
         k.tx = tx; k.ty = ty; k.wait = c.job === 'idle' ? 1 + hash2(c.id, tries) * 4 : 5 + hash2(tries, c.id) * 6; c.carry = false; break;
       }
