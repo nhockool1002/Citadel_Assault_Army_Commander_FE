@@ -22,6 +22,8 @@ export interface CharAtlasDef {
   dirs: string[];
   /** Costume kind → variant numbers in the atlas. */
   index: Record<string, number[]>;
+  /** The cloth and hair colours each variant was painted with, so they can be swapped for others. */
+  palettes: Array<{ c1: string; c1d: string; c2: string; c2d: string; hair: string; hairl: string }>;
 }
 
 /** A grid atlas: one row per kind, one column per frame or growth stage. */

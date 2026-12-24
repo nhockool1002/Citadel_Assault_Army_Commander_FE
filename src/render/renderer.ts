@@ -8,6 +8,8 @@ export interface Actor {
   y: number;
   /** Height above the ground, e.g. on top of a wall. Whatever it stands on does not cover it. */
   z?: number;
+  /** A soldier the player can tap to hear from. */
+  soldier?: boolean;
   draw(g: CanvasRenderingContext2D, px: number, py: number): void;
 }
 

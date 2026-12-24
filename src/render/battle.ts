@@ -172,9 +172,12 @@ export class BattlePlayback {
 const rank = (kind: string): number => (kind === 'cannon' ? 0 : kind === 'ranged' ? 1 : 2);
 
 /** The standing garrison when there is no battle: guns and archers on the wall walk, riders drawn up inside the gate. */
+/** The guard drawn up before the main gate: this many ranks, this many men in each (half on either side of the road). */
+const GUARD_RANKS = 4, GUARD_FILE = 6;
 export function garrisonActors(city: CityLayout, assets: Assets, squads: Array<{ unit: UnitId; count: number }>, colour: string): Actor[] {
   const out: Actor[] = [];
-  let slot = 0, riders = 0;
+  let slot = 0, riders = 0, cannons = 0;
+  const foot: UnitId[] = [];
   for (const q of [...squads].sort((a, b) => rank(UNITS[a.unit].kind) - rank(UNITS[b.unit].kind))) {
     const kind = UNITS[q.unit].kind;
     if (kind === 'tower') continue; // kept in the workshop until an expedition
@@ -182,13 +185,40 @@ export function garrisonActors(city: CityLayout, assets: Assets, squads: Array<{
       if (kind === 'cavalry') {
         if (riders >= 10) break;
         const k = riders++;
-        out.push({ x: city.gate.x - 2.4 + (k % 5) * 1.2, y: city.gate.y - 3.4 - Math.floor(k / 5) * 1.2, draw: (g, px, py) => drawCharacter(g, assets.chars, px, py, soldierPose(assets, q.unit, true, colour, { dir: 0, moving: false, phase: 0 })) });
+        out.push({ x: city.gate.x - 2.4 + (k % 5) * 1.2, y: city.gate.y - 3.4 - Math.floor(k / 5) * 1.2, soldier: true, draw: (g, px, py) => drawCharacter(g, assets.chars, px, py, soldierPose(assets, q.unit, true, colour, { dir: 0, moving: false, phase: 0 })) });
         continue;
       }
+      if (kind === 'cannon') { cannons++; continue; }
+      foot.push(q.unit);
+    }
+  }
+  // Men on foot are shared out: every other one to the guard before the gate (up to four ranks), the rest to the wall.
+  const guards: UnitId[] = [], wall: UnitId[] = [];
+  foot.sort((a, b) => Number(UNITS[b].kind === 'ranged') - Number(UNITS[a].kind === 'ranged'));
+  const archers = foot.filter((u) => UNITS[u].kind === 'ranged'), others = foot.filter((u) => UNITS[u].kind !== 'ranged');
+  // Archers belong on the wall, spears at the gate; each fills in for the other when short.
+  while (archers.length || others.length) {
+    const toGuard = guards.length < GUARD_RANKS * GUARD_FILE && guards.length <= wall.length;
+    const unit = toGuard ? others.shift() ?? archers.shift() : (wall.length % 2 ? others.shift() ?? archers.shift() : archers.shift() ?? others.shift());
+    if (unit) (toGuard ? guards : wall).push(unit);
+  }
+  const armed = (unit: UnitId, dir: number, on: 'wall' | 'gate'): CharPose => {
+    const pose = soldierPose(assets, unit, true, colour, { dir, moving: false, phase: 0 }), gear = pose.gear!;
+    if (!gear.bow && !gear.spear) gear.spear = true; // nobody stands guard empty-handed
+    if (on === 'wall' && gear.bow) gear.spear = false;
+    return pose;
+  };
+  guards.forEach((unit, k) => {
+    const rank = Math.floor(k / GUARD_FILE), file = k % GUARD_FILE, side = file % 2 ? 1 : -1, pose = armed(unit, 7, 'gate');
+    out.push({ x: city.gate.x + side * (1.7 + Math.floor(file / 2) * 0.85), y: city.gate.y + 3.2 + rank * 0.9, soldier: true, draw: (g, px, py) => drawCharacter(g, assets.chars, px, py, pose) });
+  });
+  for (let i = 0; i < cannons + wall.length; i++) {
+    {
+      const kind = i < cannons ? 'cannon' : 'foot', unit = wall[i - cannons];
       const s = city.wallSlots[slot++];
       if (!s) break;
       if (kind === 'cannon') { const sprite = assets.sprites.cannon_sw; out.push({ x: s.x, y: s.y, z: WALL_HEIGHT, draw: (g, px, py) => g.drawImage(sprite.image, px - Math.round(sprite.w / 2), py - sprite.h + 4) }); }
-      else out.push({ x: s.x, y: s.y, z: WALL_HEIGHT, draw: (g, px, py) => drawCharacter(g, assets.chars, px, py, soldierPose(assets, q.unit, true, colour, { dir: s.dir, moving: false, phase: 0 })) });
+      else { const pose = armed(unit, s.dir, 'wall'); out.push({ x: s.x, y: s.y, z: WALL_HEIGHT, soldier: true, draw: (g, px, py) => drawCharacter(g, assets.chars, px, py, pose) }); }
     }
   }
   return out;

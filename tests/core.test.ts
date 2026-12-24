@@ -135,3 +135,22 @@ describe('raids', () => {
     expect(s.raid.nextAt).toBeGreaterThan(at + MIN);
   });
 });
+
+import { saying, sayingCount } from '../src/game/sayings';
+import { plant, plantBlocker, PLANTS } from '../src/game/decor';
+import { createInitialState as freshState } from '../src/game/state';
+
+describe('sayings and plants', () => {
+  it('has thousands of different remarks for every kind of speaker', () => {
+    for (const who of ['soldier', 'idle', 'fisher', 'farmer', 'hunter', 'lumberjack', 'mason'] as const) {
+      expect(sayingCount(who)).toBeGreaterThanOrEqual(5000);
+      expect(new Set(Array.from({ length: 300 }, () => saying(who))).size).toBeGreaterThan(200);
+    }
+  });
+  it('sells a tree for gold and plants it where asked', () => {
+    const s = freshState(0); s.treasury = PLANTS.tree_blossom.price;
+    expect(plant(s, 'tree_blossom', 30, 31)).toMatchObject({ kind: 'tree_blossom', x: 30, y: 31 });
+    expect(s.treasury).toBe(0); expect(s.decor).toHaveLength(1);
+    expect(plantBlocker(s, 'bush')).toMatch(/Thiếu/);
+  });
+});

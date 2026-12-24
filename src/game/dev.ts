@@ -9,6 +9,10 @@ import type { GameState } from './state';
  */
 export interface DevAction { id: string; label: string; tip: string; run(s: GameState, now: number): string }
 /** Wiping the player is not a change to the city: the HUD asks the game to do it, after a second tap. */
+/** Calls the next bot raid in at once, shield or no shield. Done by the game, not by a change to the city. */
+export const DEV_RAID = { id: 'raid', label: 'BOT tấn công', tip: 'Gọi đợt bot công thành tới ngay, kể cả khi còn khiên. Trận tính thật: thắng có chiến lợi phẩm, thua mất vàng và lương thực.' };
+/** Every soldier shouts together. Sound and show only. */
+export const DEV_SHOUT = { id: 'shout', label: 'Hô', tip: 'Toàn quân đồng thanh hô lớn ba tiếng theo nhịp trống. Cần bật âm thanh.' };
 export const DEV_RESET = { id: 'reset', label: 'Xoá dữ liệu người chơi', tip: 'Xoá sạch thành, quân, dân và kho để chơi lại từ đầu. Không hoàn tác được. Bấm hai lần để xác nhận.' };
 
 const RECRUITS: Array<[UnitId, number]> = [['militia', 25], ['spearman', 25], ['archer', 25], ['shield', 25]];

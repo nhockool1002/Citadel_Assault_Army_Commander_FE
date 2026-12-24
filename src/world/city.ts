@@ -45,7 +45,7 @@ export const BUILDABLE: ReadonlySet<TileType> = new Set(['grass', 'dirt']);
 /** Height of the wall walk, in tile units. */
 export const WALL_HEIGHT = 2.6;
 
-/** The empty city every new player starts with: walls, two gates, a farm quarter, a market, river and pond. */
+/** The empty city every new player starts with: walls on all four sides, two gates, a farm quarter, a market, and a river and pond inside the walls. */
 /** `expand` pushes the two landward walls out by that many tiles; the river side, roads and farm stay where they are. */
 export function createStarterCity(seed = 1, expand = 0): CityLayout {
   const size = 76 + expand, rng = mulberry32(seed);
@@ -62,10 +62,11 @@ export function createStarterCity(seed = 1, expand = 0): CityLayout {
     placements.push({ id: -(placements.length + 1), sprite, x, y, role });
 
   // River and quay along the far edge
-  fill(0, 0, size, 3, 'water');
-  fill(lo, 3, hi + 2, lo, 'quay');
+  // The river runs inside the back wall, with the quay along its near bank.
+  fill(lo, 3, hi, 5, 'water');
+  fill(lo, 5, hi, lo, 'quay');
   // Roads: a cross through both gates, dirt tracks outside
-  fill(r0, 3, r1, hi + 3, 'road'); fill(lo, r0, hi + 3, r1, 'road');
+  fill(r0, 5, r1, hi + 3, 'road'); fill(lo, r0, hi + 3, r1, 'road');
   fill(r0, hi + 3, r1, size, 'dirt'); fill(hi + 3, r0, size, r1, 'dirt');
   // A second pair of avenues divides the far side of the city into blocks
   fill(43, lo, 46, hi, 'road'); fill(lo, 43, hi, 46, 'road');
@@ -79,11 +80,14 @@ export function createStarterCity(seed = 1, expand = 0): CityLayout {
   for (const [x, y] of plots) tiles[x * size + y] = 'soil';
   fill(7, 13, 10, 15, 'pond');
   // Ground under the walls
-  fill(4, lo, lo, hi + 2, 'dirt'); fill(4, hi, hi + 2, hi + 2, 'dirt'); fill(hi, lo, hi + 2, hi + 2, 'dirt');
+  fill(4, 1, lo, hi + 2, 'dirt'); fill(4, hi, hi + 2, hi + 2, 'dirt'); fill(hi, 1, hi + 2, hi + 2, 'dirt'); fill(4, 1, hi + 2, 3, 'dirt');
 
   // Walls: 2 tiles thick, one sprite per tile of length; gates where the roads leave
-  for (let y = lo; y < hi - 1; y++) place('wall_y', 4, y, 'wall');
-  for (let y = lo; y < hi - 1; y++) if (y < mid - 4 || y >= mid + 4) place('wall_y', hi, y, 'wall');
+  // All four sides are walled: the back wall stands beyond the river, with a tower at every corner.
+  for (let x = 7; x < hi - 1; x++) place('wall_x', x, 1, 'wall');
+  place('corner_tower', 3, 0, 'wall'); place('corner_tower', hi - 1, 0, 'wall');
+  for (let y = 4; y < hi - 1; y++) place('wall_y', 4, y, 'wall');
+  for (let y = 4; y < hi - 1; y++) if (y < mid - 4 || y >= mid + 4) place('wall_y', hi, y, 'wall');
   for (let x = 7; x < hi - 1; x++) if (x < mid - 4 || x >= mid + 4) place('wall_x', x, hi, 'wall');
   place('corner_tower', 3, hi - 1, 'wall'); place('corner_tower', hi - 1, hi - 1, 'wall');
   place('gate_tower_y', mid - 4, hi - 1, 'gate'); place('gate_tower_x', hi - 1, mid - 4, 'gate');
@@ -95,8 +99,8 @@ export function createStarterCity(seed = 1, expand = 0): CityLayout {
   place('crate', 26.8, 28.2); place('barrel', 23.6, 26.6); place('well', 17.4, 24.4);
   place('flag_player', 26.2, 13.2); place('stone_lion', 27.6, 13.6); place('stone_lion', 30.2, 13.6);
   // Quay
-  for (const x of [8, 13, 26, 31, 35]) place('tree_willow', x + 0.3, 4.1);
-  place('dock', 10, 0.6); place('boat_sampan', 13.2, 1.9);
+  for (const x of [8, 13, 26, 31, 35]) place('tree_willow', x + 0.3, 5.3);
+  place('dock', 10, 2.4); place('boat_sampan', 13.2, 3.6);
   // Lanterns along the roads
   for (const [x, y] of [[18.3, 18.3], [23.5, 18.3], [18.3, 23.5], [23.5, 23.5], [23.5, 9], [18.3, 31], [9, 18.3], [31, 23.5]]) place('lantern', x, y);
   // A few trees inside (most of the ground is left free for building) and a ring of them outside

@@ -5,6 +5,7 @@ import type { Assets } from '../../engine/assets';
 import type { BuildingType, CropKind, Identity } from '../../game/data';
 import type { CampDef, Picks } from '../../game/expedition';
 import type { GameState } from '../../game/state';
+import type { PlantKind } from '../../game/decor';
 
 export type PanelId = 'build' | 'people' | 'army' | 'farm' | 'shop' | 'inventory' | 'quests' | 'treasury' | 'report' | 'world' | 'city' | 'identity' | 'ranking';
 
@@ -14,6 +15,11 @@ export interface HostActions {
   /** Called after any change to the state: save it and bring the map (buildings, walls, colours) up to date. */
   changed(): void;
   startPlacement(type: BuildingType): void;
+  /** Choose where a tree from the shop goes; it is paid for when placed. */
+  startPlanting(kind: PlantKind): void;
+  /** Every soldier shouts (development menu). */
+  shout(): void;
+  toggleSound(): void;
   confirmPlacement(): void;
   cancelPlacement(): void;
   /** Call the next bot raid in now instead of waiting for it. */
@@ -38,7 +44,7 @@ export interface HostActions {
 }
 
 /** Small bits of view state the panels share. */
-export interface UiState { selectedItem: string | null; selectedCrop: CropKind; /** Troops ticked for the next expedition. */ picks: Picks; /** The banner and uniform being chosen, before they are confirmed. */ identity: Identity;
+export interface UiState { /** Which shelf of the shop is showing. */ shopTab: 'plants' | 'poultry' | 'livestock' | 'other'; selectedItem: string | null; selectedCrop: CropKind; /** Troops ticked for the next expedition. */ picks: Picks; /** The banner and uniform being chosen, before they are confirmed. */ identity: Identity;
   /** Other players, as last fetched from the server; null while loading. */
   rivals: Rival[] | null; scouts: Record<string, ScoutReport>; ranking: Ranking | null; pvpReport: PvpReport | null }
 

@@ -1,3 +1,4 @@
+import type { Plant } from './decor';
 import { completeTraining, createArmy, type ArmyState } from './army';
 import { completeConstruction, type Building } from './buildings';
 import { BUILDINGS, CONSTANTS, DAILY_QUESTS, JOBS, JOB_IDS, NEWBIE_SHIELD_MS, NEW_PLAYER, OFFLINE_CAP_MS, RAIDS, RESOURCES, RESOURCE_IDS, TAX_STORE_CAP, UNIT_IDS, WALLS, type Cost, type Identity, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
@@ -42,6 +43,8 @@ export interface GameState {
   kimNgan: number;
   /** Ranking points from fighting other players. Kept by the server. */
   trophies: number;
+  /** Trees and bushes bought from the shop and planted in the city. */
+  decor: Plant[];
   /** Lifetime counters (same names as the daily ones); they never reset. */
   stats: Record<string, number>;
   /** Index of the newcomer's-guide step the player is on; past the end means finished. */
@@ -79,7 +82,7 @@ export function createInitialState(now: number): GameState {
     farm: createFarm(), army,
     // Bots come on their own, but never while the newcomer's shield is up.
     raid: { count: 0, nextAt: now + NEWBIE_SHIELD_MS + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
-    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, trophies: 0, grants: [], stats: {}, tutorialStep: 0, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
+    land: 0, colours: { ...NEW_PLAYER.colours }, identityLocked: false, kimNgan: 0, trophies: 0, decor: [], grants: [], stats: {}, tutorialStep: 0, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
   };
 }
 

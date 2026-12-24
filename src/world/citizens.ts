@@ -10,6 +10,9 @@ export interface Citizen {
   kind: string;
   /** Costume variant in the character atlas. */
   variant: number;
+  /** Which of the cloth colourings and which of the hairstyles this person has (see render/looks). */
+  outfit: number;
+  hair: number;
   job: JobId | 'idle';
   x: number;
   y: number;
@@ -24,6 +27,14 @@ export interface Citizen {
   wait: number;
   offsetX: number;
   offsetY: number;
+  /** What they are doing: walking about, heading to the workplace, at work there, or carrying the produce to the store. */
+  task: 'stroll' | 'toWork' | 'working' | 'hauling';
+  /** Seconds of work left before the load is ready. */
+  workLeft: number;
+  /** Has a load of fish, crops, game, wood or stone in hand. */
+  carry: boolean;
+  /** The thing being worked on (water, a field, a tree…), to face it. */
+  focus: [number, number] | null;
   /** Inside a house during an alarm: not drawn. */
   hidden: boolean;
   /** During an alarm: has a bed to run to (true) or is left in the street (false). */
@@ -31,7 +42,7 @@ export interface Citizen {
 }
 
 /** Tiles (as x * size + y) where each job is done, and the doorsteps of the houses. */
-export interface Sites { work: Record<JobId, number[]>; doors: number[] }
+export interface Sites { work: Record<JobId, number[]>; /** For each work tile, the point the worker faces. */ focus: Record<JobId, Array<[number, number]>>; doors: number[]; /** Doorsteps of the storehouses and the hall, where produce is carried. */ stores: number[] }
 
 const JOB_LOOK: Record<JobId | 'idle', string[]> = {
   fisher: ['peasant', 'porter'], farmer: ['peasant', 'peasant', 'porter'], hunter: ['peasant'], lumberjack: ['porter', 'peasant'], mason: ['peasant'],
@@ -57,24 +68,31 @@ export function buildWalkGrid(city: CityLayout, footprints: Footprint[]): Uint8A
 /** Work out where each job happens from what is on the map. */
 export function findSites(city: CityLayout, walk: Uint8Array, things: Array<Footprint & { sprite: string; role: string }>): Sites {
   const n = city.size, { x0, y0, x1, y1 } = city.buildZone;
-  const near = (x: number, y: number, r: number, test: (tx: number, ty: number) => boolean) => {
-    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) { const tx = x + dx, ty = y + dy; if (tx >= 0 && ty >= 0 && tx < n && ty < n && test(tx, ty)) return true; }
-    return false;
+  type Point = [number, number] | null;
+  const near = (x: number, y: number, r: number, test: (tx: number, ty: number) => boolean): Point => {
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) { const tx = x + dx, ty = y + dy; if ((dx || dy) && tx >= 0 && ty >= 0 && tx < n && ty < n && test(tx, ty)) return [tx + 0.5, ty + 0.5]; }
+    return null;
   };
-  const closeTo = (x: number, y: number, r: number, match: (t: { sprite: string; role: string }) => boolean) =>
-    things.some((t) => match(t) && x + 0.5 > t.x - r && x + 0.5 < t.x + t.fw + r && y + 0.5 > t.y - r && y + 0.5 < t.y + t.fh + r);
+  const closeTo = (x: number, y: number, r: number, match: (t: { sprite: string; role: string }) => boolean): Point => {
+    const t = things.find((t) => match(t) && x + 0.5 > t.x - r && x + 0.5 < t.x + t.fw + r && y + 0.5 > t.y - r && y + 0.5 < t.y + t.fh + r);
+    return t ? [t.x + t.fw / 2, t.y + t.fh / 2] : null;
+  };
   const work: Sites['work'] = { fisher: [], farmer: [], hunter: [], lumberjack: [], mason: [] };
+  const focus: Sites['focus'] = { fisher: [], farmer: [], hunter: [], lumberjack: [], mason: [] };
+  const add = (job: JobId, i: number, at: Point) => { if (at) { work[job].push(i); focus[job].push(at); } };
   const { pasture } = city.farm;
   for (let x = x0; x < x1; x++) for (let y = 3; y < y1; y++) {
     const i = x * n + y;
     if (!walk[i]) continue;
-    if (near(x, y, 1, (tx, ty) => city.tiles[tx * n + ty] === 'water' || city.tiles[tx * n + ty] === 'pond')) work.fisher.push(i);
-    if (y >= y0 && (near(x, y, 1, (tx, ty) => city.tiles[tx * n + ty] === 'soil') || (x >= pasture.x0 - 1 && x <= pasture.x1 && y >= pasture.y0 - 1 && y <= pasture.y1))) work.farmer.push(i);
-    if (y >= y0 && closeTo(x, y, 1.5, (t) => t.role === 'gate')) work.hunter.push(i);
-    if (y >= y0 && closeTo(x, y, 2.2, (t) => t.sprite.startsWith('tree_') && t.sprite !== 'tree_willow')) work.lumberjack.push(i);
-    if (y >= y0 && closeTo(x, y, 2, (t) => t.sprite === 'stone_lion' || t.sprite === 'well')) work.mason.push(i);
+    add('fisher', i, near(x, y, 1, (tx, ty) => city.tiles[tx * n + ty] === 'water' || city.tiles[tx * n + ty] === 'pond'));
+    if (y >= y0) {
+      add('farmer', i, near(x, y, 1, (tx, ty) => city.tiles[tx * n + ty] === 'soil') ?? (x >= pasture.x0 - 1 && x <= pasture.x1 && y >= pasture.y0 - 1 && y <= pasture.y1 ? [(pasture.x0 + pasture.x1) / 2, (pasture.y0 + pasture.y1) / 2] : null));
+      add('hunter', i, closeTo(x, y, 1.5, (t) => t.role === 'gate') && [x + 0.5, y + 6]); // hunters look out to the woods beyond the gate
+      add('lumberjack', i, closeTo(x, y, 2.2, (t) => t.sprite.startsWith('tree_') && t.sprite !== 'tree_willow'));
+      add('mason', i, closeTo(x, y, 2, (t) => t.sprite === 'stone_lion' || t.sprite === 'well'));
+    }
   }
-  const doors: number[] = [];
+  const doors: number[] = [], stores: number[] = [];
   for (const t of things) {
     if (t.role !== 'building') continue;
     let best = -1, bestD = 1e9;
@@ -84,9 +102,9 @@ export function findSites(city: CityLayout, walk: Uint8Array, things: Array<Foot
       const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
       if (d < bestD) { bestD = d; best = x * n + y; }
     }
-    if (best >= 0) doors.push(best);
+    if (best >= 0) { doors.push(best); if (t.sprite.startsWith('storehouse') || t.sprite.startsWith('leader_hall')) stores.push(best); }
   }
-  return { work, doors };
+  return { work, focus, doors, stores };
 }
 
 /** The townsfolk you see. Who does which job comes from the game state; the walking itself is decoration. */
@@ -108,7 +126,7 @@ export class Citizens {
   setWorld(walk: Uint8Array, sites: Sites): void {
     this.walk = walk; this.sites = sites;
     for (const c of this.list) {
-      c.path = []; c.step = 0;
+      c.path = []; c.step = 0; if (c.task !== 'stroll') { c.task = 'stroll'; c.wait = 0; }
       if (!walk[Math.floor(c.x) * this.size + Math.floor(c.y)]) this.drop(c);
     }
   }
@@ -120,21 +138,22 @@ export class Citizens {
     for (let i = 0; i < idle; i++) wanted.push('idle');
     while (this.list.length > wanted.length) this.list.pop();
     while (this.list.length < wanted.length) {
-      const c: Citizen = { id: this.nextId++, kind: '', variant: 0, job: 'idle', x: 0, y: 0, dir: Math.floor(this.rng() * 8), moving: false, phase: 0, speed: 1, path: [], step: 0, wait: this.rng() * 3, offsetX: (this.rng() - 0.5) * 0.5, offsetY: (this.rng() - 0.5) * 0.5, hidden: false, sheltered: false };
+      const c: Citizen = { id: this.nextId++, kind: '', variant: 0, outfit: Math.floor(this.rng() * 1e6), hair: Math.floor(this.rng() * 1e6), job: 'idle', x: 0, y: 0, dir: Math.floor(this.rng() * 8), moving: false, phase: 0, speed: 1, path: [], step: 0, wait: this.rng() * 3, task: 'stroll', workLeft: 0, carry: false, focus: null, offsetX: (this.rng() - 0.5) * 0.5, offsetY: (this.rng() - 0.5) * 0.5, hidden: false, sheltered: false };
       c.kind = '?'; this.drop(c); this.list.push(c);
     }
     wanted.forEach((job, i) => {
       const c = this.list[i];
       if (c.job === job && c.kind !== '?') return;
-      c.job = job; c.kind = pick(this.rng, JOB_LOOK[job]); c.variant = pick(this.rng, this.atlas.index[c.kind]);
-      c.speed = c.kind === 'elder' ? 0.6 : c.kind === 'child' ? 1.5 : 0.8 + this.rng() * 0.35;
+      c.job = job; c.task = 'stroll'; c.carry = false; c.path = []; c.step = 0; c.kind = pick(this.rng, JOB_LOOK[job]); c.variant = pick(this.rng, this.atlas.index[c.kind]);
+      // Everyone has their own pace: the old shuffle, children dart about, the rest anywhere from a stroll to a brisk walk.
+      c.speed = c.kind === 'elder' ? 0.42 + this.rng() * 0.22 : c.kind === 'child' ? 1.25 + this.rng() * 0.5 : 0.6 + this.rng() * 0.8;
     });
   }
 
   /** Sound or clear the alarm. `beds` citizens run home and hide; the rest are left running in the streets. */
   alarm(beds: number | null): void {
     this.alarmed = beds !== null;
-    this.list.forEach((c, i) => { c.sheltered = beds !== null && i < beds; c.hidden = false; c.path = []; c.step = 0; c.wait = 0; });
+    this.list.forEach((c, i) => { c.sheltered = beds !== null && i < beds; c.hidden = false; c.task = 'stroll'; c.carry = false; c.path = []; c.step = 0; c.wait = 0; });
   }
 
   /** How many are out in the open right now. */
@@ -143,8 +162,15 @@ export class Citizens {
   update(dt: number): void {
     for (const c of this.list) {
       if (c.hidden) continue;
+      if (c.task === 'working') { // at the workplace: swing the tool until the load is ready, then carry it in
+        c.moving = false; c.phase += dt * 3.2;
+        if ((c.workLeft -= dt) <= 0) { c.task = 'stroll'; c.carry = true; c.wait = 0; c.path = []; c.step = 0; }
+        continue;
+      }
       if (c.step >= c.path.length) {
         c.moving = false;
+        if (c.task === 'toWork') { c.task = 'working'; c.workLeft = 9 + this.rng() * 9; if (c.focus) c.dir = directionOf(c.focus[0] - c.x, c.focus[1] - c.y); continue; }
+        if (c.task === 'hauling') { c.task = 'stroll'; c.carry = false; c.wait = 0.6 + this.rng(); c.path = []; c.step = 0; continue; }
         if (this.alarmed && c.sheltered && c.path.length) { c.hidden = true; continue; }
         if ((c.wait -= dt) <= 0) this.plan(c);
         continue;
@@ -174,9 +200,18 @@ export class Citizens {
       if (target < 0) { c.sheltered = false; }
       else if (target === start) { c.path = [[c.x, c.y]]; c.step = 0; return; }
     }
-    if (target < 0 && !this.alarmed && c.job !== 'idle' && this.rng() < 0.65) {
-      const spots = this.sites.work[c.job].filter((i) => this.dist[i] > 0);
-      if (spots.length) { target = pick(this.rng, spots); c.wait = 5 + this.rng() * 8; }
+    if (target < 0 && !this.alarmed && c.job !== 'idle') {
+      if (c.carry) { // take the load to the nearest storehouse (or the hall)
+        let best = 1e9;
+        for (const door of this.sites.stores) if (this.dist[door] >= 0 && this.dist[door] < best) { best = this.dist[door]; target = door; }
+        if (target < 0) c.carry = false; else c.task = 'hauling';
+      }
+      if (target < 0) { // back to work; now and then a break instead
+        const spots = this.sites.work[c.job], open: number[] = [];
+        for (let k = 0; k < spots.length; k++) if (this.dist[spots[k]] >= 0) open.push(k);
+        if (open.length && this.rng() < 0.85) { const k = pick(this.rng, open); target = spots[k]; c.focus = this.sites.focus[c.job][k]; c.task = 'toWork'; }
+      }
+      if (target === start) { c.path = [[c.x, c.y]]; c.step = 0; return; }
     }
     if (target < 0) {
       const far = reach.filter((i) => this.dist[i] >= (this.alarmed ? 3 : 4));

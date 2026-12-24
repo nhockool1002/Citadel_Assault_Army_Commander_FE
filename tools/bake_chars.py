@@ -185,7 +185,8 @@ for i,s in enumerate(SPECS):
                         if 0<=X-ox-fr*48<48 and 0<=Y-oy-row*48<48: ap[X,Y]=o[y][x]+(255,)
     index.setdefault(s['kind'],[]).append(i)
 atlas.save('chars.png')
-json.dump({'cols':COLS,'index':index},open('chars.json','w'))
+palettes=[{'c1':s['c1'],'c1d':s['c1d'],'c2':s.get('c2','#5a3d2c'),'c2d':s.get('c2d','#3d2a26'),'hair':s.get('hair','#1a1420'),'hairl':s.get('hairl','#3b2a3a')} for s in SPECS]
+json.dump({'cols':COLS,'index':index,'palettes':palettes},open('chars.json','w'))
 print(atlas.size,index)
 # preview: frame 1 of dirs S, SE, E, NE, N for each variant
 pv=Image.new('RGBA',(len(SPECS)*50,5*50),(102,121,58,255))

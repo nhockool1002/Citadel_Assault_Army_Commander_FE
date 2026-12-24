@@ -1,7 +1,8 @@
 import type { Assets } from '../engine/assets';
 import { RAIDS, RESOURCES, RESOURCE_IDS } from '../game/data';
 import type { Account } from '../api';
-import { DEV_ACTIONS, DEV_RESET } from '../game/dev';
+import { DEV_ACTIONS, DEV_RAID, DEV_RESET, DEV_SHOUT } from '../game/dev';
+import { soundOn } from '../engine/sound';
 import { now } from '../engine/clock';
 import type { CampDef } from '../game/expedition';
 import { eggsWaiting } from '../game/farm';
@@ -37,7 +38,7 @@ const QUICK: Array<[PanelId, string, string]> = [['shop', 'shop', 'Cửa hàng']
 export class Hud {
   private open: PanelId | null = null;
   /** View state shared with the panels; the game fills in what it fetches from the server. */
-  readonly ui: UiState = { selectedItem: null, selectedCrop: 'rice', picks: {}, identity: { flag: '', uniform: '', emblem: '' }, rivals: null, scouts: {}, ranking: null, pvpReport: null };
+  readonly ui: UiState = { shopTab: 'poultry', selectedItem: null, selectedCrop: 'rice', picks: {}, identity: { flag: '', uniform: '', emblem: '' }, rivals: null, scouts: {}, ranking: null, pvpReport: null };
   private readonly cache = new Map<string, string>();
   private view: HudView = { placing: null, battle: null };
   private toastTimer = 0;
@@ -58,6 +59,7 @@ export class Hud {
       <div class="zoom">
         <button type="button" data-action="zoom-in" aria-label="Phóng to">+</button>
         <button type="button" data-action="zoom-out" aria-label="Thu nhỏ">−</button>
+        <button type="button" data-action="sound" aria-pressed="${soundOn()}" aria-label="Bật hoặc tắt âm thanh" title="Âm thanh">♪</button>
       </div>
       <div class="toast" role="status" aria-live="polite" data-slot="toast"></div>
       <nav class="dock" aria-label="Bảng điều khiển" data-slot="dock"></nav>
@@ -107,7 +109,7 @@ export class Hud {
       (guide && !view.battle ? `<button type="button" class="pill guide${tutorialReady(s) ? ' ready' : ''}" data-action="panel" data-panel="quests">${icon('scroll', 14)}<span>${tutorialReady(s) ? 'Nhận thưởng: ' : ''}${guide.title}</span></button>` : '') +
       (pending ? `<button type="button" class="pill tax" data-action="collect">${icon('coin', 14)}Thu thuế +${num(pending)}</button>` : '') +
       (eggs && !view.battle ? `<button type="button" class="pill" data-action="find-eggs" title="Tới chuồng để nhặt trứng">${icon('egg', 14)}${eggs} trứng trong chuồng</button>` : '') +
-      (DEV_MENU && !view.battle ? `<span class="dev"><button type="button" class="pill" data-action="dev-toggle" aria-expanded="${this.devOpen}">DEV</button>${this.devOpen ? `<span class="dev-menu" role="menu">${DEV_ACTIONS.map((a) => `<button type="button" role="menuitem" data-action="dev" data-dev="${a.id}" title="${a.tip}"><b>${a.label}</b><small>${a.tip}</small></button>`).join('')}<button type="button" role="menuitem" class="danger" data-action="dev" data-dev="${DEV_RESET.id}"><b>${this.resetArmed ? 'Bấm lần nữa để xoá hết' : DEV_RESET.label}</b><small>${DEV_RESET.tip}</small></button></span>` : ''}</span>` : '') +
+      (DEV_MENU && !view.battle ? `<span class="dev"><button type="button" class="pill" data-action="dev-toggle" aria-expanded="${this.devOpen}">DEV</button>${this.devOpen ? `<span class="dev-menu" role="menu">${DEV_ACTIONS.map((a) => `<button type="button" role="menuitem" data-action="dev" data-dev="${a.id}" title="${a.tip}"><b>${a.label}</b><small>${a.tip}</small></button>`).join('')}${[DEV_RAID, DEV_SHOUT].map((d) => `<button type="button" role="menuitem" data-action="dev" data-dev="${d.id}" title="${d.tip}"><b>${d.label}</b><small>${d.tip}</small></button>`).join('')}<button type="button" role="menuitem" class="danger" data-action="dev" data-dev="${DEV_RESET.id}"><b>${this.resetArmed ? 'Bấm lần nữa để xoá hết' : DEV_RESET.label}</b><small>${DEV_RESET.tip}</small></button></span>` : ''}</span>` : '') +
       '<span class="quick">' + QUICK.map(([panel, iconName, label]) => `<button type="button" data-action="panel" data-panel="${panel}" aria-label="${label}" title="${label}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}${panel === 'quests' && ready ? `<b class="badge">${ready}</b>` : ''}</button>`).join('') + '</span>');
     this.set('banner',
       view.battle ? `<div class="banner battle"><strong>${view.battle.mine === 'defender' ? `${view.battle.name} tấn công` : `Công ${view.battle.name}`}</strong><span>Địch <b>${view.battle.mine === 'defender' ? view.battle.attackers : view.battle.defenders}</b></span><span>Quân ta <b>${view.battle.mine === 'defender' ? view.battle.defenders : view.battle.attackers}</b></span>
@@ -192,9 +194,12 @@ export class Hud {
           this.resetArmed = false; this.devOpen = false; this.toast('Đang xoá dữ liệu…'); this.host.resetPlayer(); return;
         }
         this.resetArmed = false;
+        if (target.dataset.dev === DEV_SHOUT.id) { this.devOpen = false; this.closePanel(); this.host.shout(); this.update(now()); return; }
+        if (target.dataset.dev === DEV_RAID.id) { this.devOpen = false; this.closePanel(); this.host.startRaid(); this.update(now()); return; }
         const dev = DEV_ACTIONS.find((a) => a.id === target.dataset.dev); if (dev) this.toast(dev.run(s, at)); break;
       }
       case 'zoom-in': this.host.zoom(1); return;
+      case 'sound': this.host.toggleSound(); target.setAttribute('aria-pressed', String(soundOn())); return;
       case 'zoom-out': this.host.zoom(-1); return;
       case 'close': this.closePanel(); return;
       case 'panel': if (!this.mustChoose()) this.toggle(target.dataset.panel as PanelId); return;

@@ -3,9 +3,9 @@
   "name": "Nhà lãnh đạo",
   "description": "Cấp của nhà lãnh đạo là cấp của thành. Công trình khác không vượt được cấp này.",
   "sprites": [
-   "teahouse",
-   "teahouse",
-   "teahouse"
+   "leader_hall_1",
+   "leader_hall_2",
+   "leader_hall_3"
   ],
   "size": [
    4,
@@ -39,9 +39,9 @@
   "name": "Nhà dân",
   "description": "Chỗ ở cho dân. Khi bị công thành, dân không đủ chỗ sẽ chạy loạn ngoài đường.",
   "sprites": [
-   "cottage_a",
-   "house_wood_a",
-   "house_plaster_a"
+   "house_1_a",
+   "house_2_a",
+   "house_3_a"
   ],
   "size": [
    4,
@@ -75,15 +75,30 @@
     "buildSec": 420,
     "capacity": 12
    }
+  ],
+  "variants": [
+   [
+    "house_1_a",
+    "house_1_b",
+    "house_1_c"
+   ],
+   [
+    "house_2_a",
+    "house_2_b"
+   ],
+   [
+    "house_3_a",
+    "house_3_b"
+   ]
   ]
  },
  "barracks": {
   "name": "Nhà luyện binh",
   "description": "Luyện và nâng cấp binh lính. Cấp cao mở thêm binh chủng và luyện được nhiều lính cùng lúc.",
   "sprites": [
-   "barn",
-   "barn",
-   "barn"
+   "barracks_1",
+   "barracks_2",
+   "barracks_3"
   ],
   "size": [
    8,
@@ -124,9 +139,9 @@
   "name": "Kho chứa",
   "description": "Tăng sức chứa lương thực, gỗ, đá và kho thuế.",
   "sprites": [
-   "house_wood_b",
-   "house_wood_b",
-   "house_wood_b"
+   "storehouse_1",
+   "storehouse_2",
+   "storehouse_3"
   ],
   "size": [
    6,
@@ -166,9 +181,9 @@
   "name": "Chuồng ngựa",
   "description": "Nuôi ngựa chiến. Có chuồng ngựa mới luyện được kỵ binh.",
   "sprites": [
-   "house_stable",
-   "house_stable",
-   "house_stable"
+   "stable_1",
+   "stable_2",
+   "stable_3"
   ],
   "size": [
    5,
@@ -209,9 +224,9 @@
   "name": "Xưởng khí cụ",
   "description": "Đóng khí cụ công thành: tháp công thành ở cấp 1, pháo hồng y từ cấp 2.",
   "sprites": [
-   "house_shop",
-   "house_shop",
-   "house_shop"
+   "workshop_1",
+   "workshop_2",
+   "workshop_3"
   ],
   "size": [
    5,

@@ -76,6 +76,8 @@ export interface BuildingDef {
   description: string;
   /** One sprite per level. */
   sprites: string[];
+  /** Optional alternative looks per level, so buildings of one type do not all look alike. */
+  variants?: string[][];
   /** Tiles reserved on the grid, wide enough for every level's sprite. */
   size: [number, number];
   max: number;
