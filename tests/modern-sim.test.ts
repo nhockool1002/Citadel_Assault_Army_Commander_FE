@@ -117,3 +117,14 @@ describe('clearing the land', () => {
     const gun = addUnit(w, 0, 'spg', x + 0.5, y + 12.5); apply(w, 0, { k: 'raze', ids: [gun.id], x: x + 1.5, y: y + 6.5 }); tick(w, 1500); expect(w.field.object[(y + 6) * w.w + x]).toBe(O.NONE); expect(w.field.object[(y + 6) * w.w + x + 1]).toBe(O.NONE);
   });
 });
+
+describe('building on top of things', () => {
+  it('refuses to put a building where another already stands, even partly', () => {
+    const w = still(2, ['vn', 'us']), mcv = w.ents.find(e => e.owner === 0 && e.type === 'mcv')!; apply(w, 0, { k: 'deploy', id: mcv.id }); tick(w, 12);
+    const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!; expect(buildBlocker(w, 0, 'power', hq.x + 4, hq.y)).toBe('');
+    apply(w, 0, { k: 'build', type: 'power', x: hq.x + 4, y: hq.y }); const before = w.ents.length;
+    for (const [dx, dy] of [[4, 0], [5, 1], [3, 0], [0, 0], [2, 2], [6, -2]]) expect(buildBlocker(w, 0, 'power', hq.x + dx, hq.y + dy), `${dx},${dy}`).toBe('Chỗ này bị chắn');
+    apply(w, 0, { k: 'build', type: 'power', x: hq.x + 5, y: hq.y + 1 }); expect(w.ents.length).toBe(before);
+    expect(walkable(w, hq.x + 1, hq.y + 1)).toBe(false); expect(walkable(w, hq.x + 1, hq.y + 1, 0, 0)).toBe(false);
+  });
+});

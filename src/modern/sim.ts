@@ -73,7 +73,7 @@ export const modeOf = (d: UnitDef): number => d.sea ? 1 : d.traits?.includes('sw
 export function walkable(w: World, x: number, y: number, mode = 0, team = -1): boolean {
   if (x < 0 || y < 0 || x >= w.w || y >= w.h) return false;
   const i = y * w.w + x, o = w.field.object[i], g = w.field.ground[i];
-  if (w.solid[i] && w.gate[i] !== team + 1) return false;
+  if (w.solid[i] && !(w.gate[i] && w.gate[i] === team + 1)) return false;   // a building blocks everyone; a gate lets only its own side through
   if (mode === 1) return g === G.WATER;
   if (g === G.WATER) return mode === 2;
   return o === O.NONE || o === O.ORE || o === O.CRATE || (o === O.ROCK && mode === 3);
