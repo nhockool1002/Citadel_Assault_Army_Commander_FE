@@ -224,9 +224,9 @@ top tối đa 50 dòng, đồng hạng xếp theo thời điểm đạt số cú
 
 # Thay đổi trên API đã có
 
-## A. SUBMIT_BATTLE: server tự kiểm trận (đã có code)
+## A. SUBMIT_BATTLE: server tự kiểm trận (đã gộp vào `main`)
 
-Nhánh `feature/gamecongthanh-battle-verify` của repo Dev1002-API-CENTER (commit `4917f0d`) đã làm xong, chờ review và gộp:
+Commit `4917f0d` trên `main` của repo Dev1002-API-CENTER, không cần làm thêm; ghi lại ở đây để đợt 2 dùng tiếp:
 
 - Package `battlesim`: bản Go của `src/sim/battle.ts`, khớp cả 240 trận tham chiếu sinh từ bản TypeScript (người thắng, số nhịp, máu cổng, ai sống ai chết, máu từng đơn vị, toàn bộ nhật ký sự kiện).
 - `SUBMIT_BATTLE` chạy lại mô phỏng từ `input`; `winner` hoặc `ticks` lệch thì trả `accepted: false`. Thêm ba cột `accepted`, `server_winner`, `server_ticks` vào bảng `battles` và lỗi `CITADEL_BATTLE_INPUT_INVALID` (422).
@@ -249,6 +249,8 @@ PvP chỉ công bằng khi không ai tự sửa được quân và kho của mì
 - `tutorialStep` giảm, hoặc `stats` giảm.
 
 Đây là lớp chặn tạm. Hướng dứt điểm là thay `PUT_CITY` bằng các lệnh nhỏ (xây, luyện, xuất quân) để server tự áp luật; toàn bộ luật đã là hàm thuần trong `src/game/` của repo FE.
+
+**Làm mục C sau cùng và có công tắc bật/tắt** (cấu hình của app, mặc định tắt): game đang ở giai đoạn DEV và cần menu DEV để thử.
 
 Lưu ý: bản FE hiện có menu DEV (cộng vàng, quân, dân, hoàn thành công trình) bật bằng `VITE_DEV_MENU=1`. Khi mục C được bật trên server, các nút đó sẽ bị từ chối lúc lưu; cần tắt menu trước khi mở cho người chơi.
 
