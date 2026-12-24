@@ -5,6 +5,8 @@ import { FOREST } from './map';
 import { BUILDING, MINE, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, type Command, type Ent, type Setup, type World } from './sim';
 import { View } from './view';
 
+/** The testing menu shows in development builds, or when the site is built with VITE_DEV_MENU=1. */
+const DEV = import.meta.env.DEV || import.meta.env.VITE_DEV_MENU === '1';
 export interface MatchResult { won: boolean; world: World; me: number; seconds: number }
 const KEYS: Record<string, string> = { hall: 'L', house: 'N', storehouse: 'K', barracks: 'B', stable: 'G', workshop: 'X', tower: 'T', cart: 'C', militia: 'D', spearman: 'F', archer: 'R', shield: 'E', cavalry: 'V', ram: 'U', cannon: 'P' };
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -14,10 +16,10 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const w = createWorld(setup), team = w.players[me].team, view = new View(canvas, w, assets, team);
   view.fogOn = fog; await view.dress();
   root.innerHTML = `<div class="rts-top"><span class="res gold" title="Vàng; số nhỏ là thuế dân nộp mỗi phút"><i></i><b data-s="gold"></b><small data-s="tax"></small></span><span class="res wood" title="Gỗ"><i></i><b data-s="wood"></b></span><span class="res pop" title="Quân số / sức chứa"><i></i><b data-s="pop"></b></span><span class="clock" data-s="clock"></span><span class="alert" data-s="alert"></span>
-      <span class="grow"></span><button data-a="speed" title="Tốc độ trận">Tốc độ ×1</button><button data-a="sound" title="Âm thanh">♪</button><button data-a="menu">Trình đơn (Esc)</button></div>
+      <span class="grow"></span>${DEV ? '<button data-a="dev" class="dev">DEV</button>' : ''}<button data-a="speed" title="Tốc độ trận">Tốc độ ×1</button><button data-a="sound" title="Âm thanh">♪</button><button data-a="menu">Trình đơn (Esc)</button></div>
     <aside class="rts-side"><canvas class="mini" width="232" height="116"></canvas>
       <div class="tabs"><button data-tab="b" aria-selected="true">Công trình</button><button data-tab="u" aria-selected="false">Quân</button></div><div class="grid" data-s="grid"></div><div class="tipbox" data-s="tip">Rê chuột lên một ô để xem.</div></aside>
-    <div class="rts-sel" data-s="sel" hidden></div><div class="rts-mode" data-s="mode"></div><div class="rts-over" data-s="over" hidden></div>`;
+    <div class="rts-sel" data-s="sel" hidden></div><div class="rts-mode" data-s="mode"></div><div class="rts-over" data-s="over" hidden></div><div class="dev-pop" data-s="dev" hidden><button data-cheat="gold">+5.000 vàng</button><button data-cheat="wood">+5.000 gỗ</button><button data-cheat="finish">Xong ngay mọi công trình và quân đang luyện</button><button data-cheat="army">+20 quân (giáo, cung, khiên, kỵ)</button><button data-cheat="fog">Bật/tắt sương mù</button><button data-cheat="win">Thắng ngay</button></div>`;
   const slot = (name: string) => root.querySelector<HTMLElement>(`[data-s="${name}"]`)!, mini = root.querySelector<HTMLCanvasElement>('.mini')!;
   const icons: Record<string, string> = {};
   for (const u of UNIT_TYPES) icons[u] = view.icon(u, me);
@@ -131,7 +133,14 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     else { const hit = Object.entries(KEYS).find(([, v]) => v.toLowerCase() === k); if (hit) { if (hit[0] in BUILDINGS) startBuild(hit[0] as BuildingType); else train(hit[0] as UnitType, e.shiftKey); } }
   };
   const menuClick = (e: Event) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a],[data-tab],[data-build],[data-train],[data-cancel],[data-look]'); if (!b) return;
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a],[data-tab],[data-build],[data-train],[data-cancel],[data-look],[data-cheat]'); if (!b) return;
+    if (b.dataset.cheat) {
+      const what = b.dataset.cheat;
+      if (what === 'fog') { view.fogOn = !view.fogOn; if (view.fogOn) { view.explored.fill(0); } view.updateFog(); }
+      else if (what === 'win') { for (const p of w.players) if (p.id && p.team !== team) send({ p: p.id, k: 'surrender' }); }
+      else send({ p: me, k: 'cheat', what: what as 'gold' | 'wood' | 'finish' | 'army' });
+      return;
+    }
     if (b.dataset.look) { setLook(Number(b.dataset.look)); return; }
     unlockSound();
     if (b.dataset.tab) { tab = b.dataset.tab as 'b' | 'u'; return; }
@@ -140,6 +149,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     if (b.dataset.cancel) { send({ p: me, k: 'cancel', id: Number(b.dataset.cancel) }); return; }
     switch (b.dataset.a) {
       case 'menu': case 'resume': toggleMenu(); break;
+      case 'dev': slot('dev').hidden = !slot('dev').hidden; break;
       case 'speed': speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; b.textContent = `Tốc độ ×${speed}`; break;
       case 'sound': setSound(!soundOn()); b.classList.toggle('off', !soundOn()); break;
       case 'sell': for (const s of own()) if (s.kind === BUILDING) send({ p: me, k: 'sell', id: s.id }); break;

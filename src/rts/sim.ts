@@ -29,7 +29,9 @@ export type Command =
   | { p: number; k: 'stop'; ids: number[] }
   | { p: number; k: 'build'; type: BuildingType; x: number; y: number; look?: number }
   | { p: number; k: 'train'; id: number; type: UnitType } | { p: number; k: 'cancel'; id: number }
-  | { p: number; k: 'rally'; id: number; x: number; y: number } | { p: number; k: 'sell'; id: number } | { p: number; k: 'surrender' };
+  | { p: number; k: 'rally'; id: number; x: number; y: number } | { p: number; k: 'sell'; id: number } | { p: number; k: 'surrender' }
+  /** Testing only: free resources, or everything under way finished at once. Never sent in a network game. */
+  | { p: number; k: 'cheat'; what: 'gold' | 'wood' | 'finish' | 'army' };
 export type Event = { k: 'shot'; x0: number; y0: number; x1: number; y1: number; big: boolean } | { k: 'die'; x: number; y: number; building: boolean; owner: number } | { k: 'built'; owner: number; type: string } | { k: 'hit'; x: number; y: number } | { k: 'attacked'; owner: number; x: number; y: number };
 
 export interface World {
@@ -198,6 +200,11 @@ export function apply(w: World, c: Command): void {
     case 'rally': { const b = w.byId.get(c.id); if (b && b.owner === c.p && b.kind === BUILDING) b.rally = { x: c.x, y: c.y }; break; }
     case 'sell': { const b = w.byId.get(c.id); if (b && b.owner === c.p && b.kind === BUILDING) { const d = BUILDINGS[b.type as BuildingType]; pl.gold += Math.floor(d.cost.gold * 0.5 * (b.hp / b.maxHp)); pl.wood += Math.floor(d.cost.wood * 0.5 * (b.hp / b.maxHp)); b.hp = 0; b.hitAt = -1; } break; }
     case 'surrender': for (const e of w.ents) if (e.owner === c.p && e.kind === BUILDING) e.hp = 0; break;
+    case 'cheat':
+      if (c.what === 'gold') pl.gold += 5000; else if (c.what === 'wood') pl.wood += 5000;
+      else if (c.what === 'finish') { for (const e of w.ents) if (e.owner === c.p && e.kind === BUILDING) { if (e.build) { e.build = 1; e.hp = e.maxHp; } for (const q of e.queue) q.left = 0; } }
+      else { const hall = w.ents.find((e) => e.owner === c.p && e.kind === BUILDING); if (hall) (['spearman', 'archer', 'shield', 'cavalry'] as const).forEach((type, i) => { for (let k = 0; k < 5; k++) addUnit(w, c.p, type, hall.x - 1 + k * 0.9, hall.y + hall.h + 2.5 + i * 0.9); }); }
+      break;
   }
 }
 
