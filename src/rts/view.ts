@@ -35,17 +35,18 @@ export class View {
   private seen: Uint8Array;
   private sheets = new Map<number, CanvasImageSource>();
   private effects: Effect[] = [];
-  private fogDark: HTMLCanvasElement; private fogDim: HTMLCanvasElement;
   private mini: ImageData | null = null;
   private walkers: Walker[] = [];
+  /** For each bridge tile: which way the bridge runs, and whether the tile is on its far or near edge. */
+  private spans = new Map<number, { axis: 'x' | 'y'; far: boolean; near: boolean; first: boolean; last: boolean }>();
   private homes = new Map<number, number>();
   time = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly w: World, private readonly assets: Assets, private readonly team: number) {
     this.g = canvas.getContext('2d')!;
     this.explored = new Uint8Array(w.w * w.h); this.visible = new Uint8Array(w.w * w.h); this.seen = w.tiles.slice();
-    const diamond = (fill: string) => { const c = document.createElement('canvas'); c.width = TW + 2; c.height = TH + 2; const g = c.getContext('2d')!; g.fillStyle = fill; g.beginPath(); g.moveTo(TW / 2 + 1, 0); g.lineTo(TW + 2, TH / 2 + 1); g.lineTo(TW / 2 + 1, TH + 2); g.lineTo(0, TH / 2 + 1); g.fill(); return c; };
-    this.fogDark = diamond('#0d0a14'); this.fogDim = diamond('rgba(13,10,20,.5)');
+    for (const b of w.map.bridges) for (let x = b.x; x < b.x + b.w; x++) for (let y = b.y; y < b.y + b.h; y++)
+      this.spans.set(x * w.h + y, b.axis === 'x' ? { axis: 'x', far: y === b.y, near: y === b.y + b.h - 1, first: x === b.x, last: x === b.x + b.w - 1 } : { axis: 'y', far: x === b.x, near: x === b.x + b.w - 1, first: y === b.y, last: y === b.y + b.h - 1 });
   }
   /** Soldiers in each side's colour. */
   async dress(): Promise<void> {
@@ -104,9 +105,9 @@ export class View {
     const g = c.getContext('2d')!, { w } = this, ox = (b * CHUNK + CHUNK - a * CHUNK) * (TW / 2), oy = (a * CHUNK + b * CHUNK) * (TH / 2);
     for (let x = a * CHUNK; x < Math.min(w.w, (a + 1) * CHUNK); x++) for (let y = b * CHUNK; y < Math.min(w.h, (b + 1) * CHUNK); y++) {
       const t = w.tiles[x * w.h + y], r = hash2(x, y), sx = (x - y) * (TW / 2) + ox - TW / 2, sy = (x + y) * (TH / 2) - oy;
-      g.fillStyle = t === WATER ? WATER_SHADES[Math.floor(r * 3)] : t === DIRT ? DIRT_SHADES[Math.floor(r * 2)] : t === BRIDGE ? '#8a6238' : t === ROCK ? '#7d7580' : t === FOREST ? '#587a36' : GRASS_SHADES[Math.floor(r * 4)];
+      g.fillStyle = t === WATER || t === BRIDGE ? WATER_SHADES[Math.floor(r * 3)] : t === DIRT ? DIRT_SHADES[Math.floor(r * 2)] : t === ROCK ? '#7d7580' : t === FOREST ? '#587a36' : GRASS_SHADES[Math.floor(r * 4)];
       g.beginPath(); g.moveTo(sx + TW / 2, sy); g.lineTo(sx + TW + 0.5, sy + TH / 2); g.lineTo(sx + TW / 2, sy + TH + 0.5); g.lineTo(sx - 0.5, sy + TH / 2); g.fill();
-      if (t === BRIDGE) { g.fillStyle = '#6a4a2a'; for (let k = 6; k < TW - 6; k += 8) g.fillRect(sx + k, sy + TH / 2 - 1, 5, 2); }
+      if (t === BRIDGE) this.plank(g, sx, sy, this.spans.get(x * w.h + y), r);
       else if (t === ROCK) { g.fillStyle = '#9a929c'; g.fillRect(sx + 20 + r * 10, sy + 6, 16, 9); g.fillStyle = '#5c5560'; g.fillRect(sx + 22 + r * 10, sy + 15, 16, 4); g.fillStyle = '#b4acb4'; g.fillRect(sx + 22 + r * 10, sy + 6, 9, 3); }
       else if (t === WATER && r > 0.6) { g.fillStyle = 'rgba(244,239,226,.25)'; g.fillRect(sx + 18 + r * 14, sy + 14, 12, 1); }
       else if (t !== DIRT && r > 0.72) { g.fillStyle = 'rgba(40,60,24,.35)'; g.fillRect(sx + 14 + r * 26, sy + 12 + r * 8, 2, 2); g.fillRect(sx + 34 - r * 10, sy + 18, 2, 2); }
@@ -116,6 +117,26 @@ export class View {
     return c;
   }
 
+  /** One tile of a wooden bridge: boards laid across, a darker edge where the deck ends, posts and a handrail along the sides, piles in the water. */
+  private plank(g: CanvasRenderingContext2D, sx: number, sy: number, span: { axis: 'x' | 'y'; far: boolean; near: boolean; first: boolean; last: boolean } | undefined, r: number): void {
+    const T = [sx + TW / 2, sy], R = [sx + TW, sy + TH / 2], B = [sx + TW / 2, sy + TH], L = [sx, sy + TH / 2], alongX = !span || span.axis === 'x';
+    // The four corners in the bridge's own terms: a0→a1 is the far side, b0→b1 the near side, both running along the bridge.
+    const [a0, a1, b0, b1] = alongX ? [T, R, L, B] : [T, L, R, B];
+    const mix = (p: number[], q: number[], k: number) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k], line = (p: number[], q: number[], colour: string, width = 1) => { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
+    // The deck stops a little short of the tile's edge on its two sides, so water shows past the rails.
+    const inset = 0.14, fa0 = span?.far ? mix(a0, b0, inset) : a0, fa1 = span?.far ? mix(a1, b1, inset) : a1, nb0 = span?.near ? mix(b0, a0, inset) : b0, nb1 = span?.near ? mix(b1, a1, inset) : b1;
+    if (span?.near) { g.fillStyle = '#4a3320'; g.beginPath(); g.moveTo(nb0[0], nb0[1]); g.lineTo(nb1[0], nb1[1]); g.lineTo(nb1[0], nb1[1] + 6); g.lineTo(nb0[0], nb0[1] + 6); g.fill(); // the side of the deck
+      g.fillStyle = '#3a2818'; const pile = mix(nb0, nb1, 0.5); g.fillRect(pile[0] - 2, pile[1] + 5, 4, 9); g.fillStyle = 'rgba(244,239,226,.3)'; g.fillRect(pile[0] - 4, pile[1] + 14, 8, 1); }
+    g.fillStyle = r > 0.5 ? '#a07a4a' : '#987244'; g.beginPath(); g.moveTo(fa0[0], fa0[1]); g.lineTo(fa1[0], fa1[1]); g.lineTo(nb1[0], nb1[1]); g.lineTo(nb0[0], nb0[1]); g.fill();
+    for (let k = 0; k < 5; k++) { const p = mix(fa0, fa1, k / 5), q = mix(nb0, nb1, k / 5); line(p, q, k % 2 ? '#6e5030' : '#7c5a36'); if ((k + Math.floor(r * 5)) % 3 === 0) { const m = mix(p, q, 0.3 + r * 0.4); g.fillStyle = '#5a4026'; g.fillRect(m[0], m[1], 1, 1); } } // boards and the odd nail
+    if (span?.first) line(fa0, nb0, '#4a3320', 2); if (span?.last) line(fa1, nb1, '#4a3320', 2);
+    const rail = (p: number[], q: number[]) => { // posts and a handrail, standing 9 px proud of the deck
+      line([p[0], p[1] - 9], [q[0], q[1] - 9], '#5a4026', 2); line([p[0], p[1] - 5], [q[0], q[1] - 5], '#6e5030', 1);
+      for (const k of [0.08, 0.5, 0.92]) { const m = mix(p, q, k); g.fillStyle = '#4a3320'; g.fillRect(Math.round(m[0]) - 1, Math.round(m[1]) - 11, 3, 11); g.fillStyle = '#b08a56'; g.fillRect(Math.round(m[0]) - 1, Math.round(m[1]) - 12, 3, 2); }
+    };
+    if (span?.far) rail(fa0, fa1);
+    if (span?.near) rail(nb0, nb1);
+  }
   private pose(e: Ent): CharPose {
     const base = { dir: e.dir, moving: e.moving, phase: e.moving ? this.time * 9 + e.id : 0 };
     const kit = UNITS[e.type as UnitType]?.gear ?? '', gear = { spear: kit.includes('s'), shield: kit.includes('h'), bow: kit.includes('b') };
@@ -259,9 +280,14 @@ export class View {
       else { g.fillStyle = `rgba(90,80,90,${0.7 * (1 - k)})`; g.beginPath(); g.ellipse(a.x, a.y - 8 - k * 14, (f.big ? 26 : 8) + k * 14, (f.big ? 16 : 6) + k * 8, 0, 0, 6.283); g.fill(); }
     }
     // Fog over the lot
-    if (this.fogOn) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
-      const i = x * H + y; if (this.visible[i]) continue;
-      g.drawImage(this.explored[i] ? this.fogDim : this.fogDark, (x - y) * (TW / 2) - TW / 2 - 1, (x + y) * (TH / 2) - 1);
+    if (this.fogOn) for (const dim of [true, false]) {
+      g.beginPath();
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        const i = x * H + y; if (this.visible[i] || (this.explored[i] === 1) !== dim) continue;
+        const cx0 = (x - y) * (TW / 2), cy0 = (x + y) * (TH / 2);
+        g.moveTo(cx0, cy0 - 1); g.lineTo(cx0 + TW / 2 + 2, cy0 + TH / 2); g.lineTo(cx0, cy0 + TH + 1); g.lineTo(cx0 - TW / 2 - 2, cy0 + TH / 2); g.closePath();
+      }
+      g.fillStyle = dim ? 'rgba(13,10,20,.5)' : '#0d0a14'; g.fill('nonzero');
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (box) { g.strokeStyle = '#b8f26a'; g.lineWidth = 1; g.fillStyle = 'rgba(184,242,106,.12)'; const bx = Math.min(box.x0, box.x1), by = Math.min(box.y0, box.y1), bw = Math.abs(box.x1 - box.x0), bh = Math.abs(box.y1 - box.y0); g.fillRect(bx, by, bw, bh); g.strokeRect(bx + 0.5, by + 0.5, bw, bh); }

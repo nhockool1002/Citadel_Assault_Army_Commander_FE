@@ -9,7 +9,7 @@ export interface MapSpec { id: string; name: string; size: number; players: numb
 export interface GameMap {
   spec: MapSpec; w: number; h: number; tiles: Uint8Array; /** Wood left in each forest tile. */ wood: Uint16Array;
   starts: Array<{ x: number; y: number }>; mines: Array<{ x: number; y: number }>;
-  /** Wooden bridges that can be broken down. */ bridges: Array<{ x: number; y: number; w: number; h: number }>;
+  /** Wooden bridges that can be broken down. */ bridges: Array<{ x: number; y: number; w: number; h: number; /** Which way it runs. */ axis: 'x' | 'y' }>;
   /** Bands of masterless soldiers, hostile to everyone. */ strays: Array<{ x: number; y: number; type: UnitType; count: number }>;
 }
 
@@ -78,7 +78,7 @@ export function makeMap(spec: MapSpec): GameMap {
   // Rich ground nobody owns: the middle, and between each pair of neighbours. Strays camp on it.
   const strays: GameMap['strays'] = [], prizes = [{ x: Math.round(c) - 1, y: Math.round(c) - 1 }];
   if (spec.players > 2) starts.forEach((p, i) => { const q = starts[(i + 1) % starts.length]; prizes.push({ x: Math.round((p.x + q.x) / 2 * 0.86 + c * 0.14), y: Math.round((p.y + q.y) / 2 * 0.86 + c * 0.14) }); });
-  prizes.forEach((p, i) => { if (nearStart(p.x, p.y) < 14) return; addMine(p.x, p.y); strays.push({ x: p.x + 3.5, y: p.y - 1.5, type: i ? 'spearman' : 'shield', count: i ? 4 : 6 }, { x: p.x - 1.5, y: p.y + 3.5, type: 'archer', count: i ? 3 : 5 }); });
+  prizes.forEach((p, i) => { if (nearStart(p.x, p.y) < 14) return; addMine(p.x, p.y); clear(p.x + 4, p.y - 1, 2.2); clear(p.x - 1, p.y + 4, 2.2); strays.push({ x: p.x + 3.5, y: p.y - 1.5, type: i ? 'spearman' : 'shield', count: i ? 4 : 6 }, { x: p.x - 1.5, y: p.y + 3.5, type: 'archer', count: i ? 3 : 5 }); });
 
   // Bridges: wherever the straight road from a start to the middle (and to the next start) crosses water.
   const bridges: GameMap['bridges'] = [];
@@ -86,9 +86,20 @@ export function makeMap(spec: MapSpec): GameMap {
     const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 2); let run: Array<[number, number]> = [];
     const close = () => {
       if (!run.length) return;
-      const xs = run.map((t) => t[0]), ys = run.map((t) => t[1]), x0 = Math.min(...xs) - 1, y0 = Math.min(...ys) - 1, x1 = Math.max(...xs) + 1, y1 = Math.max(...ys) + 1;
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (inside(x, y)) tiles[at(x, y)] = BRIDGE;
-      bridges.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }); run = [];
+      // A straight wooden bridge, three tiles wide, laid square to the map along whichever way the road mostly runs,
+      // from the middle of the crossing out to dry land at either end.
+      const [mx, my] = run[Math.floor(run.length / 2)]; run = [];
+      if (tiles[at(mx, my)] === BRIDGE) return; // another road already bridged this spot
+      const wet = (x: number, y: number) => inside(x, y) && (tiles[at(x, y)] === WATER || tiles[at(x, y)] === BRIDGE);
+      const span = (x: boolean, dir: number) => { let k = 0; while (k < 16 && [-1, 0, 1].some((o) => (x ? wet(mx + (k + 1) * dir, my + o) : wet(mx + o, my + (k + 1) * dir)))) k++; return k; };
+      // Across the river by the shorter way, not along it.
+      const alongX = span(true, -1) + span(true, 1) <= span(false, -1) + span(false, 1), reach = (dir: number) => span(alongX, dir);
+      const back = reach(-1), fwd = reach(1), b = alongX ? { x: mx - back, y: my - 1, w: back + fwd + 1, h: 3, axis: 'x' as const } : { x: mx - 1, y: my - back, w: 3, h: back + fwd + 1, axis: 'y' as const };
+      if (b.x < 1 || b.y < 1 || b.x + b.w >= n - 1 || b.y + b.h >= n - 1) return;
+      for (let x = b.x; x < b.x + b.w; x++) for (let y = b.y; y < b.y + b.h; y++) tiles[at(x, y)] = BRIDGE;
+      // Clear the landings so the bridge is never a dead end into trees or rock
+      for (const end of [-1, 1]) for (let k = 1; k <= 3; k++) for (const o of [-1, 0, 1]) { const x = alongX ? (end < 0 ? b.x - k : b.x + b.w - 1 + k) : mx + o, y = alongX ? my + o : end < 0 ? b.y - k : b.y + b.h - 1 + k; if (inside(x, y) && tiles[at(x, y)] !== WATER && tiles[at(x, y)] !== BRIDGE) tiles[at(x, y)] = DIRT; }
+      bridges.push(b);
     };
     for (let i = 0; i <= steps; i++) {
       const x = Math.round(ax + ((bx - ax) * i) / steps), y = Math.round(ay + ((by - ay) * i) / steps);
