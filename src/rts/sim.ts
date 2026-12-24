@@ -8,9 +8,12 @@ import { botThink, newBot, type BotState } from './ai';
  * Nothing here reads the clock, the screen or Math.random, so the same commands always give the
  * same battle: that is what lets a replay, a bot, or another player's machine stay in step.
  */
-export const UNIT = 0, BUILDING = 1, MINE = 2, SPAN = 3;
+export const UNIT = 0, BUILDING = 1, MINE = 2, SPAN = 3, RUIN = 4;
+/** Ticks of cart work to put a fallen bridge back. */
+export const REBUILD_TICKS = 260;
 export type Order =
-  | { k: 'idle' } | { k: 'move'; x: number; y: number } | { k: 'amove'; x: number; y: number }
+  | { k: 'idle' } | { k: 'move'; x: number; y: number; /** Keep to the pace of the slowest in the group. */ pace?: number } | { k: 'amove'; x: number; y: number; pace?: number }
+  | { k: 'hold' } | { k: 'patrol'; ax: number; ay: number; bx: number; by: number; leg: number }
   | { k: 'attack'; target: number; /** Picked a fight on its own: goes back to this afterwards. */ then?: Order }
   | { k: 'repair'; target: number }
   | { k: 'gather'; res: 'gold' | 'wood'; /** Mine id, or tile index for wood. */ at: number; phase: 'go' | 'load' | 'back' };
@@ -29,7 +32,7 @@ export type Command =
   | { p: number; k: 'attack'; ids: number[]; target: number }
   | { p: number; k: 'gather'; ids: number[]; res: 'gold' | 'wood'; at: number }
   | { p: number; k: 'repair'; ids: number[]; target: number }
-  | { p: number; k: 'stop'; ids: number[] }
+  | { p: number; k: 'stop' | 'hold'; ids: number[] } | { p: number; k: 'patrol'; ids: number[]; x: number; y: number }
   | { p: number; k: 'build'; type: BuildingType; x: number; y: number; look?: number }
   | { p: number; k: 'train'; id: number; type: UnitType } | { p: number; k: 'cancel'; id: number }
   | { p: number; k: 'upgrade'; id: number }
@@ -193,17 +196,23 @@ export function apply(w: World, c: Command): void {
   if (!pl || !pl.alive || c.p === 0) return;
   switch (c.k) {
     case 'move': case 'amove': {
-      const units = mine(w, c), cols = Math.ceil(Math.sqrt(units.length));
-      units.forEach((e, i) => { // spread the group out over a block round the spot clicked
-        const ox = ((i % cols) - (cols - 1) / 2) * 0.9, oy = (Math.floor(i / cols) - (Math.ceil(units.length / cols) - 1) / 2) * 0.9;
-        let x = Math.max(0.5, Math.min(w.w - 0.5, c.x + ox)), y = Math.max(0.5, Math.min(w.h - 0.5, c.y + oy));
+      // A group goes in ranks facing the way it is headed: shields and blades in front, horse behind them, bows and engines at the back.
+      const rank = (e: Ent) => { const d = UNITS[e.type as UnitType]; return e.type === 'cart' ? 5 : d.splash || e.type === 'ram' ? 4 : d.ranged ? 3 : d.pop >= 2 && d.speed > 0.1 ? 2 : d.missileArmour ? 0 : 1; };
+      const units = mine(w, c).sort((a, b) => rank(a) - rank(b) || a.id - b.id), n = units.length, cols = Math.max(1, Math.ceil(Math.sqrt(n * 1.6)));
+      let mx = 0, my = 0, pace = 9; for (const e of units) { mx += e.x / n; my += e.y / n; pace = Math.min(pace, UNITS[e.type as UnitType].speed); }
+      const len = Math.hypot(c.x - mx, c.y - my) || 1, fx = (c.x - mx) / len, fy = (c.y - my) / len, rows = Math.ceil(n / cols);
+      units.forEach((e, i) => {
+        const col = (i % cols) - (Math.min(cols, n - Math.floor(i / cols) * cols) - 1) / 2, row = Math.floor(i / cols) - (rows - 1) / 2;
+        let x = Math.max(0.5, Math.min(w.w - 0.5, c.x - fy * col * 0.85 - fx * row * 0.85)), y = Math.max(0.5, Math.min(w.h - 0.5, c.y + fx * col * 0.85 - fy * row * 0.85));
         if (w.blocked[Math.floor(x) * w.h + Math.floor(y)]) { x = c.x; y = c.y; }
-        setOrder(e, { k: c.k === 'amove' && UNITS[e.type as UnitType].damage ? 'amove' : 'move', x, y });
+        setOrder(e, { k: c.k === 'amove' && UNITS[e.type as UnitType].damage ? 'amove' : 'move', x, y, pace: n > 1 && len > 6 ? pace * 1.15 : undefined });
       });
       break;
     }
     case 'attack': { const t = w.byId.get(c.target); if (t) for (const e of mine(w, c)) if (UNITS[e.type as UnitType].damage) setOrder(e, { k: 'attack', target: t.id }); break; }
-    case 'repair': { const t = w.byId.get(c.target); if (t && t.kind === BUILDING && !hostile(w, c.p, t.owner)) for (const e of mine(w, c)) if (e.type === 'cart') setOrder(e, { k: 'repair', target: t.id }); break; }
+    case 'hold': for (const e of mine(w, c)) if (UNITS[e.type as UnitType].damage) setOrder(e, { k: 'hold' }); break;
+    case 'patrol': for (const e of mine(w, c)) if (UNITS[e.type as UnitType].damage) setOrder(e, { k: 'patrol', ax: e.x, ay: e.y, bx: c.x, by: c.y, leg: 1 }); break;
+    case 'repair': { const t = w.byId.get(c.target); if (t && (t.kind === RUIN || (t.kind === BUILDING && !hostile(w, c.p, t.owner)))) for (const e of mine(w, c)) if (e.type === 'cart') setOrder(e, { k: 'repair', target: t.id }); break; }
     case 'gather': for (const e of mine(w, c)) if (e.type === 'cart') setOrder(e, { k: 'gather', res: c.res, at: c.at, phase: e.load >= CART_LOAD && e.loadKind === c.res ? 'back' : 'go' }); break;
     case 'stop': for (const e of mine(w, c)) setOrder(e, { k: 'idle' }); break;
     case 'build': if (!buildBlocker(w, c.p, c.type, c.x, c.y)) { const d = BUILDINGS[c.type]; pl.gold -= d.cost.gold; pl.wood -= d.cost.wood; addBuilding(w, c.p, c.type, c.x, c.y, false, c.look); } break;
@@ -348,7 +357,17 @@ function tickUnit(w: World, e: Ent): void {
     case 'move': case 'amove':
       if (o.k === 'amove' && (w.tick + e.id) % 8 === 0) { const t = acquire(w, e, d.sight); if (t) { setOrder(e, { k: 'attack', target: t.id, then: o }); break; } }
       if (e.needPath) { w.pathQueue.push(e.id); break; }
-      if (walk(w, e, d.speed)) setOrder(e, { k: 'idle' });
+      if (walk(w, e, Math.min(d.speed, o.pace ?? 9))) setOrder(e, { k: 'idle' });
+      break;
+    case 'hold': { // stand fast: strike what comes within reach, never give chase
+      e.moving = false;
+      if (e.cd <= 0) { const t = acquire(w, e, d.range + 0.6); if (t && gap(t, e.x, e.y) <= d.range + 0.25) { const dx = cx(t) - e.x, dy = cy(t) - e.y; e.dir = (((1 - Math.round(Math.atan2(dy, dx) / (Math.PI / 4))) % 8) + 8) % 8; strike(w, e, t, d.damage, d.cooldown, !!d.ranged, d.splash); } }
+      break;
+    }
+    case 'patrol': // back and forth between two points, fighting whatever turns up
+      if ((w.tick + e.id) % 8 === 0) { const t = acquire(w, e, d.sight); if (t) { setOrder(e, { k: 'attack', target: t.id, then: o }); break; } }
+      if (e.needPath) { w.pathQueue.push(e.id); break; }
+      if (walk(w, e, d.speed)) { o.leg ^= 1; e.needPath = true; e.path = []; e.pi = 0; }
       break;
     case 'attack': {
       const t = w.byId.get(o.target);
@@ -367,6 +386,14 @@ function tickUnit(w: World, e: Ent): void {
     case 'gather': tickCart(w, e, o); break;
     case 'repair': { // a cart beside a damaged building mends it, for a little gold
       const t = w.byId.get(o.target), pl = w.players[e.owner];
+      if (t && t.kind === RUIN && t.hp > 0) { // a fallen bridge: carts on the bank put it back, plank by plank, for wood
+        if (gap(t, e.x, e.y) <= 1.6) {
+          e.moving = false;
+          if (pl.wood >= 1) { t.amount++; if (w.tick % 8 === 0) pl.wood -= 1; }
+          if (t.amount >= REBUILD_TICKS) { for (let x = t.x; x < t.x + t.w; x++) for (let y = t.y; y < t.y + t.h; y++) { w.tiles[x * w.h + y] = BRIDGE; w.blocked[x * w.h + y] = 0; } spawn(w, 0, SPAN, 'bridge', t.x, t.y, t.w, t.h, 700); t.hp = 0; w.events.push({ k: 'built', owner: e.owner, type: 'bridge' }); }
+        } else { if (e.needPath || e.pi >= e.path.length) { route(w, e, t.x, t.y, t.w, t.h); if (!e.path.length) { setOrder(e, { k: 'idle' }); break; } } walk(w, e, d.speed); }
+        break;
+      }
       if (!t || t.hp <= 0 || t.hp >= t.maxHp || t.build) { setOrder(e, { k: 'idle' }); break; }
       if (gap(t, e.x, e.y) <= 1.3) { e.moving = false; if (pl.gold >= 1) { t.hp = Math.min(t.maxHp, t.hp + 3); if (w.tick % 6 === 0) pl.gold -= 1; } }
       else { if (e.needPath || e.pi >= e.path.length) { route(w, e, t.x, t.y, t.w, t.h); if (!e.path.length) { setOrder(e, { k: 'idle' }); break; } } walk(w, e, d.speed); }
@@ -428,6 +455,7 @@ export function step(w: World, commands: Command[]): void {
     const e = w.byId.get(id); if (!e || !e.needPath) continue;
     const o = e.order;
     if (o.k === 'move' || o.k === 'amove') route(w, e, o.x, o.y);
+    else if (o.k === 'patrol') route(w, e, o.leg ? o.bx : o.ax, o.leg ? o.by : o.ay);
     else if (o.k === 'attack') { const t = w.byId.get(o.target); if (t) route(w, e, t.kind === UNIT ? t.x : t.x, t.kind === UNIT ? t.y : t.y, Math.max(1, t.w), Math.max(1, t.h)); }
     if (!e.path.length && (o.k === 'move' || o.k === 'amove')) setOrder(e, { k: 'idle' });
   }
@@ -451,7 +479,8 @@ export function step(w: World, commands: Command[]): void {
     w.events.push({ k: 'die', x: cx(e), y: cy(e), building: e.kind !== UNIT, owner: e.owner, type: e.type, dir: e.dir, w: Math.max(e.w, e.h) });
     if (e.kind === BUILDING) { block(w, e, 0); w.players[e.owner].stats.buildingsLost++; for (const q of e.queue) { /* lost with the building */ void q; } }
     else if (e.kind === UNIT) { if (e.owner) w.players[e.owner].stats.unitsLost++; }
-    else if (e.kind === SPAN) { // the bridge goes into the river, and so does anyone on it
+    else if (e.kind === SPAN) { // the bridge goes into the river, and so does anyone on it; its piles stay, to build on again
+      spawn(w, 0, RUIN, 'ruin', e.x, e.y, e.w, e.h, 1);
       for (let x = e.x; x < e.x + e.w; x++) for (let y = e.y; y < e.y + e.h; y++) { w.tiles[x * w.h + y] = WATER; w.blocked[x * w.h + y] = 1; }
       for (const u of w.ents) if (u.kind === UNIT && u.x >= e.x && u.x < e.x + e.w && u.y >= e.y && u.y < e.y + e.h) u.hp = 0;
     }

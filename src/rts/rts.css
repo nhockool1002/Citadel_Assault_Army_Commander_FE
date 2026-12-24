@@ -47,3 +47,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0a14; col
 .rts-menu .preview { width: 320px; height: 160px; background: #0d0a14; border: 2px solid var(--line); image-rendering: pixelated; } .rts-menu .note { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
 .rts-menu .row { display: grid; grid-template-columns: 70px 1fr 1fr 1fr 34px; gap: 4px; align-items: center; margin-bottom: 4px; } .rts-menu .row.me { grid-template-columns: 1fr 100px 100px; } .rts-menu .row.me input { cursor: text; }
 .rts-menu .foot { display: flex; justify-content: space-between; } .rts-menu .foot button { padding: 10px 26px; font-size: 16px; } .rts-menu .warn { margin: 0; color: var(--ember); min-height: 1em; }
+
+.rts-editor { position: fixed; inset: 0; z-index: 6; display: flex; gap: 16px; align-items: flex-start; justify-content: center; padding: 20px; background: var(--ink); overflow: auto; }
+.rts-editor canvas { width: min(640px, calc(100vh - 40px)); height: auto; aspect-ratio: 1; border: 2px solid var(--gold); image-rendering: pixelated; cursor: crosshair; }
+.rts-editor .side { width: 330px; display: flex; flex-direction: column; gap: 8px; } .rts-editor h2 { margin: 0; color: var(--gold); } .rts-editor label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); } .rts-editor input { cursor: text !important; }
+.rts-editor .row { display: flex; gap: 4px; align-items: center; } .rts-editor .row select { flex: 1; min-width: 0; } .rts-editor .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.rts-editor .tools button { display: flex; align-items: center; gap: 6px; text-align: left; padding: 5px 8px !important; } .rts-editor .tools i { width: 14px; height: 14px; border: 2px solid var(--ink); flex: none; }
+.rts-editor button[aria-pressed="true"] { border-color: var(--gold) !important; background: var(--ink) !important; color: var(--gold) !important; } .rts-editor .note { font-size: 12px; color: var(--muted); margin: 0; } .rts-editor .status { min-height: 1.3em; margin: 0; color: var(--gold); font-weight: 700; }

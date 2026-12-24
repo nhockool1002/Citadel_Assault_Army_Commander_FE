@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COLOURS, DIFFICULTIES } from '../src/rts/data';
 import { MAPS, makeMap, WATER, FOREST } from '../src/rts/map';
-import { BUILDING, UNIT, buildBlocker, createWorld, findPath, hashWorld, step, type Setup, type World } from '../src/rts/sim';
+import { BUILDING, REBUILD_TICKS, RUIN, SPAN, UNIT, addUnit, buildBlocker, createWorld, findPath, hashWorld, step, type Setup, type World } from '../src/rts/sim';
+import { fromSaved } from '../src/rts/map';
 
 const setup = (mapIndex: number, bots: Array<[number, (typeof DIFFICULTIES)[number]]>, seed = 7): Setup => ({
   map: makeMap(MAPS[mapIndex]), seed, startGold: 1000, startWood: 600,
@@ -83,5 +84,37 @@ describe('walls and gates', () => {
     const mine = findPath(w, inside[0], inside[1], outside[0], outside[1], 1, 1, 60000, w.players[1].team).slice(-2), theirs = findPath(w, inside[0], inside[1], outside[0], outside[1], 1, 1, 60000, w.players[2].team).slice(-2);
     expect(Math.hypot(mine[0] - outside[0], mine[1] - outside[1])).toBeLessThan(1.5);
     expect(theirs.length === 0 || theirs[1] < y).toBe(true);
+  });
+});
+
+describe('bridges, stances and drawn maps', () => {
+  it('a fallen bridge leaves piles that carts can build on again', () => {
+    const w = createWorld(setup(1, [[1, 'easy'], [2, 'easy']])); w.players[1].ai = null; w.players[2].ai = null; w.players[1].wood = 9999;
+    const bridge = w.ents.find((e) => e.kind === SPAN)!; expect(bridge).toBeTruthy();
+    const tile = bridge.x * w.h + bridge.y; bridge.hp = 0; step(w, []);
+    const ruin = w.ents.find((e) => e.kind === RUIN)!; expect(ruin).toBeTruthy(); expect(w.blocked[tile]).toBe(1);
+    // a cart on the nearest bank
+    let spot: [number, number] | null = null;
+    for (let r = 1; r < 6 && !spot; r++) for (let x = ruin.x - r; x < ruin.x + ruin.w + r && !spot; x++) for (let y = ruin.y - r; y < ruin.y + ruin.h + r; y++) if (x > 0 && y > 0 && x < w.w && y < w.h && !w.blocked[x * w.h + y]) { spot = [x + 0.5, y + 0.5]; break; }
+    const cart = addUnit(w, 1, 'cart', spot![0], spot![1]);
+    step(w, [{ p: 1, k: 'repair', ids: [cart.id], target: ruin.id }]);
+    for (let i = 0; i < REBUILD_TICKS + 400 && w.blocked[tile]; i++) step(w, []);
+    expect(w.blocked[tile]).toBe(0); expect(w.ents.some((e) => e.kind === SPAN && e.x === bridge.x && e.y === bridge.y)).toBe(true); expect(w.ents.some((e) => e.kind === RUIN)).toBe(false);
+  });
+  it('troops told to hold do not give chase', () => {
+    const w = createWorld(setup(0, [[1, 'easy'], [2, 'easy']])); w.players[1].ai = null; w.players[2].ai = null;
+    const s0 = w.map.starts[0], guard = addUnit(w, 1, 'spearman', s0.x + 0.5, s0.y + 9.5), bait = addUnit(w, 2, 'archer', s0.x + 0.5, s0.y + 13.5);
+    step(w, [{ p: 1, k: 'hold', ids: [guard.id] }, { p: 2, k: 'hold', ids: [bait.id] }]);
+    for (let i = 0; i < 200; i++) step(w, []);
+    expect(Math.hypot(guard.x - (s0.x + 0.5), guard.y - (s0.y + 9.5))).toBeLessThan(0.6);
+  });
+  it('a drawn map becomes a battlefield with its bridges found', () => {
+    const n = 48, tiles = new Array(n * n).fill(0); for (let x = 0; x < n; x++) for (let y = 22; y < 26; y++) tiles[x * n + y] = x >= 20 && x < 23 ? 4 : 1;
+    const map = fromSaved({ id: 'my_test', name: 'Thử', size: n, tiles: tiles.join(''), starts: [{ x: 24, y: 8 }, { x: 24, y: 40 }], mines: [{ x: 10, y: 8 }, { x: 10, y: 40 }], strays: [] });
+    expect(map.bridges).toEqual([{ x: 20, y: 22, w: 3, h: 4, axis: 'y' }]);
+    const w = createWorld({ map, seed: 1, startGold: 500, startWood: 500, slots: [{ name: 'A', team: 1, colour: '#fff', bot: 'normal' }, { name: 'B', team: 2, colour: '#000', bot: 'normal' }] });
+    const path = findPath(w, 24.5, 14.5, 24, 34, 1, 1, 60000, 1).slice(-2); expect(Math.hypot(path[0] - 24.5, path[1] - 34.5)).toBeLessThan(1.5);
+    for (let i = 0; i < 1500; i++) step(w, []);
+    expect(w.players[1].stats.goldGathered).toBeGreaterThan(300);
   });
 });

@@ -2,7 +2,7 @@ import type { Assets } from '../engine/assets';
 import { play as sound, setMusic, setSound, soundOn, unlockSound } from '../engine/sound';
 import { BUILDING_TYPES, BUILDINGS, MAX_LEVEL, TICKS_PER_SEC, UNIT_TYPES, UNITS, levelNote, upgradeCost, upgradeTime, type BuildingType, type UnitType } from './data';
 import { FOREST } from './map';
-import { BUILDING, MINE, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, upgradeBlocker, type Command, type Ent, type Setup, type World } from './sim';
+import { BUILDING, MINE, RUIN, SPAN, UNIT, buildBlocker, createWorld, cx, cy, gap, hostile, nearestWood, step, trainBlocker, trainer, upgradeBlocker, type Command, type Ent, type Setup, type World } from './sim';
 import { View } from './view';
 import { speak } from './voice';
 import { spriteOf } from './data';
@@ -40,6 +40,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   let tab: 'b' | 'u' = 'b', placing: BuildingType | null = null, amove = false, mouse = { x: 0, y: 0 }, drag: { x0: number; y0: number; moved: boolean } | null = null, panning: { x: number; y: number } | null = null;
   let fightAt = -1e9;
   setMusic('march');
+  let patrolMode = false;
   let panned = 0, wallFrom: { x: number; y: number } | null = null, ordered = false, guideOff = false;
   try { guideOff = localStorage.getItem('cong-thanh.guide') === 'off'; } catch { /* shown */ }
   const log: Array<[number, Command[]]> = [];
@@ -67,6 +68,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     const mine = own(), units = mine.filter((e) => e.kind === UNIT), t = view.toTile(sx, sy);
     if (!units.length) { for (const b of mine) if (b.kind === BUILDING) send({ p: me, k: 'rally', id: b.id, x: t.x, y: t.y }); return; }
     const ids = units.map((e) => e.id), target = attackMove ? null : pick(sx, sy), carts = units.filter((e) => e.type === 'cart').map((e) => e.id);
+    if (target && target.kind === RUIN) { if (carts.length) { send({ p: me, k: 'repair', ids: carts, target: target.id }); speak('cart', 'go'); } else say('Cần xe thồ để dựng lại cầu'); return; }
     const lead = units.find((u) => u.type !== 'cart') ?? units[0];
     if (target && (target.kind === SPAN ? false : hostile(w, me, target.owner) && target.kind !== MINE)) { send({ p: me, k: 'attack', ids, target: target.id }); if (!speak(lead.type as UnitType, 'attack')) sound('clash'); return; }
     speak(attackMove ? lead.type as UnitType : (carts.length === units.length ? 'cart' : lead.type as UnitType), attackMove ? 'attack' : 'go');
@@ -88,6 +90,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     if (e.button === 1 || e.button === 2) { panning = { x: e.clientX, y: e.clientY }; panned = 0; e.preventDefault(); return; }
     if (placing === 'wall') { const gh = ghostAt()!; wallFrom = { x: gh.x, y: gh.y }; return; } // press, drag, release: a whole run of wall
     if (placing) { const gh = ghostAt()!; if (gh.ok) { send({ p: me, k: 'build', type: gh.type, x: gh.x, y: gh.y, look }); sound('tap'); if (!e.shiftKey) placing = null; } else say(buildBlocker(w, me, gh.type, gh.x, gh.y) ?? ''); return; }
+    if (patrolMode) { const t = view.toTile(mouse.x, mouse.y), ids = own().filter((u) => u.kind === UNIT).map((u) => u.id); if (ids.length) { send({ p: me, k: 'patrol', ids, x: t.x, y: t.y }); view.ping(mouse.x, mouse.y); } patrolMode = false; return; }
     if (amove) { order(mouse.x, mouse.y, true); amove = false; return; }
     drag = { x0: mouse.x, y0: mouse.y, moved: false };
   };
@@ -99,7 +102,7 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const up = (e: MouseEvent) => {
     if (e.button === 1 || e.button === 2) {
       // A right click that did not drag the map: cancel what is in hand, or let go of the selection.
-      if (panning && e.button === 2 && panned < 6 && !over && !paused) { if (placing || amove) { placing = null; amove = false; } else selected.clear(); }
+      if (panning && e.button === 2 && panned < 6 && !over && !paused) { if (placing || amove || patrolMode) { placing = null; amove = false; patrolMode = false; } else selected.clear(); }
       panning = null; return;
     }
     if (e.button === 0 && wallFrom) {
@@ -144,13 +147,15 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
   const key = (e: KeyboardEvent) => {
     if (e.type === 'keyup') { held.delete(e.key); return; }
     held.add(e.key);
-    if (e.key === 'Escape') { if (placing || amove) { placing = null; amove = false; } else toggleMenu(); return; }
+    if (e.key === 'Escape') { if (placing || amove || patrolMode) { placing = null; amove = false; patrolMode = false; } else toggleMenu(); return; }
     if (over || paused) return;
     if (e.key === 'Tab') { e.preventDefault(); setLook(look + (e.shiftKey ? -1 : 1)); return; }
     const k = e.key.toLowerCase();
     if (/^[0-9]$/.test(k)) { const n = Number(k); if (e.ctrlKey || e.metaKey) { groups[n] = [...selected]; say(`Đã lập nhóm ${n}`); e.preventDefault(); } else if (groups[n]?.length) { selected.clear(); for (const id of groups[n]) if (w.byId.has(id)) selected.add(id); const first = own()[0]; if (first && held.has('Alt')) view.lookAt(cx(first), cy(first)); } return; }
     if (k === 'a' && own().some((u) => u.kind === UNIT)) { amove = true; placing = null; }
     else if (k === 's') send({ p: me, k: 'stop', ids: [...selected] });
+    else if (k === '.') send({ p: me, k: 'hold', ids: [...selected] });
+    else if (k === ';' && own().some((u) => u.kind === UNIT)) { patrolMode = true; amove = false; placing = null; }
     else if (k === 'h') view.lookAt(cx(start), cy(start));
     else if (k === 'q') upgrade();
     else if (k === ' ') { view.lookAt(lastAlert.x || cx(start), lastAlert.y || cy(start)); e.preventDefault(); }
@@ -181,6 +186,8 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
       case 'upgrade': upgrade(); break;
       case 'stop': send({ p: me, k: 'stop', ids: [...selected] }); break;
       case 'amove': amove = true; break;
+      case 'hold': send({ p: me, k: 'hold', ids: [...selected] }); break;
+      case 'patrol': patrolMode = true; break;
       case 'surrender': paused = false; send({ p: me, k: 'surrender' }); slot('over').hidden = true; break;
       case 'quit': finish(false); break;
       case 'save': try { localStorage.setItem(SAVE_KEY, JSON.stringify({ map: setup.map.spec.id, seed: setup.seed, slots: setup.slots, startGold: setup.startGold, startWood: setup.startWood, me, fog, tick: w.tick, log })); } catch { say('Không lưu được'); break; } done(); break;
@@ -210,11 +217,11 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     const pl = w.players[me];
     slot('gold').textContent = String(Math.floor(pl.gold)); slot('wood').textContent = String(Math.floor(pl.wood)); slot('pop').textContent = `${pl.pop}/${pl.popCap}`; slot('tax').textContent = `+${Math.round(pl.taxPerMin)}/phút`;
     slot('clock').textContent = clock(w.tick / TICKS_PER_SEC); slot('alert').textContent = performance.now() < alertUntil ? alertText : pl.pop >= pl.popCap && w.ents.some((e) => e.owner === me && e.queue.length) ? 'Hết chỗ quân: xây thêm nhà dân (N)' : '';
-    const modeKey = `${placing}|${look}|${amove}`;
+    const modeKey = `${placing}|${look}|${amove}|${patrolMode}`;
     if (modeKey !== modeShown) {
       modeShown = modeKey;
       const looks = placing ? BUILDINGS[placing].looks ?? [] : [];
-      slot('mode').innerHTML = placing ? `<span>Đặt ${BUILDINGS[placing].name.toLowerCase()}: chuột trái để đặt, chuột phải để huỷ</span>` + (looks.length > 1 ? `<div class="looks">${looks.map((name, i) => `<button data-look="${i}" aria-pressed="${i === look}" title="Mẫu ${i + 1}"><img src="${(assets.sprites[name]?.image as HTMLImageElement | undefined)?.src ?? ''}" alt="Mẫu ${i + 1}"></button>`).join('')}<small>Chọn mẫu (phím Tab để đổi)</small></div>` : '') : amove ? 'Vừa đi vừa đánh: chọn nơi tới' : '';
+      slot('mode').innerHTML = placing ? `<span>Đặt ${BUILDINGS[placing].name.toLowerCase()}: chuột trái để đặt, chuột phải để huỷ</span>` + (looks.length > 1 ? `<div class="looks">${looks.map((name, i) => `<button data-look="${i}" aria-pressed="${i === look}" title="Mẫu ${i + 1}"><img src="${(assets.sprites[name]?.image as HTMLImageElement | undefined)?.src ?? ''}" alt="Mẫu ${i + 1}"></button>`).join('')}<small>Chọn mẫu (phím Tab để đổi)</small></div>` : '') : amove ? 'Vừa đi vừa đánh: chọn nơi tới' : patrolMode ? 'Tuần tra: chọn điểm đầu kia' : '';
     }
     const built = new Set(w.ents.filter((e) => e.owner === me && e.kind === BUILDING && !e.build).map((e) => e.type)), queued: Record<string, number> = {};
     for (const e of w.ents) if (e.owner === me) for (const q of e.queue) queued[q.type] = (queued[q.type] ?? 0) + 1;
@@ -232,14 +239,14 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     for (const id of [...selected]) if (!w.byId.has(id)) selected.delete(id);
     let html = '';
     if (sel.length === 1) {
-      const e = sel[0], name = e.kind === UNIT ? UNITS[e.type as UnitType].name : e.kind === BUILDING ? BUILDINGS[e.type as BuildingType].name : e.kind === MINE ? 'Mỏ vàng' : 'Cầu gỗ', owner = e.owner ? w.players[e.owner] : null;
+      const e = sel[0], name = e.kind === UNIT ? UNITS[e.type as UnitType].name : e.kind === BUILDING ? BUILDINGS[e.type as BuildingType].name : e.kind === MINE ? 'Mỏ vàng' : e.kind === RUIN ? 'Cầu gãy' : 'Cầu gỗ', owner = e.owner ? w.players[e.owner] : null;
       html = `<b>${name}${e.kind === BUILDING ? ` · cấp ${e.level}` : ''}</b>${owner ? ` <span style="color:${owner.colour}">■</span> ${owner.name}` : e.kind === UNIT ? ' · lính lạc' : ''}<br>` + (e.kind === MINE ? `Còn ${e.amount} vàng` : `Máu ${Math.ceil(e.hp)}/${e.maxHp}`) + (e.build ? ` · đang xây ${Math.round(100 - (e.build / BUILDINGS[e.type as BuildingType].time) * 100)}%` : '') + (e.type === 'cart' && e.load ? ` · chở ${e.load} ${e.loadKind === 'gold' ? 'vàng' : 'gỗ'}` : '');
       if (e.owner === me && e.kind === BUILDING) html += `<div class="q">${e.queue.map((q, i) => `<span title="${UNITS[q.type].name}"><img src="${icons[q.type]}" alt="">${i ? '' : Math.round(100 - (q.left / UNITS[q.type].time) * 100) + '%'}</span>`).join('')}${e.queue.length ? `<button data-cancel="${e.id}">Huỷ cuối</button>` : ''}${e.level < MAX_LEVEL && !e.build ? (e.upgrade ? `<span class="up">Đang nâng cấp ${Math.round(100 - (e.upgrade / upgradeTime(e.type as BuildingType, e.level)) * 100)}%</span>` : `<button data-a="upgrade" data-tip="<b>Lên cấp ${e.level + 1}</b>: ${levelNote(e.type as BuildingType)}" title="Lên cấp ${e.level + 1}: ${levelNote(e.type as BuildingType)}">Nâng cấp (Q) · ${cost(upgradeCost(e.type as BuildingType, e.level))}</button>`) : ''}<button data-a="sell">Bán</button></div>`;
     } else if (sel.length) {
       const by: Record<string, number> = {}; for (const e of sel) by[e.type] = (by[e.type] ?? 0) + 1;
       html = `<b>${sel.length} đơn vị</b><div class="q">${Object.entries(by).map(([t, n]) => `<span><img src="${icons[t] ?? ''}" alt="">${n}</span>`).join('')}</div>`;
     }
-    if (sel.some((e) => e.owner === me && e.kind === UNIT)) html += '<div class="q"><button data-a="amove">Tấn công (A)</button><button data-a="stop">Dừng (S)</button></div>';
+    if (sel.some((e) => e.owner === me && e.kind === UNIT)) html += '<div class="q"><button data-a="amove" title="Vừa đi vừa đánh">Tấn công (A)</button><button data-a="stop">Dừng (S)</button><button data-a="hold" title="Đứng yên, chỉ đánh kẻ vào tầm, không đuổi theo">Giữ vị trí (.)</button><button data-a="patrol" title="Đi lại giữa chỗ đang đứng và điểm bạn chọn">Tuần tra (;)</button></div>';
     const k3 = html.replace(/\d+%/g, (m) => String(Math.floor(parseInt(m) / 10))); // do not rebuild the panel for every percent
     if (k3 !== selKey) { selKey = k3; slot('sel').innerHTML = html; slot('sel').hidden = !html; }
     view.drawMini(mini, me);
@@ -253,11 +260,11 @@ export async function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, as
     } else slot('guide').hidden = true;
     // Under the pointer: name and level of a building, and a blade for a cursor over anything your troops would attack.
     const tip = slot('hover'), under = !over && !paused && !drag?.moved && !panning && mouseSeen && mouse.x < canvas.width - 240 * view.dpr && mouse.y > 40 * view.dpr ? pick(mouse.x, mouse.y) : null;
-    const foe = !!under && under.kind !== MINE && under.kind !== SPAN && hostile(w, me, under.owner) && own().some((u) => u.kind === UNIT && UNITS[u.type as UnitType].damage > 0);
+    const foe = !!under && under.kind !== MINE && under.kind !== SPAN && under.kind !== RUIN && hostile(w, me, under.owner) && own().some((u) => u.kind === UNIT && UNITS[u.type as UnitType].damage > 0);
     canvas.style.cursor = placing ? 'cell' : amove || foe ? SWORD : 'default';
     if (under && under.kind !== UNIT && !placing) {
-      const who = under.owner ? w.players[under.owner] : null, label = under.kind === BUILDING ? `<b>${BUILDINGS[under.type as BuildingType].name}</b> · cấp ${under.level}${under.build ? ' · đang xây' : under.upgrade ? ' · đang nâng cấp' : ''}` : under.kind === MINE ? `<b>Mỏ vàng</b> · còn ${under.amount}` : '<b>Cầu gỗ</b> · phá được';
-      const html = label + (who ? `<br><span style="color:${who.colour}">■</span> ${who.name}${who.id === me ? '' : who.team === team ? ' · đồng minh' : ' · địch'}` : '') + (under.kind !== MINE ? `<br>Máu ${Math.ceil(under.hp)}/${under.maxHp}` : '');
+      const who = under.owner ? w.players[under.owner] : null, label = under.kind === BUILDING ? `<b>${BUILDINGS[under.type as BuildingType].name}</b> · cấp ${under.level}${under.build ? ' · đang xây' : under.upgrade ? ' · đang nâng cấp' : ''}` : under.kind === MINE ? `<b>Mỏ vàng</b> · còn ${under.amount}` : under.kind === RUIN ? '<b>Cầu gãy</b> · chọn xe thồ rồi nhấn vào đây để dựng lại (tốn gỗ)' : '<b>Cầu gỗ</b> · phá được';
+      const html = label + (who ? `<br><span style="color:${who.colour}">■</span> ${who.name}${who.id === me ? '' : who.team === team ? ' · đồng minh' : ' · địch'}` : '') + (under.kind !== MINE && under.kind !== RUIN ? `<br>Máu ${Math.ceil(under.hp)}/${under.maxHp}` : '');
       if (tip.dataset.k !== html) { tip.dataset.k = html; tip.innerHTML = html; }
       tip.hidden = false; tip.style.left = `${mouse.x / view.dpr + 16}px`; tip.style.top = `${mouse.y / view.dpr + 18}px`;
     } else tip.hidden = true;

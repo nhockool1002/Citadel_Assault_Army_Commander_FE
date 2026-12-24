@@ -1,5 +1,6 @@
 import { COLOURS, DIFFICULTIES, BOTS, FACTIONS, FACTION_IDS, type Difficulty, type Faction } from './data';
-import { MAPS, makeMap, WATER, FOREST, ROCK, BRIDGE, type GameMap } from './map';
+import { MAPS, makeMap, allSpecs, buildMap, WATER, FOREST, ROCK, BRIDGE, type GameMap } from './map';
+import { openEditor } from './editor';
 import type { Command, Setup } from './sim';
 import { setMusic, unlockSound } from '../engine/sound';
 
@@ -30,10 +31,10 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
     try { saved = { ...saved, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* first visit */ }
     let screen: 'title' | 'setup' | 'keys' = 'title';
     const draw = () => {
-      const spec = MAPS.find((m) => m.id === saved.map) ?? MAPS[0], max = spec.players - 1;
+      const spec = allSpecs().find((m) => m.id === saved.map) ?? MAPS[0], max = spec.players - 1;
       saved.bots = saved.bots.slice(0, Math.max(1, max));
       if (screen === 'title') root.innerHTML = `<div class="rts-menu"><h1>Công Thành</h1><p class="sub">Thống Lĩnh Quân Đội</p>
-        ${hasSave() ? '<button data-a="resume" class="primary">Chơi tiếp trận đã lưu</button>' : ''}<button data-a="single" ${hasSave() ? '' : 'class="primary"'}>Chơi một mình</button><button disabled title="Đang chờ máy chủ trận">Chơi qua mạng <small>đang chờ máy chủ</small></button><button data-a="keys">Điều khiển</button></div>`;
+        ${hasSave() ? '<button data-a="resume" class="primary">Chơi tiếp trận đã lưu</button>' : ''}<button data-a="single" ${hasSave() ? '' : 'class="primary"'}>Chơi một mình</button><button disabled title="Đang chờ máy chủ trận">Chơi qua mạng <small>đang chờ máy chủ</small></button><button data-a="editor">Vẽ bản đồ</button><button data-a="keys">Điều khiển</button></div>`;
       else if (screen === 'keys') root.innerHTML = `<div class="rts-menu wide"><h2>Điều khiển</h2><table class="keys">
         <tr><td>Chuột trái</td><td>Chọn; kéo để chọn nhiều quân; nhấn đúp chọn cùng loại đang thấy. Khi đang chọn quân: nhấn xuống đất để đi, vào địch để đánh, vào mỏ hoặc rừng để xe thồ khai thác. Khi đang chọn công trình: đặt điểm tập kết</td></tr><tr><td>Chuột phải</td><td>Bỏ chọn, huỷ thao tác đang làm; giữ và kéo để cuộn bản đồ</td></tr>
         <tr><td>A rồi chuột trái</td><td>Vừa đi vừa đánh mọi thứ gặp trên đường</td></tr><tr><td>S</td><td>Dừng</td></tr><tr><td>Ctrl + số, rồi số</td><td>Lập nhóm quân và gọi lại nhóm</td></tr>
@@ -41,7 +42,7 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
         <tr><td>Phím trên từng ô</td><td>Xây công trình hoặc luyện quân; giữ Shift để luyện 5</td></tr><tr><td>Delete</td><td>Bán công trình đang chọn (nhận lại một nửa)</td></tr><tr><td>Esc</td><td>Huỷ thao tác; tạm dừng</td></tr></table>
         <p>Thắng khi mọi phe địch không còn công trình nào. Nhà lãnh đạo đặt được ở bất cứ đâu có quân của bạn đứng gần: đó là cách lập căn cứ mới hoặc chiếm chỗ của kẻ vừa bị diệt.</p><button data-a="back">Quay lại</button></div>`;
       else root.innerHTML = `<div class="rts-menu setup"><h2>Trận đánh với máy</h2><div class="cols"><div>
-          <label>Bản đồ<select data-f="map">${MAPS.map((m) => `<option value="${m.id}" ${m.id === spec.id ? 'selected' : ''}>${m.name} · tối đa ${m.players} phe</option>`).join('')}</select></label>
+          <label>Bản đồ<select data-f="map">${allSpecs().map((m) => `<option value="${m.id}" ${m.id === spec.id ? 'selected' : ''}>${m.name} · tối đa ${m.players} phe</option>`).join('')}</select></label>
           <canvas class="preview" width="320" height="160"></canvas><p class="note">${spec.note} Cỡ ${spec.size}×${spec.size}. Chấm trắng là chỗ xuất phát, chấm vàng là mỏ.</p>
           <label>Tài nguyên khởi đầu<select data-f="res">${RES.map((r, i) => `<option value="${i}" ${i === saved.res ? 'selected' : ''}>${r.name}: ${r.gold} vàng, ${r.wood} gỗ</option>`).join('')}</select></label>
           <label class="check"><input type="checkbox" data-f="fog" ${saved.fog ? 'checked' : ''}> Sương mù che bản đồ chưa tới</label>
@@ -52,10 +53,11 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
           ${saved.bots.map((b, i) => `<div class="row"><span>${BOT_NAMES[i]}</span><select data-bot="${i}" data-k="level">${DIFFICULTIES.map((d) => `<option value="${d}" ${d === b.level ? 'selected' : ''}>${BOTS[d].name}</option>`).join('')}</select><select data-bot="${i}" data-k="faction" aria-label="Thế lực">${FACTION_IDS.map((f) => `<option value="${f}" ${f === (b.faction ?? FACTION_IDS[(i + 1) % 4]) ? 'selected' : ''}>${FACTIONS[f].name}</option>`).join('')}</select><select data-bot="${i}" data-k="team">${Array.from({ length: 13 }, (_, t) => `<option value="${t + 1}" ${t + 1 === b.team ? 'selected' : ''}>Đội ${t + 1}${t + 1 === saved.team ? ' (đồng minh)' : ''}</option>`).join('')}</select><button data-a="drop" data-i="${i}" ${saved.bots.length > 1 ? '' : 'disabled'} aria-label="Bỏ">×</button></div>`).join('')}
           <button data-a="add" ${saved.bots.length < max ? '' : 'disabled'}>Thêm máy (${saved.bots.length}/${max})</button>
         </div></div><div class="foot"><button data-a="back">Quay lại</button><button data-a="start" class="primary">Vào trận</button></div><p class="warn" data-s="warn"></p></div>`;
-      const cv = root.querySelector<HTMLCanvasElement>('.preview'); if (cv) preview(cv, makeMap(spec));
+      const cv = root.querySelector<HTMLCanvasElement>('.preview'); if (cv) preview(cv, buildMap(spec.id) ?? makeMap(MAPS[0]));
     };
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* not kept */ } };
     const change = (e: Event) => {
+      if (editing) return;
       const el = e.target as HTMLInputElement | HTMLSelectElement;
       if (el.dataset.bot) { const b = saved.bots[Number(el.dataset.bot)]; if (el.dataset.k === 'level') b.level = el.value as Difficulty; else if (el.dataset.k === 'faction') b.faction = el.value as Faction; else b.team = Number(el.value); }
       else if (el.dataset.f === 'map') saved.map = el.value; else if (el.dataset.f === 'res') saved.res = Number(el.value); else if (el.dataset.f === 'fog') saved.fog = (el as HTMLInputElement).checked;
@@ -63,28 +65,31 @@ export function showMenu(root: HTMLElement): Promise<Skirmish> {
       save(); draw();
     };
     setMusic('march');
+    let editing = false;
     const click = (e: Event) => {
+      if (editing) return;
       unlockSound();
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return;
       switch (b.dataset.a) {
         case 'resume': {
           try {
-            const sv = JSON.parse(localStorage.getItem('cong-thanh.save') ?? '') as { map: string; seed: number; slots: Setup['slots']; startGold: number; startWood: number; me: number; fog: boolean; tick: number; log: Array<[number, Command[]]> }, spec = MAPS.find((m) => m.id === sv.map);
-            if (!spec) throw new Error('map');
+            const sv = JSON.parse(localStorage.getItem('cong-thanh.save') ?? '') as { map: string; seed: number; slots: Setup['slots']; startGold: number; startWood: number; me: number; fog: boolean; tick: number; log: Array<[number, Command[]]> }, field = buildMap(sv.map);
+            if (!field) throw new Error('map');
             root.removeEventListener('click', click); root.removeEventListener('change', change); root.innerHTML = '<div class="rts-menu"><p>Đang dựng lại trận đã lưu…</p></div>';
-            window.setTimeout(() => resolve({ me: sv.me, fog: sv.fog, setup: { map: makeMap(spec), seed: sv.seed, slots: sv.slots, startGold: sv.startGold, startWood: sv.startWood }, resume: { tick: sv.tick, log: sv.log } }), 30);
+            window.setTimeout(() => resolve({ me: sv.me, fog: sv.fog, setup: { map: field, seed: sv.seed, slots: sv.slots, startGold: sv.startGold, startWood: sv.startWood }, resume: { tick: sv.tick, log: sv.log } }), 30);
             return;
           } catch { try { localStorage.removeItem('cong-thanh.save'); } catch { /* gone */ } }
           break;
         }
+        case 'editor': editing = true; void openEditor(root).then(() => { editing = false; draw(); }); return;
         case 'single': screen = 'setup'; break; case 'keys': screen = 'keys'; break; case 'back': screen = 'title'; break;
         case 'add': saved.bots.push({ level: saved.bots[saved.bots.length - 1]?.level ?? 'normal', team: saved.bots.length + 2 }); save(); break;
         case 'drop': saved.bots.splice(Number(b.dataset.i), 1); save(); break;
         case 'start': {
           if (saved.bots.every((x) => x.team === saved.team)) { root.querySelector('[data-s="warn"]')!.textContent = 'Cần ít nhất một máy ở đội khác với bạn.'; return; }
-          const spec = MAPS.find((m) => m.id === saved.map) ?? MAPS[0], mine = COLOURS.find((c) => c.id === saved.colour) ?? COLOURS[0], others = COLOURS.filter((c) => c !== mine), r = RES[saved.res];
+          const spec = allSpecs().find((m) => m.id === saved.map) ?? MAPS[0], mine = COLOURS.find((c) => c.id === saved.colour) ?? COLOURS[0], others = COLOURS.filter((c) => c !== mine), r = RES[saved.res];
           root.removeEventListener('click', click); root.removeEventListener('change', change); root.innerHTML = '<div class="rts-menu"><p>Đang dựng chiến trường…</p></div>';
-          resolve({ me: 1, fog: saved.fog, setup: { map: makeMap(spec), seed: (Date.now() & 0x7fffffff) || 1, startGold: r.gold, startWood: r.wood,
+          resolve({ me: 1, fog: saved.fog, setup: { map: buildMap(spec.id) ?? makeMap(MAPS[0]), seed: (Date.now() & 0x7fffffff) || 1, startGold: r.gold, startWood: r.wood,
             slots: [{ name: saved.name, team: saved.team, colour: mine.hex, bot: null, faction: saved.faction }, ...saved.bots.map((x, i) => ({ name: `${BOT_NAMES[i]} (${BOTS[x.level].name})`, team: x.team, colour: others[i].hex, bot: x.level, faction: x.faction ?? FACTION_IDS[(i + 1) % 4] }))] } });
           return;
         }

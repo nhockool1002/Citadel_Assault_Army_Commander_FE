@@ -2,8 +2,8 @@ import { BOTS, BUILDINGS, UNITS, type BuildingType, type UnitType } from './data
 import { BUILDING, MINE, UNIT, buildBlocker, canAfford, cx, cy, gap, has, hostile, nearestMine, nearestWood, rand, trainBlocker, trainer, type Command, type Ent, type Player, type World } from './sim';
 
 /** What a bot remembers between decisions. */
-export interface BotState { think: number; income: number; wave: number; attackAt: number; rallied: boolean }
-export const newBot = (): BotState => ({ think: 40, income: 1, wave: 0, attackAt: 0, rallied: false });
+export interface BotState { think: number; income: number; wave: number; attackAt: number; rallied: boolean; /** Where it means to found a second base. */ outpost: { x: number; y: number } | null }
+export const newBot = (): BotState => ({ think: 40, income: 1, wave: 0, attackAt: 0, rallied: false, outpost: null });
 
 /**
  * A computer opponent. It plays by the same commands a person gives: builds a base, keeps carts
@@ -15,8 +15,9 @@ export function botThink(w: World, pl: Player): Command[] {
   const mine: Ent[] = [], carts: Ent[] = [], army: Ent[] = [], count: Record<string, number> = {};
   let hall: Ent | null = null, threat: Ent | null = null;
   let allyThreat: Ent | null = null;
+  const force: Record<number, number> = {};
   for (const e of w.ents) {
-    if (e.owner !== p) { if (e.kind === BUILDING && e.owner && w.players[e.owner].team === pl.team && w.tick - e.hitAt < 60) allyThreat = e; continue; }
+    if (e.owner !== p) { if (e.kind === BUILDING && e.owner && w.players[e.owner].team === pl.team && w.tick - e.hitAt < 60) allyThreat = e; if (e.kind === UNIT && e.owner) force[e.owner] = (force[e.owner] ?? 0) + 1; continue; }
     mine.push(e); count[e.type] = (count[e.type] ?? 0) + 1;
     if (e.kind === BUILDING) { if (e.type === 'hall' && !e.build && !hall) hall = e; if (w.tick - e.hitAt < 60) threat = e; }
     else if (e.type === 'cart') carts.push(e); else army.push(e);
@@ -63,6 +64,20 @@ export function botThink(w: World, pl: Player): Command[] {
 
   // Stronger bots put spare gold into upgrades: barracks first, then the hall.
   if (def.expands && pl.gold > 900 && w.tick % (def.think * 8) < def.think) { const b = mine.find((e) => e.kind === BUILDING && (e.type === 'barracks' || e.type === 'hall' || e.type === 'stable') && e.level < 3 && !e.upgrade && !e.build); if (b) out.push({ p, k: 'upgrade', id: b.id }); }
+  // A second base by another mine, once the first is paying: soldiers go ahead to hold the ground, then the hall goes up.
+  if (def.expands && (count.hall ?? 0) < 2 && w.tick > 3000 && pl.gold > 800 && pl.wood > 400 && !building) {
+    if (!ai.outpost) {
+      let best: Ent | null = null, bestD = 1e9;
+      for (const m of w.ents) { if (m.kind !== MINE || m.amount <= 0) continue; const d = gap(m, bx, by); if (d < 20 || d > 70 || d >= bestD) continue; if (w.ents.some((e) => e.kind === BUILDING && gap(e, m.x, m.y) < 12)) continue; bestD = d; best = m; }
+      if (best) { const len = Math.hypot(bx - best.x, by - best.y) || 1; ai.outpost = { x: Math.round(best.x + ((bx - best.x) / len) * 7), y: Math.round(best.y + ((by - best.y) / len) * 7) }; }
+    }
+    const at = ai.outpost;
+    if (at) {
+      if (army.some((e) => Math.hypot(e.x - at.x, e.y - at.y) < 5)) {
+        place: for (let r = 0; r <= 5; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (!buildBlocker(w, p, 'hall', at.x + dx - 2, at.y + dy - 2)) { out.push({ p, k: 'build', type: 'hall', x: at.x + dx - 2, y: at.y + dy - 2 }); ai.outpost = null; break place; }
+      } else if (w.tick % (def.think * 6) < def.think) { const scouts = army.filter((e) => e.order.k === 'idle').slice(0, 4); if (scouts.length) out.push({ p, k: 'move', ids: scouts.map((e) => e.id), x: at.x, y: at.y }); }
+    }
+  }
   // Army: a mix that shifts to heavier troops as the base grows.
   const mix: UnitType[] = ['spearman', 'archer', 'militia', 'archer', 'spearman'];
   if (count.stable) mix.push('cavalry', 'shield', 'cavalry');
@@ -81,7 +96,8 @@ export function botThink(w: World, pl: Player): Command[] {
     out.push({ p, k: 'amove', ids: free.map((e) => e.id), x: cx(allyThreat) + 1, y: cy(allyThreat) + allyThreat.h / 2 + 1.5 });
   } else if (w.tick >= ai.attackAt && free.length >= ai.wave) {
     let target: Ent | null = null, bestD = 1e9;
-    for (const e of w.ents) if (e.kind === BUILDING && e.owner && hostile(w, p, e.owner)) { const d = gap(e, bx, by) + (e.type === 'hall' ? 0 : 6); if (d < bestD) { bestD = d; target = e; } }
+    // Nearest enemy first; the stronger bots also weigh how big an army stands behind it, and go for the weak.
+    for (const e of w.ents) if (e.kind === BUILDING && e.owner && hostile(w, p, e.owner)) { const d = gap(e, bx, by) + (e.type === 'hall' ? 0 : 6) + (def.expands ? (force[e.owner] ?? 0) * 0.9 : 0); if (d < bestD) { bestD = d; target = e; } }
     if (target) { out.push({ p, k: 'amove', ids: free.map((e) => e.id), x: cx(target), y: cy(target) + target.h / 2 + 1 }); ai.wave += def.waveGrowth; ai.attackAt = w.tick + 600; }
   } else if (free.length && !ai.rallied) ai.rallied = true;
   // Men who finished a march and found nothing go on to the next enemy building.
@@ -89,6 +105,5 @@ export function botThink(w: World, pl: Player): Command[] {
     const far = army.filter((e) => e.order.k === 'idle' && Math.hypot(e.x - bx, e.y - by) > 30);
     if (far.length >= 3) { let target: Ent | null = null, bestD = 1e9; for (const e of w.ents) if (e.kind === BUILDING && e.owner && hostile(w, p, e.owner)) { const d = gap(e, far[0].x, far[0].y); if (d < bestD) { bestD = d; target = e; } } if (target) out.push({ p, k: 'amove', ids: far.map((e) => e.id), x: cx(target), y: cy(target) + target.h / 2 + 1 }); }
   }
-  void MINE;
   return out;
 }

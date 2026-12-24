@@ -6,7 +6,7 @@ import { BUILDINGS, UNITS, spriteOf, upgradeTime, type BuildingType, type Factio
 import { drawHair, lookOf } from '../render/looks';
 import { drawWork, type Citizen } from '../render/work';
 import { BRIDGE, DIRT, FOREST, ROCK, WATER } from './map';
-import { BUILDING, MINE, SPAN, UNIT, cx, cy, near, type Ent, type Event, type World } from './sim';
+import { BUILDING, MINE, REBUILD_TICKS, RUIN, SPAN, UNIT, cx, cy, near, type Ent, type Event, type World } from './sim';
 
 const TW = 64, TH = 32, CHUNK = 16;
 const GRASS_SHADES = ['#6c8c3c', '#6a8a3b', '#6e8e3d', '#688839'], DIRT_SHADES = ['#8a7350', '#836c4b'], WATER_SHADES = ['#3f7a8c', '#3a7386', '#458294'];
@@ -99,7 +99,7 @@ export class View {
       if (e.k === 'shot') this.effects.push({ k: 'shot', x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: e.big ? 0.5 : 0.22, big: e.big });
       else if (e.k === 'die') {
         this.effects.push({ k: 'puff', x0: e.x, y0: e.y, x1: e.x, y1: e.y, t: 0, life: e.building ? 0.9 : 0.4, big: e.building });
-        if (e.building) { if (e.w > 1 && e.type !== 'bridge') this.scars.push({ x: e.x, y: e.y, r: e.w, at: this.time }); }
+        if (e.building) { if (e.w > 1 && e.type !== 'bridge' && e.type !== 'ruin') this.scars.push({ x: e.x, y: e.y, r: e.w, at: this.time }); }
         else if (e.type !== 'cart' && e.type !== 'ram' && e.type !== 'cannon' && this.bodies.length < 300) this.bodies.push({ x: e.x, y: e.y, type: e.type, owner: e.owner, dir: e.dir, at: this.time });
       }
     }
@@ -238,11 +238,17 @@ export class View {
     else if (e.type === 'cannon') { prop(e.dir >= 2 && e.dir <= 5 ? 'cannon_ne' : 'cannon_sw', 4); g.fillStyle = colour; g.fillRect(x - 3, y - 26, 6, 4); }
     else {
       drawCharacter(g, this.assets.chars, x, y, this.pose(e));
-      const kit = UNITS[e.type as UnitType]?.gear ?? '';
-      if (kit.includes('p')) { g.fillStyle = colour; g.fillRect(x - 4, y - 21, 8, 2); } // a sash in the side's colour
-      if (e.type === 'guard' || e.type === 'ironrider') { g.fillStyle = '#ffd96a'; g.fillRect(x - 3, y - (kit.includes('m') ? 49 : 37), 6, 2); } // gilded helmet
-      if (e.type === 'zealot') { g.fillStyle = '#d9d6cc'; g.fillRect(x + 7, y - 30, 1, 14); g.fillRect(x - 8, y - 30, 1, 14); g.fillStyle = '#b8352a'; g.fillRect(x - 4, y - 37, 8, 2); } // two blades and a red headband
-      if (e.type === 'musketeer') { g.fillStyle = '#3d2a26'; g.fillRect(x - 2, y - 24, 14, 2); g.fillStyle = '#a8958c'; g.fillRect(x + 8, y - 25, 6, 1); }
+      const kit = UNITS[e.type as UnitType]?.gear ?? '', sd = e.dir >= 5 ? -1 : 1, up = kit.includes('m') ? 12 : 0, r = (dx: number, dy: number, w2: number, h2: number, c: string) => { g.fillStyle = c; g.fillRect(x + (sd < 0 ? -dx - w2 + 1 : dx), y + dy - up, w2, h2); };
+      if (kit.includes('p')) r(-4, -21, 8, 2, colour); // peasant troops: a sash in the side's colour
+      switch (e.type) { // what marks each power's own troops out at a glance
+        case 'guard': r(-4, -38, 9, 3, '#ffd96a'); r(0, -43, 1, 5, '#dc5a34'); r(-1, -44, 3, 2, '#dc5a34'); r(-6, -29, 12, 2, '#ffd96a'); r(-8, -28, 2, 13, '#8c2426'); break; // gilt helm and plume, gold pauldrons, red cape
+        case 'bowman': r(-8, -30, 3, 10, '#5a3d2c'); r(-8, -33, 1, 3, '#f4efe2'); r(-6, -34, 1, 4, '#f4efe2'); r(-4, -38, 9, 2, '#ffd96a'); r(9, -34, 2, 2, '#ffd96a'); r(9, -18, 2, 2, '#ffd96a'); break; // quiver, gold band, gold-tipped bow
+        case 'mercenary': r(-7, -37, 15, 2, '#1a1420'); r(-4, -41, 9, 4, '#261a28'); r(-4, -38, 9, 1, '#c9a03a'); r(10, -49, 4, 7, '#a8958c'); r(10, -49, 4, 1, '#d9d6cc'); break; // wide black hat, halberd blade on the spear
+        case 'musketeer': r(-6, -37, 13, 2, '#1a1420'); r(-3, -41, 7, 4, '#261a28'); r(-2, -25, 17, 2, '#3d2a26'); r(9, -26, 7, 1, '#a8958c'); if (e.cd > 50) { r(15, -29, 5, 6, 'rgba(255,217,106,.9)'); r(18, -33, 7, 8, 'rgba(217,214,204,.6)'); } break; // black hat, long gun, smoke when it fires
+        case 'skirmisher': r(-6, -30, 13, 3, '#4a6238'); r(-7, -27, 2, 9, '#4a6238'); r(-3, -44, 2, 2, '#5f8f3a'); r(2, -43, 2, 2, '#5f8f3a'); break; // green cloak, leaves in the hat
+        case 'ironrider': g.fillStyle = '#7d7580'; g.fillRect(x - 13, y - 15, 26, 6); g.fillStyle = '#ffd96a'; g.fillRect(x - 13, y - 15, 26, 1); g.fillRect(x - 13, y - 10, 26, 1); r(-4, -38, 9, 3, '#ffd96a'); r(10, -49, 7, 4, colour); break; // barded horse, gilt helm, pennant on the lance
+        case 'zealot': r(7, -31, 1, 15, '#d9d6cc'); r(-8, -31, 1, 15, '#d9d6cc'); r(-4, -37, 9, 2, '#b8352a'); r(4, -36, 4, 1, '#b8352a'); r(-4, -22, 9, 2, '#f4efe2'); break; // two blades, red headband, white sash
+      }
     }
   }
 
@@ -303,6 +309,9 @@ export class View {
           if (w.tick - e.hitAt < 30 && e.hp < e.maxHp * 0.5) { g.fillStyle = `rgba(255,${120 + Math.floor(hash2(w.tick, e.id) * 100)},40,.9)`; g.fillRect(top.x - 6 + hash2(e.id, w.tick) * 12, top.y - 40 - hash2(w.tick, 3) * 20, 4, 6); }
         } });
       } else if (e.kind === MINE) { const p = this.px(e.x + 1, e.y + 1); draws.push({ key: e.x + e.y + 3, draw: () => { g.fillStyle = '#5c5560'; g.fillRect(p.x - 22, p.y - 16, 44, 22); g.fillStyle = '#7d7580'; g.fillRect(p.x - 18, p.y - 26, 34, 14); g.fillStyle = '#261a28'; g.fillRect(p.x - 7, p.y - 10, 14, 16); g.fillStyle = '#ffd96a'; for (let k = 0; k < 6; k++) g.fillRect(p.x - 18 + hash2(e.id, k) * 34, p.y - 24 + hash2(k, e.id) * 22, 4, 3); g.fillStyle = '#c9a03a'; g.fillRect(p.x - 4, p.y + 2, 8, 3); } }); }
+      else if (e.kind === RUIN) { const p = this.px(cx(e), cy(e)); draws.push({ key: e.x + e.y, draw: () => { // what is left of a bridge: stumps of its piles, and how far the carts have got with a new one
+        for (let k = 0; k < 6; k++) { const q = this.px(e.x + 0.3 + hash2(k, e.id) * (e.w - 0.6), e.y + 0.3 + hash2(e.id, k) * (e.h - 0.6)); g.fillStyle = '#3a2818'; g.fillRect(q.x - 2, q.y - 7 - hash2(k, 3) * 5, 4, 9); g.fillStyle = 'rgba(244,239,226,.35)'; g.fillRect(q.x - 4, q.y + 2, 8, 1); }
+        if (e.amount) this.bar(p.x, p.y - 14, 44, e.amount / REBUILD_TICKS, '#ffd96a'); } }); }
       else if (e.kind === SPAN && (selected.has(e.id) || e.hp < e.maxHp)) { const p = this.px(cx(e), cy(e)); draws.push({ key: 1e6, draw: () => this.bar(p.x, p.y - 10, 40, e.hp / e.maxHp) }); }
     }
     for (let i = this.bodies.length - 1; i >= 0; i--) {
@@ -361,7 +370,7 @@ export class View {
     }
     g.putImageData(this.mini, 0, 0);
     for (const e of w.ents) {
-      if (e.kind === SPAN) continue;
+      if (e.kind === SPAN || e.kind === RUIN) continue;
       const friend = e.owner > 0 && w.players[e.owner].team === this.team;
       if (!friend && !this.canSee(e)) continue;
       const x = cx(e), y = cy(e), size = e.kind === UNIT ? 2 : e.kind === MINE ? 3 : 4;

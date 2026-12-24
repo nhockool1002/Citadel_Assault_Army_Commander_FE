@@ -117,3 +117,38 @@ export function makeMap(spec: MapSpec): GameMap {
 
 /** Which starting places to use when fewer sides play than the map holds: spread them out evenly. */
 export const pickStarts = (map: GameMap, count: number): number[] => Array.from({ length: count }, (_, i) => Math.floor((i * map.starts.length) / count));
+
+// ----- Maps drawn by the player -----
+export interface SavedMap { id: string; name: string; size: number; /** One digit per tile, column by column. */ tiles: string; starts: Array<{ x: number; y: number }>; mines: Array<{ x: number; y: number }>; strays: Array<{ x: number; y: number }> }
+const CUSTOM_KEY = 'cong-thanh.maps';
+export function customMaps(): SavedMap[] { try { const list = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? '[]') as SavedMap[]; return Array.isArray(list) ? list : []; } catch { return []; } }
+export function storeCustomMaps(list: SavedMap[]): boolean { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); return true; } catch { return false; } }
+const specOf = (m: SavedMap): MapSpec => ({ id: m.id, name: `★ ${m.name}`, size: m.size, players: m.starts.length, seed: 1, style: 'plains', forest: 0, note: 'Bản đồ tự vẽ.' });
+/** Every map on offer: the fifteen built in, then the player's own that have at least two starting places. */
+export const allSpecs = (): MapSpec[] => [...MAPS, ...customMaps().filter((m) => m.starts.length >= 2).map(specOf)];
+/** Turn a drawn map into a battlefield: bridges are found from the bridge tiles, mines and starts get clear ground. */
+export function fromSaved(m: SavedMap): GameMap {
+  const n = m.size, tiles = new Uint8Array(n * n), wood = new Uint16Array(n * n);
+  for (let i = 0; i < tiles.length; i++) tiles[i] = Number(m.tiles[i] ?? 0) || 0;
+  const at = (x: number, y: number) => x * n + y, bridges: GameMap['bridges'] = [], seen = new Uint8Array(n * n);
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    if (tiles[at(x, y)] !== BRIDGE || seen[at(x, y)]) continue;
+    let x0 = x, x1 = x, y0 = y, y1 = y; const stack = [[x, y]]; seen[at(x, y)] = 1;
+    while (stack.length) { const [cx2, cy2] = stack.pop()!; x0 = Math.min(x0, cx2); x1 = Math.max(x1, cx2); y0 = Math.min(y0, cy2); y1 = Math.max(y1, cy2); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx2 + dx, ny = cy2 + dy; if (nx >= 0 && ny >= 0 && nx < n && ny < n && tiles[at(nx, ny)] === BRIDGE && !seen[at(nx, ny)]) { seen[at(nx, ny)] = 1; stack.push([nx, ny]); } } }
+    for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) { tiles[at(a, b)] = BRIDGE; seen[at(a, b)] = 1; }
+    bridges.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, axis: x1 - x0 >= y1 - y0 ? 'x' : 'y' });
+  }
+  const clear = (cx2: number, cy2: number, r: number) => { for (let x = Math.floor(cx2 - r); x <= cx2 + r; x++) for (let y = Math.floor(cy2 - r); y <= cy2 + r; y++) if (x >= 0 && y >= 0 && x < n && y < n && Math.hypot(x - cx2, y - cy2) <= r && tiles[at(x, y)] !== BRIDGE) tiles[at(x, y)] = GRASS; };
+  const inMap = (p: { x: number; y: number }, pad: number) => ({ x: Math.max(pad, Math.min(n - 1 - pad, p.x)), y: Math.max(pad, Math.min(n - 1 - pad, p.y)) });
+  const starts = m.starts.map((p) => inMap(p, 8)), mines = m.mines.map((p) => inMap(p, 3));
+  for (const p of starts) clear(p.x, p.y, 7.5);
+  for (const p of mines) clear(p.x + 1, p.y + 1, 2.2);
+  for (const p of m.strays) clear(p.x, p.y, 1.5);
+  for (let i = 0; i < tiles.length; i++) if (tiles[i] === FOREST) wood[i] = WOOD_PER_TREE;
+  return { spec: specOf(m), w: n, h: n, tiles, wood, starts, mines, bridges, strays: m.strays.map((p, i) => ({ x: p.x + 0.5, y: p.y + 0.5, type: i % 2 ? 'archer' as const : 'spearman' as const, count: 4 })) };
+}
+/** Any map by its id, built in or drawn. */
+export function buildMap(id: string): GameMap | null {
+  const spec = MAPS.find((m) => m.id === id); if (spec) return makeMap(spec);
+  const mine = customMaps().find((m) => m.id === id); return mine && mine.starts.length >= 2 ? fromSaved(mine) : null;
+}
