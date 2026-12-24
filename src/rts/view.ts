@@ -10,7 +10,7 @@ import { BRIDGE, DIRT, FOREST, ROCK, WATER } from './map';
 import { BUILDING, MINE, SPAN, UNIT, cx, cy, type Ent, type Event, type World } from './sim';
 
 const TW = 64, TH = 32, CHUNK = 16;
-const GRASS_SHADES = ['#6f8f3e', '#688a3a', '#74953f', '#63843a'], DIRT_SHADES = ['#8a7350', '#836c4b'], WATER_SHADES = ['#3f7a8c', '#3a7386', '#458294'];
+const GRASS_SHADES = ['#6c8c3c', '#6a8a3b', '#6e8e3d', '#688839'], DIRT_SHADES = ['#8a7350', '#836c4b'], WATER_SHADES = ['#3f7a8c', '#3a7386', '#458294'];
 const TREES = ['tree_round', 'tree_dark', 'tree_round', 'tree_fruit', 'tree_dark', 'tree_blossom'];
 /** One of the townsfolk seen about the houses. They are scenery: the battle does not know about them. */
 interface Walker { home: number; x: number; y: number; tx: number; ty: number; wait: number; speed: number; who: Citizen }
@@ -22,8 +22,10 @@ export class View {
   camX = 0; camY = 0;
   /** Screen pixels (the display's real ones) per pixel of the art. Sharp displays start at 1, ordinary ones a little under. */
   readonly dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-  zoom = this.dpr >= 2 ? 1 : 0.75;
-  static readonly ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
+  static readonly ZOOMS = [0.4, 0.5, 0.75, 1, 1.5, 2, 3];
+  /** Starts well zoomed out (or wherever the player last left the wheel). */
+  zoom = View.savedZoom() ?? (this.dpr >= 2 ? 0.75 : 0.5);
+  private static savedZoom(): number | null { try { const z = Number(localStorage.getItem('cong-thanh.zoom')); return View.ZOOMS.includes(z) ? z : null; } catch { return null; } }
   /** What the local player's team has ever seen, and sees right now. */
   explored: Uint8Array; visible: Uint8Array;
   fogOn = true;
@@ -57,7 +59,7 @@ export class View {
   centre(): { x: number; y: number } { return this.toTile(this.canvas.width / 2, this.canvas.height / 2); }
   pan(dx: number, dy: number): void { this.camX += dx / this.zoom; this.camY += dy / this.zoom; this.clamp(); }
   private clamp(): void { const c = this.centre(), x = Math.max(0, Math.min(this.w.w, c.x)), y = Math.max(0, Math.min(this.w.h, c.y)); if (x !== c.x || y !== c.y) { const p = this.px(x, y); this.camX = p.x - this.canvas.width / this.zoom / 2; this.camY = p.y - this.canvas.height / this.zoom / 2; } }
-  setZoom(z: number): void { const c = this.centre(); this.zoom = z; this.lookAt(c.x, c.y); }
+  setZoom(z: number): void { const c = this.centre(); this.zoom = z; this.lookAt(c.x, c.y); try { localStorage.setItem('cong-thanh.zoom', String(z)); } catch { /* not kept */ } }
   canSee(e: Ent): boolean { if (!this.fogOn) return true; const i = Math.min(this.w.w - 1, Math.floor(cx(e))) * this.w.h + Math.min(this.w.h - 1, Math.floor(cy(e))); return e.kind === UNIT ? this.visible[i] === 1 : this.explored[i] === 1; }
 
   /** Work out what the team can see. Called a few times a second. */
