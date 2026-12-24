@@ -11,7 +11,7 @@ const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696
 const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-interface Fx { k: 'line' | 'ring' | 'flash' | 'scar'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean }
+interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean }
 
 export class View {
   ctx: CanvasRenderingContext2D; dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -66,13 +66,17 @@ export class View {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + 0.5 - c.x) ** 2 + (y + 0.5 - c.y) ** 2 <= r * r) { this.visible[y * w.w + x] = 1; this.explored[y * w.w + x] = 1; }
     }
   }
-  shown(e: Ent): boolean { const w = this.world; if (!this.fogOn || w.reveal || w.players[e.owner].team === w.players[this.me].team) return true; const c = centre(e), i = Math.floor(c.y) * w.w + Math.floor(c.x); return e.b ? !!this.explored[i] : !!this.visible[i]; }
+  shown(e: Ent): boolean { const w = this.world; if (w.players[e.owner].team === w.players[this.me].team) return true; if (e.hidden && !w.reveal) return false; if (!this.fogOn || w.reveal) return true; const c = centre(e), i = Math.floor(c.y) * w.w + Math.floor(c.x); return e.b ? !!this.explored[i] : !!this.visible[i]; }
 
   take(events: Event[]): void {
     for (const ev of events) {
       if (ev.k === 'shot') this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: ev.w === 'missile' || ev.w === 'he' ? 9 : 4, c: SHOT[ev.w] ?? '#fff', air: ev.air });
       else if (ev.k === 'boom') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 14, c: '#ffb347', air: false });
       else if (ev.k === 'die') { this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 2.4 : 0.8, age: 0, life: ev.b ? 26 : 14, c: '#ff8a3a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.b ? 1.6 : 0.5, age: 0, life: 900, c: '#000', air: false }); }
+      else if (ev.k === 'intercept') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.9, age: 0, life: 12, c: '#9fe0ff', air: false });
+      else if (ev.k === 'drop') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.7, age: 0, life: 22, c: '#ffffff', air: false });
+      else if (ev.k === 'incoming') this.fx.push({ k: 'mark', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 60, c: '#ff4d4d', air: false });
+      else if (ev.k === 'terrain') { this.chunks.clear(); this.miniBase = null; }
       else if (ev.k === 'nuke') { this.fx.push({ k: 'flash', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0, age: 0, life: 50, c: '#fff', air: false }); this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS, age: 0, life: 70, c: '#ffe08a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS * 0.8, age: 0, life: 4000, c: '#000', air: false }); }
     }
   }
@@ -116,15 +120,19 @@ export class View {
           if (e.type === 'silo' && e.built >= 1) this.bar(sx, sy - (d.h * 16 + 42) * z, 46 * z, e.charge / (600 * 20), '#ff6b6b');
         } });
       } else {
-        const d = defOf(w, e), size = this.sizes[d.sprite] ?? 96, k = d.armour === 'inf' ? 0.8 : 1, oy = size <= 64 ? 0.78 : 0.7;
+        const d = defOf(w, e), size = this.sizes[d.sprite] ?? 96, k = 1, oy = size <= 64 ? 0.78 : 0.7;
         list.push({ d: e.x + e.y + (e.fly ? 40 : 0), draw: () => {
           if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * this.dpr; g.beginPath(); g.ellipse(sx, sy, (d.armour === 'inf' ? 9 : 22) * z, (d.armour === 'inf' ? 5 : 11) * z, 0, 0, 7); g.stroke(); }
           const im = this.sprite(`modern/units/${d.sprite}.png`, colour);
+          if (e.hidden) g.globalAlpha = 0.45;
           if (im) g.drawImage(im, e.dir * size, 0, size, size, sx - size / 2 * z * k, sy - size * oy * z * k, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
-          const top = sy - (e.fly ? 62 : d.armour === 'inf' ? 26 : 30) * z;
+          g.globalAlpha = 1; const top = sy - (e.fly ? 62 : d.armour === 'inf' ? 30 : d.sea ? 40 : 30) * z;
           if (sel || e.hp < e.max) this.bar(sx, top, (d.armour === 'inf' ? 16 : 30) * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
           if (e.kills >= 3) { g.fillStyle = e.kills >= 7 ? '#ffd24a' : '#d8d8d8'; g.font = `${9 * z}px sans-serif`; g.fillText(e.kills >= 7 ? '★★' : '★', sx - 6 * z, top - 3 * z); }
           if (d.role === 'harvester' && e.cargo > 0) this.bar(sx, top + 5 * z, 30 * z, e.cargo / 500, '#f2c94c');
+          if (d.strike && e.owner === this.me) this.bar(sx, top + 5 * z, 30 * z, e.charge / (d.strike.reload * 20), '#ff6b6b');
+          if (d.ammo && e.owner === this.me) this.bar(sx, top + 5 * z, 30 * z, e.ammo / d.ammo, '#9fe0ff');
+          if (e.riders.length) { g.fillStyle = '#fff'; g.font = `bold ${10 * z}px sans-serif`; g.fillText(`${e.riders.length}`, sx + 16 * z, top + 4 * z); }
         } });
       }
     }
@@ -135,6 +143,7 @@ export class View {
     for (const e of this.fx) {
       const t = e.age / e.life;
       if (e.k === 'line') { const lift = e.air ? 44 * z : 12 * z, [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(e.tx, e.ty); g.strokeStyle = e.c; g.globalAlpha = 1 - t * 0.6; g.lineWidth = (e.life > 4 ? 2.2 : 1.2) * this.dpr; g.beginPath(); if (e.life > 4) { const px = ax + (bx - ax) * t, py = ay - lift + (by - ay + lift) * t - Math.sin(t * Math.PI) * 26 * z, qx = ax + (bx - ax) * Math.max(0, t - 0.15), qy = ay - lift + (by - ay + lift) * Math.max(0, t - 0.15) - Math.sin(Math.max(0, t - 0.15) * Math.PI) * 26 * z; g.moveTo(qx, qy); g.lineTo(px, py); } else { g.moveTo(ax, ay - lift); g.lineTo(bx, by - 8 * z); } g.stroke(); g.globalAlpha = 1; }
+      else if (e.k === 'mark') { const [sx, sy] = this.toScreen(e.x, e.y); g.strokeStyle = e.c; g.globalAlpha = 0.5 + 0.5 * Math.sin(e.age / 3); g.lineWidth = 2 * this.dpr; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
       else if (e.k === 'ring') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = e.c; g.globalAlpha = 0.7 * (1 - t); g.beginPath(); g.ellipse(sx, sy - 6 * z, e.r * HALF_W * z * (0.3 + t * 0.9), e.r * HALF_H * z * (0.3 + t * 0.9) * 1.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     }
     // The dark over ground not yet seen, and the dim over ground no longer watched

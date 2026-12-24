@@ -9,10 +9,10 @@ export interface Elite { name: string; traits: [Trait, Trait] }
 export interface Country { code: string; name: string; elite: Elite; gear: Gear }
 
 export const TRAITS: Record<Trait, string> = {
-  stealth: 'Tàng hình khi đứng yên, chỉ lộ khi địch tới sát', demolition: 'Đặt bộc phá: sát thương công trình ×3', swim: 'Bơi qua sông hồ, đánh được tàu đang neo',
-  paradrop: 'Thả dù xuống bất kỳ ô nào đã thấy', sniper: 'Tầm bắn +3 ô, hạ bộ binh thường một phát', antitank: 'Mang tên lửa vác vai: đánh được xe thiết giáp',
-  forest: 'Trong rừng: nhận ít hơn 40% sát thương và không bị thấy', scout: 'Tầm nhìn +4 ô, chỉ điểm cho pháo và máy bay', storm: 'Đánh công trình có lính: dọn sạch lính bên trong',
-  swarm: 'Rẻ hơn 30% và ra theo tổ ba người', heal: 'Tự hồi máu khi không giao chiến', mountain: 'Đi qua đá và dốc, không bị chậm trên tuyết', desert: 'Không bị chậm trên cát, tầm nhìn +2 ô ở sa mạc',
+  stealth: 'Tàng hình khi đứng yên, chỉ lộ khi địch tới sát hoặc vừa nổ súng', demolition: 'Đặt bộc phá: sát thương công trình ×8', swim: 'Bơi qua sông hồ',
+  paradrop: 'Nhảy dù xuống bất kỳ đâu (phím P), 60 giây một lần', sniper: 'Tầm bắn 9 ô, hạ bộ binh thường một phát', antitank: 'Mang tên lửa vác vai: đánh xe thiết giáp như lính chống tăng',
+  forest: 'Cạnh cây: nhận ít hơn 40% sát thương và không bị thấy', scout: 'Tầm nhìn +4 ô', storm: 'Đánh lô cốt và ụ phòng thủ: sát thương ×3',
+  swarm: 'Rẻ hơn 30% và được có tới 9 người', heal: 'Tự hồi máu khi không bị bắn', mountain: 'Đi xuyên qua bãi đá', desert: 'Trên cát: chạy nhanh hơn 25%',
 };
 
 const E = (name: string, a: Trait, b: Trait): Elite => ({ name, traits: [a, b] });

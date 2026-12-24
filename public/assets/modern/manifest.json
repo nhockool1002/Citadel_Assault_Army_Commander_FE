@@ -568,7 +568,7 @@
   },
   "sp_ru_eq": {
    "name": "Tên lửa liên lục địa RS-28 Sarmat",
-   "size": 216,
+   "size": 144,
    "facings": 8,
    "country": "ru",
    "special": "gear",
@@ -789,6 +789,11 @@
    "country": "cu",
    "special": "gear",
    "class": "bay"
+  },
+  "gunboat": {
+   "name": "Tàu tuần tra",
+   "size": 152,
+   "facings": 8
   }
  },
  "buildings": {
@@ -847,6 +852,10 @@
   "silo": {
    "name": "Bệ phóng tên lửa",
    "size": 288
+  },
+  "shipyard": {
+   "name": "Xưởng đóng tàu",
+   "size": 320
   }
  },
  "terrain": {

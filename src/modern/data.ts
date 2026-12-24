@@ -1,5 +1,5 @@
 // Everything the modern game knows about troops, vehicles, aircraft, buildings and countries.
-import { COUNTRIES, NAVAL, eliteStats, gearStats, type Country } from './specials';
+import { COUNTRIES, NAVAL, blast, eliteStats, gearStats, type Trait } from './specials';
 
 export const TPS = 20;
 export type Weapon = 'small' | 'sniper' | 'ap' | 'he' | 'missile' | 'aa' | 'flame';
@@ -12,11 +12,13 @@ export const VERSUS: Record<Weapon, Record<Armour, number>> = {
   flame: { inf: 150, light: 50, heavy: 15, building: 130, air: 0 },
 };
 
-export type Maker = 'barracks' | 'factory' | 'airfield';
+export type Maker = 'barracks' | 'factory' | 'airfield' | 'shipyard';
 export interface UnitDef {
   id: string; name: string; sprite: string; from: Maker; armour: Armour; cost: number; time: number; hp: number;
   weapon?: Weapon; damage: number; range: number; cooldown: number; speed: number; sight: number;
   needs?: BuildingId; splash?: number; heals?: Armour; limit?: number; role?: 'harvester' | 'mcv'; note?: string; national?: 'unique' | 'elite' | 'gear';
+  sea?: boolean; traits?: Trait[]; /** How many foot soldiers it carries. */ carry?: number; /** Shots before it must fly home. */ ammo?: number; /** Aircraft it launches and replaces. */ wing?: { type: string; n: number };
+  /** A strike anywhere on the map: seconds to ready, blast radius, damage when not nuclear. */ strike?: { reload: number; radius: number; damage: number }; aura?: boolean; bridge?: boolean; dome?: boolean; stealth?: boolean; /** How shells from this are met by missile defence. */ intercept?: 'half' | 'never';
 }
 type Row = [string, string, Maker, Armour, number, number, number, Weapon | null, number, number, number, number, number, Partial<UnitDef>?];
 // id, name, made in, armour, cost, seconds, health, weapon, damage, range (tiles), ticks between shots, tiles per second, sight
@@ -29,9 +31,12 @@ const ROWS: Row[] = [
   ['manpads', 'Lính phòng không vác vai', 'barracks', 'inf', 300, 6, 100, 'aa', 50, 7.5, 40, 1.4, 8],
   ['engineer', 'Công binh', 'barracks', 'inf', 300, 7, 80, null, 10, 1.5, 10, 1.4, 6, { heals: 'building', note: 'Sửa công trình ở gần' }],
   ['medic', 'Quân y', 'barracks', 'inf', 250, 6, 80, null, 6, 2.5, 10, 1.5, 6, { heals: 'inf', note: 'Chữa cho bộ binh ở gần' }],
+  ['scout', 'Trinh sát', 'barracks', 'inf', 150, 4, 70, 'small', 6, 4, 12, 2.2, 12, { traits: ['scout'], note: 'Nhanh, nhìn xa' }],
+  ['para', 'Lính dù', 'barracks', 'inf', 300, 6, 110, 'small', 13, 5, 12, 1.5, 7, { needs: 'airfield', traits: ['paradrop'], note: 'Nhảy dù xuống bất kỳ đâu (phím P), 60 giây một lần' }],
   ['sniper', 'Lính bắn tỉa', 'barracks', 'inf', 500, 9, 80, 'sniper', 50, 9, 70, 1.3, 10, { needs: 'radar' }],
   ['commando', 'Đặc nhiệm', 'barracks', 'inf', 900, 12, 220, 'small', 30, 6, 8, 1.7, 9, { needs: 'tech' }],
   ['harvester', 'Xe khai thác', 'factory', 'light', 1400, 14, 700, null, 0, 0, 0, 1.5, 5, { role: 'harvester', note: 'Tự đi đào quặng rồi chở về nhà máy lọc' }],
+  ['apc', 'Xe bọc thép chở quân', 'factory', 'light', 600, 8, 420, 'small', 9, 5, 6, 2.6, 8, { carry: 5, note: 'Chở 5 bộ binh: chọn lính rồi bấm vào xe; phím U để xuống xe' }],
   ['recon', 'Xe trinh sát', 'factory', 'light', 500, 7, 260, 'small', 10, 6, 6, 3.2, 11],
   ['ifv', 'Xe chiến đấu bộ binh', 'factory', 'light', 700, 9, 380, 'ap', 28, 6, 16, 2.4, 8],
   ['light_tank', 'Xe tăng hạng nhẹ', 'factory', 'light', 700, 9, 420, 'ap', 45, 6, 32, 2.4, 8],
@@ -40,16 +45,22 @@ const ROWS: Row[] = [
   ['flame_tank', 'Xe phun lửa', 'factory', 'heavy', 800, 10, 500, 'flame', 22, 3.5, 5, 1.8, 7],
   ['spaag', 'Xe phòng không', 'factory', 'light', 700, 9, 360, 'aa', 18, 7, 5, 2.2, 9],
   ['repair', 'Xe sửa chữa', 'factory', 'light', 600, 9, 300, null, 8, 2.5, 10, 2, 6, { heals: 'heavy', note: 'Sửa xe ở gần' }],
+  ['bridgelayer', 'Xe rà phá, bắc cầu', 'factory', 'heavy', 900, 11, 500, null, 0, 0, 0, 1.6, 6, { bridge: true, note: 'Bắc cầu qua sông hẹp trước mặt (phím B), 60 giây một lần' }],
+  ['command', 'Xe chỉ huy', 'factory', 'light', 1200, 14, 400, null, 0, 0, 0, 1.8, 12, { needs: 'radar', aura: true, limit: 2, note: 'Quân ta trong 6 ô quanh xe gây thêm 10% sát thương' }],
   ['spg', 'Pháo tự hành', 'factory', 'light', 1100, 14, 300, 'he', 120, 9, 90, 1.4, 8, { needs: 'radar', splash: 1.8 }],
   ['mlrs', 'Pháo phản lực', 'factory', 'light', 1300, 15, 280, 'he', 70, 10, 70, 1.6, 8, { needs: 'radar', splash: 2.5 }],
   ['sam', 'Xe tên lửa phòng không', 'factory', 'light', 1000, 12, 300, 'aa', 110, 10, 60, 1.8, 10, { needs: 'radar' }],
   ['heavy_tank', 'Xe tăng hạng nặng', 'factory', 'heavy', 1700, 18, 950, 'ap', 140, 6.5, 52, 1.4, 8, { needs: 'tech' }],
   ['mcv', 'Xe nhà chính', 'factory', 'heavy', 3000, 25, 1000, null, 0, 0, 0, 1.1, 6, { needs: 'radar', role: 'mcv', note: 'Bung ra thành Sở chỉ huy (phím D)' }],
+  ['uav_scout', 'Máy bay trinh sát không người lái', 'airfield', 'air', 400, 7, 100, null, 0, 0, 0, 4.4, 14, { note: 'Không vũ khí, nhìn rất xa' }],
+  ['heli_transport', 'Trực thăng vận tải', 'airfield', 'air', 900, 11, 360, null, 0, 0, 0, 3.4, 9, { carry: 8, note: 'Chở 8 bộ binh qua mọi địa hình; phím U để thả quân' }],
+  ['transport_plane', 'Máy bay vận tải thả dù', 'airfield', 'air', 1600, 16, 420, null, 0, 0, 0, 4.4, 9, { needs: 'tech', carry: 12, note: 'Chở 12 bộ binh, thả dù xuống chỗ đang bay (phím U)' }],
   ['uav_armed', 'Máy bay không người lái vũ trang', 'airfield', 'air', 900, 12, 160, 'missile', 60, 6, 50, 4, 10],
   ['heli_attack', 'Trực thăng vũ trang', 'airfield', 'air', 1300, 15, 320, 'missile', 70, 6, 36, 3.6, 9],
-  ['fighter', 'Tiêm kích', 'airfield', 'air', 1500, 16, 260, 'missile', 110, 7, 40, 5, 10],
-  ['attacker', 'Cường kích', 'airfield', 'air', 1500, 16, 340, 'he', 120, 5, 50, 4.2, 9, { splash: 1.5 }],
-  ['bomber', 'Máy bay ném bom', 'airfield', 'air', 2200, 22, 420, 'he', 300, 2, 120, 3.6, 9, { needs: 'tech', splash: 3 }],
+  ['fighter', 'Tiêm kích', 'airfield', 'air', 1500, 16, 260, 'missile', 110, 7, 40, 5, 10, { ammo: 6 }],
+  ['attacker', 'Cường kích', 'airfield', 'air', 1500, 16, 340, 'he', 120, 5, 50, 4.2, 9, { splash: 1.5, ammo: 4 }],
+  ['bomber', 'Máy bay ném bom', 'airfield', 'air', 2200, 22, 420, 'he', 300, 2, 60, 3.6, 9, { needs: 'tech', splash: 3, ammo: 2 }],
+  ['gunboat', 'Tàu tuần tra', 'shipyard', 'heavy', 900, 11, 420, 'he', 55, 8, 40, 2, 9, { sea: true, splash: 1 }],
 ];
 const def = (r: Row): UnitDef => ({ id: r[0], name: r[1], sprite: r[0], from: r[2], armour: r[3], cost: r[4], time: r[5], hp: r[6], weapon: r[7] ?? undefined, damage: r[8], range: r[9], cooldown: r[10], speed: r[11], sight: r[12], ...r[13] });
 export const UNITS: Record<string, UnitDef> = Object.fromEntries(ROWS.map(r => [r[0], def(r)]));
@@ -63,34 +74,52 @@ const UNIQUE: Record<string, [string, string, string]> = {
   kp: ['kp_aa', 'Pháo cao xạ tự hành', 'spaag'], th: ['th_hauler', 'Xe kéo hạng nặng', 'repair'], id: ['id_marine', 'Lính thuỷ đánh bộ', 'mg'], sg: ['sg_ew', '', ''], au: ['au_recon', 'Trinh sát đặc nhiệm', 'sniper'],
   ca: ['ca_sniper', 'Bắn tỉa tầm cực xa', 'sniper'], br: ['br_jungle', 'Biệt kích rừng rậm', 'flamer'], mx: ['mx_light', 'Xe tấn công hạng nhẹ', 'recon'], za: ['za_mrap', 'Xe bọc thép chống mìn', 'ifv'], cu: ['cu_guerrilla', 'Du kích', 'rifleman'],
 };
-const GEAR_WEAPON: Record<string, [Maker, Armour, Weapon, number, number]> = {   // made in, armour, weapon, ticks between shots, splash
-  theatre: ['factory', 'light', 'he', 0, 2.5], coastal: ['factory', 'light', 'he', 0, 1.5], tank: ['factory', 'heavy', 'ap', 44, 0], artillery: ['factory', 'light', 'he', 80, 2], rockets: ['factory', 'light', 'he', 50, 2.8],
-  fighter: ['airfield', 'air', 'missile', 36, 0], stealth_fighter: ['airfield', 'air', 'missile', 36, 0], bomber: ['airfield', 'air', 'he', 0, 3.5], drone: ['airfield', 'air', 'missile', 44, 0], gunship: ['airfield', 'air', 'missile', 30, 0], defence: ['factory', 'light', 'aa', 0, 0],
+const GEAR_WEAPON: Record<string, [Maker, Armour, Weapon, number, number, Partial<UnitDef>?]> = {   // made in, armour, weapon, ticks between shots, splash
+  theatre: ['factory', 'light', 'he', 0, 2.5], coastal: ['factory', 'light', 'he', 0, 1.5, { intercept: 'half' }], tank: ['factory', 'heavy', 'ap', 44, 0], artillery: ['factory', 'light', 'he', 80, 2], rockets: ['factory', 'light', 'he', 50, 2.8],
+  fighter: ['airfield', 'air', 'missile', 36, 0, { ammo: 8 }], stealth_fighter: ['airfield', 'air', 'missile', 36, 0, { ammo: 6, stealth: true }], bomber: ['airfield', 'air', 'he', 40, 3.5, { ammo: 2, stealth: true }], drone: ['airfield', 'air', 'missile', 44, 0], gunship: ['airfield', 'air', 'missile', 30, 0],
+  defence: ['factory', 'light', 'aa', 0, 0, { dome: true }], strategic: ['factory', 'heavy', 'he', 0, 0], frigate: ['shipyard', 'heavy', 'missile', 36, 0, { sea: true }], submarine: ['shipyard', 'heavy', 'ap', 60, 0, { sea: true, stealth: true }],
+  carrier: ['shipyard', 'heavy', 'he', 0, 0, { sea: true }], assault_ship: ['shipyard', 'heavy', 'small', 8, 0, { sea: true }], missile_sub: ['shipyard', 'heavy', 'he', 0, 0, { sea: true, stealth: true }],
 };
+export interface Support { name: string; cost: number; reload: number; blasts: number; damage: number; radius: number; spread: number; nuclear?: boolean; troops?: boolean; note: string }
+/** What a naval country gets on a map with no sea: its ships strike from beyond the map's edge. */
+export function supportOf(code: string, sea: boolean): Support | null {
+  const c = COUNTRIES.find(k => k.code === code)!, k = c.gear.kind; if (sea || !NAVAL.includes(k)) return null;
+  if (k === 'carrier') return { name: `Không kích từ ${c.gear.name}`, cost: 1200, reload: 150, blasts: Math.max(3, Math.round(c.gear.real.aircraft! / 6)), damage: 180, radius: 2, spread: 3, note: 'Máy bay từ tàu ngoài khơi ném bom vào mục tiêu' };
+  if (k === 'assault_ship') return { name: `Đổ bộ từ ${c.gear.name}`, cost: 1500, reload: 180, blasts: 0, damage: 0, radius: 0, spread: 2, troops: true, note: 'Trực thăng thả 4 lính bộ binh và 2 lính chống tăng xuống mục tiêu' };
+  if (k === 'frigate') return { name: `Pháo hạm ${c.gear.name}`, cost: 900, reload: 120, blasts: 8, damage: 90, radius: 1.5, spread: 3.5, note: 'Loạt đạn pháo hạm rải quanh mục tiêu' };
+  if (k === 'submarine') return { name: `Tên lửa từ ${c.gear.name}`, cost: 1200, reload: 150, blasts: 2, damage: 260, radius: 2, spread: 1, note: 'Hai tên lửa hành trình phóng từ tàu ngầm' };
+  return { name: `Tên lửa từ ${c.gear.name}`, cost: 3000, reload: 480, blasts: 3, damage: blast(2800), radius: 3, spread: 2.5, nuclear: true, note: 'Bật hạt nhân: một đầu đạn hạt nhân. Tắt hạt nhân: ba đầu đạn thường' };
+}
 
-/** The units one country can make: the common ones, its older unique unit, its elite troop and its signature equipment. */
-export function unitsOf(code: string): UnitDef[] {
-  const c = COUNTRIES.find(k => k.code === code)!, out = Object.values(UNITS).map(u => ({ ...u }));
+/** The units one country can make on this map: the common ones, its older unique unit, its elite troop and its signature equipment. */
+export function unitsOf(code: string, sea = true): UnitDef[] {
+  const c = COUNTRIES.find(k => k.code === code)!, out = Object.values(UNITS).filter(u => sea || !u.sea).map(u => ({ ...u }));
   if (code === 'vn') for (const u of out) if (u.from === 'barracks') u.cost = Math.round(u.cost * 0.9 / 10) * 10;   // Việt Nam: infantry a tenth cheaper
   const [sprite, name, base] = UNIQUE[code];
   if (base) { const b = UNITS[base]; out.push({ ...b, id: sprite, sprite, name, hp: Math.round(b.hp * 1.15), damage: Math.round(b.damage * 1.15), cost: Math.round(b.cost * 1.2 / 10) * 10, national: 'unique' }); }
   const e = eliteStats(c.elite), snipe = c.elite.traits.includes('sniper');
-  out.push({ id: `sp_${code}_inf`, sprite: `sp_${code}_inf`, name: c.elite.name, from: 'barracks', armour: 'inf', cost: e.cost, time: 12, hp: e.hp, weapon: snipe ? 'sniper' : 'small', damage: snipe ? e.damage * 2 : e.damage, range: e.range, cooldown: snipe ? 50 : 8, speed: 1.7, sight: 10, needs: 'radar', limit: e.limit, note: e.power, national: 'elite' });
-  const w = GEAR_WEAPON[c.gear.kind];
-  if (w) { const s = gearStats(c.gear); out.push({ id: `sp_${code}_eq`, sprite: `sp_${code}_eq`, name: c.gear.name, from: w[0], armour: w[1], cost: s.cost, time: Math.round(s.cost / 110), hp: s.hp, weapon: w[2], damage: s.damage || 60, range: Math.max(2, s.range), cooldown: s.reload ? s.reload * TPS / 3 : w[3], speed: w[1] === 'air' ? s.speed : +(s.speed * 1.5).toFixed(2), sight: 9, needs: 'tech', splash: w[4] || undefined, limit: s.limit, note: s.power, national: 'gear' }); }
+  out.push({ id: `sp_${code}_inf`, sprite: `sp_${code}_inf`, name: c.elite.name, from: 'barracks', armour: 'inf', cost: e.cost, time: 12, hp: e.hp, weapon: snipe ? 'sniper' : 'small', damage: snipe ? e.damage * 2 : e.damage, range: e.range, cooldown: snipe ? 50 : 8, speed: 1.7, sight: c.elite.traits.includes('scout') ? 14 : 10, needs: 'radar', limit: e.limit, note: e.power, national: 'elite', traits: c.elite.traits });
+  const w = GEAR_WEAPON[c.gear.kind], k = c.gear.kind, s = gearStats(c.gear), r = c.gear.real;
+  if (!w[5]?.sea || sea) {
+    const u: UnitDef = { id: `sp_${code}_eq`, sprite: `sp_${code}_eq`, name: c.gear.name, from: w[0], armour: w[1], cost: s.cost, time: Math.round(s.cost / 110), hp: s.hp, weapon: w[2], damage: s.damage || 60, range: Math.max(2, s.range), cooldown: w[3] || (s.reload ? s.reload * TPS / 3 : 40), speed: w[1] === 'air' ? s.speed : +(s.speed * 1.5).toFixed(2), sight: 9, needs: 'tech', splash: w[4] || undefined, limit: s.limit, note: s.power, national: 'gear', ...w[5] };
+    if (k === 'theatre' && (r.mach ?? 0) >= 5) u.intercept = 'never'; else if (k === 'theatre' && r.mach) u.intercept = 'half';
+    if (k === 'strategic' || k === 'missile_sub') { u.weapon = undefined; u.damage = 0; u.range = 0; u.strike = { reload: s.reload, radius: 3, damage: blast(Math.min(r.payloadKg ?? 1500, 3000)) }; }
+    if (k === 'carrier') { u.weapon = undefined; u.damage = 0; u.range = 0; u.wing = { type: 'fighter', n: Math.max(3, Math.round(r.aircraft! / 4)) }; }
+    if (k === 'assault_ship') { u.damage = 30; u.range = 6; u.wing = { type: 'heli_attack', n: Math.round(r.aircraft! / 5) }; u.carry = r.tonnes! > 24000 ? 12 : 8; }
+    if (k === 'frigate') { u.damage = 85; u.range = 11; } if (k === 'submarine') { u.damage = 160; u.range = 8; }
+    out.push(u);
+  }
   return out;
 }
-/** Signature equipment that is not in the game yet: ships, submarines and intercontinental missiles. */
-export const pendingGear = (c: Country): boolean => NAVAL.includes(c.gear.kind) || c.gear.kind === 'strategic';
 
-export type BuildingId = 'hq' | 'power' | 'refinery' | 'barracks' | 'factory' | 'depot' | 'radar' | 'airfield' | 'tech' | 'bunker' | 'aa' | 'wall' | 'silo';
+export type BuildingId = 'hq' | 'power' | 'refinery' | 'barracks' | 'factory' | 'depot' | 'radar' | 'airfield' | 'shipyard' | 'tech' | 'bunker' | 'aa' | 'wall' | 'gate' | 'silo';
 export interface BuildingDef {
   id: BuildingId; name: string; cost: number; time: number; hp: number; w: number; h: number; power: number; needs: BuildingId[]; sight: number;
   /** Whether new buildings may be placed near it. */ extends: boolean; defence?: boolean; weapon?: Weapon; damage?: number; range?: number; cooldown?: number; note: string;
 }
 const B = (id: BuildingId, name: string, cost: number, time: number, hp: number, w: number, h: number, power: number, needs: BuildingId[], note: string, more: Partial<BuildingDef> = {}): BuildingDef => ({ id, name, cost, time, hp, w, h, power, needs, note, sight: 8, extends: true, ...more });
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
-  hq: B('hq', 'Sở chỉ huy', 0, 0, 2000, 4, 4, 0, [], 'Bung từ Xe nhà chính. Mất nó thì không xây thêm được', { sight: 10 }),
+  hq: B('hq', 'Sở chỉ huy', 0, 0, 2000, 4, 4, 0, [], 'Bung từ Xe nhà chính; gói lại thành xe được. Mất nó thì không xây thêm được', { sight: 10 }),
   power: B('power', 'Nhà máy điện', 600, 8, 700, 3, 3, 100, ['hq'], 'Cấp 100 điện'),
   refinery: B('refinery', 'Nhà máy lọc quặng', 2000, 15, 1000, 4, 3, -30, ['power'], 'Nhận quặng, kèm một xe khai thác'),
   barracks: B('barracks', 'Trại lính', 500, 8, 800, 3, 2, -10, ['power'], 'Huấn luyện bộ binh'),
@@ -98,10 +127,12 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   depot: B('depot', 'Kho quân nhu', 800, 10, 800, 3, 2, -10, ['factory'], 'Sửa xe đứng gần'),
   radar: B('radar', 'Trạm radar', 1000, 12, 800, 2, 2, -40, ['factory'], 'Bật bản đồ nhỏ; mở đơn vị bậc hai', { sight: 14 }),
   airfield: B('airfield', 'Sân bay', 1500, 14, 1000, 5, 4, -30, ['radar'], 'Chế tạo máy bay'),
+  shipyard: B('shipyard', 'Xưởng đóng tàu', 1500, 14, 1000, 4, 3, -25, ['factory'], 'Đặt trên mặt nước, cách căn cứ không quá 14 ô; đóng tàu', { extends: false }),
   tech: B('tech', 'Trung tâm công nghệ', 2000, 18, 900, 3, 3, -60, ['radar', 'factory'], 'Mở đơn vị bậc cao và khí tài đặc biệt'),
   bunker: B('bunker', 'Lô cốt', 500, 7, 700, 2, 2, 0, ['barracks'], 'Bắn bộ binh và xe nhẹ; không cần điện', { extends: false, defence: true, weapon: 'small', damage: 16, range: 6, cooldown: 5 }),
   aa: B('aa', 'Trận địa phòng không', 800, 9, 600, 2, 2, -20, ['factory'], 'Bắn máy bay; cần đủ điện', { extends: false, defence: true, weapon: 'aa', damage: 40, range: 9, cooldown: 10 }),
   wall: B('wall', 'Tường', 50, 1, 400, 1, 1, 0, ['barracks'], 'Chặn đường bộ', { extends: false, defence: true, sight: 2 }),
+  gate: B('gate', 'Cổng', 150, 2, 500, 1, 1, 0, ['barracks'], 'Quân mình và đồng minh đi qua được, địch thì không', { extends: false, defence: true, sight: 2 }),
   silo: B('silo', 'Bệ phóng tên lửa hạt nhân', 5000, 40, 1200, 3, 3, -100, ['tech'], 'Chỉ có khi trận bật hạt nhân. Nạp 10 phút, mọi người đều thấy đồng hồ', { extends: false }),
 };
 export const BUILD_REACH = 4;          // how far from one of your buildings a new one may stand, in tiles
