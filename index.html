@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1a1420">
@@ -10,9 +10,10 @@
 <title>Công Thành: Thống Lĩnh Quân Đội</title>
 </head>
 <body>
-<canvas id="view" aria-label="Thành của bạn"></canvas>
-<div id="hud"></div>
-<div id="boot">Đang dựng thành…</div>
+<canvas id="view" aria-label="Chiến trường"></canvas>
+<div id="rts"></div>
+<div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#c9b39c;font-family:system-ui">Đang tải…</div>
+<div id="too-small">Trò chơi này dành cho máy tính: cần chuột, bàn phím và màn hình rộng từ 900 điểm ảnh.</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
