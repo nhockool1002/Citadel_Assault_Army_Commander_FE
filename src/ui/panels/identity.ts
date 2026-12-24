@@ -1,4 +1,4 @@
-import { chooseIdentity, identityBlocker } from '../../game/city';
+import { identityBlocker } from '../../game/city';
 import { COLOURS, EMBLEMS, IDENTITY_TOKEN, colourHex, type Identity } from '../../game/data';
 import { inkFor } from '../../engine/tint';
 import type { PanelDef } from './types';
@@ -40,6 +40,6 @@ export const identityPanel: PanelDef = {
   actions: {
     'pick-emblem': (el, c) => { c.ui.identity.emblem = el.dataset.emblem ?? ''; },
     'pick-colour': (el, c) => { c.ui.identity[el.dataset.part as 'flag' | 'uniform'] = el.dataset.colour ?? ''; },
-    'confirm-identity': (_el, c) => { if (chooseIdentity(c.state, c.ui.identity)) { c.toast('Cờ và quân phục của thành đã định'); c.close(); } },
+    'confirm-identity': (_el, c) => { void c.host.chooseIdentity({ ...c.ui.identity }).then((done) => { if (done) c.close(); }); },
   },
 };

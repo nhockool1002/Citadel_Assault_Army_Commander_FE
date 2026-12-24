@@ -5,3 +5,7 @@ dist
 export
 android
 ios
+.env
+.env.*
+!.env.example
+.vercel

@@ -2,7 +2,7 @@
 
 Frontend chỉ nói chuyện với server qua interface `GameApi` trong `src/api/types.ts`. Hiện `src/api/mock.ts` trả lời thay server. Backend cần hiện thực đúng các lời gọi dưới đây; khi đó chỉ viết thêm một bản HTTP của `GameApi` và đổi một dòng trong `src/api/index.ts`.
 
-Mọi lời gọi sau khi đăng nhập kèm header `Authorization: Bearer <token>`. Thời gian là mili giây Unix. Thân yêu cầu và trả lời là JSON.
+Backend thật đã chạy: dev1002-api-center, workspace `gamecongthanh`. Game gọi qua cổng ký `api/gc.ts` (`/api/gc?path=<đường dẫn>`), cổng ký thêm bốn header App Sign rồi chuyển tiếp; khoá ký chỉ nằm ở server. Mọi lời gọi sau khi đăng nhập kèm header `Authorization: Bearer <token>`; token hết hạn thì game tự đổi bằng refresh token. Thời gian là mili giây Unix. Thân yêu cầu và trả lời là JSON.
 
 | `GameApi` | REST đề xuất | Trả về |
 | --- | --- | --- |
@@ -11,10 +11,12 @@ Mọi lời gọi sau khi đăng nhập kèm header `Authorization: Bearer <toke
 | `resume()` | `POST /auth/refresh` `{ refresh_token }` | cặp token mới; client giữ refresh token trên máy |
 | `logout(session)` | `POST /auth/logout` `{ refresh_token }` | `{ logged_out }` |
 | `serverTime()` | `GET /time` | `number` |
-| `loadCity(session)` | `GET /city` | `GameState`, hoặc `404` với người chơi mới |
-| `saveCity(session, state)` | `PUT /city` `GameState` | `204` |
+| `loadCity(session)` | `GET /city` | `{ city: { revision, state } }`, `city: null` với người chơi mới |
+| `saveCity(session, state)` | `PUT /city` `{ state, base_revision }` | `{ revision }`; `409` khi thiết bị khác đã lưu trước |
 | `listCamps(session)` | `GET /camps` | `CampDef[]` |
-| `listGrants(session)` | `GET /wallet/grants` | `Grant[]` |
+| `syncWallet(session)` | `GET /wallet`, rồi `POST /wallet/grants/claim` cho từng khoản chờ | số dư Kim ngân và các khoản vừa nhận |
+| `buyPremiumItem(session, item)` | `POST /shop/premium/buy` `{ item, quantity }` | `{ kim_ngan, item, owned }` |
+| `setIdentity(session, pick)` | `POST /city/identity` `{ emblem, flag, uniform }` | `{ colours, identity_locked, identity_tokens_left }` |
 | `submitBattle(session, claim)` | `POST /battles` `BattleClaim` | `{ accepted }` |
 
 Bản yêu cầu chi tiết từng API theo Order Format của dev1002-api-center: [`api-orders/gamecongthanh_api_orders.md`](api-orders/gamecongthanh_api_orders.md). Đăng nhập bằng Google và Apple sẽ bổ sung sau.

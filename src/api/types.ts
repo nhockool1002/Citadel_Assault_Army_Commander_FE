@@ -1,4 +1,5 @@
 import type { Grant } from '../game/city';
+import type { Identity } from '../game/data';
 import type { CampDef } from '../game/expedition';
 import type { GameState } from '../game/state';
 import type { BattleInput } from '../sim/battle';
@@ -29,7 +30,14 @@ export interface BattleClaim {
   input: BattleInput;
   winner: 'defender' | 'attacker';
   ticks: number;
+  /** The camp attacked, for an assault. */
+  campId?: string;
 }
+
+/** Kim ngân as the server holds it, plus the gifts that were just added to it. */
+export interface WalletSync { kimNgan: number; claimed: Grant[] }
+export interface PremiumPurchase { kimNgan: number; item: string; owned: number }
+export interface IdentityResult { colours: Identity; identityLocked: boolean; tokensLeft: number }
 
 /**
  * Everything the game asks a server for. Today a mock answers from JSON files and the device's
@@ -48,11 +56,18 @@ export interface GameApi {
   serverTime(): Promise<number>;
   /** The player's city, or null for a brand-new player. */
   loadCity(session: Session): Promise<GameState | null>;
-  saveCity(session: Session, state: GameState): Promise<void>;
+  /** Saves may be batched; `urgent` (app going to the background, signing out) sends at once. */
+  saveCity(session: Session, state: GameState, urgent?: boolean): Promise<void>;
+  /** Called when the server holds a newer city than this device (played elsewhere): the game must reload. */
+  onCityConflict(listener: () => void): void;
   /** Bot camps the player can march on, nearest first. */
   listCamps(session: Session): Promise<CampDef[]>;
-  /** Kim ngân credited to this player: top-ups, event prizes, admin gifts. The game adds each one once. */
-  listGrants(session: Session): Promise<Grant[]>;
+  /** Collect any Kim ngân waiting for this player (top-ups, event prizes, admin gifts) and return the balance. */
+  syncWallet(session: Session): Promise<WalletSync>;
+  /** Buy with Kim ngân. Throws ApiError when the balance is short. */
+  buyPremiumItem(session: Session, item: string): Promise<PremiumPurchase>;
+  /** Set the banner and uniform: free the first time, one identity token after that. */
+  setIdentity(session: Session, pick: Identity): Promise<IdentityResult>;
   /** Report a finished battle. The server replays it from the input; `accepted` is false when its result differs. */
   submitBattle(session: Session, claim: BattleClaim): Promise<{ accepted: boolean }>;
 }

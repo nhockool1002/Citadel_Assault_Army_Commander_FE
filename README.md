@@ -79,9 +79,28 @@ Lần đầu vào game, người chơi bắt buộc chọn hình trên cờ (`em
 
 `tutorial.json` là chuỗi 9 bước dẫn người chơi mới qua 24 giờ khiên (thu thuế, xây nhà, giao việc, luyện lính, hạ trại đầu tiên, đánh lui một đợt cướp). Bước hiện tại luôn hiện trên thanh trạng thái. Trước khi xuất quân hoặc khiêu chiến, game chạy thử 24 trận để hiện ước tính thắng.
 
-### API giả lập
+### Backend: giả lập và thật
 
-`src/api/types.ts` là hợp đồng với backend: đăng nhập, giờ server, tải và lưu thành, danh sách trại, khoản cấp Kim ngân, gửi trận để server kiểm tra. `src/api/mock.ts` trả lời thay server (dữ liệu thế giới từ `src/api/mock/*.json`, tài khoản và thành lưu trên máy). Bảng ánh xạ sang REST và những gì server phải tự quyết nằm ở [`docs/api.md`](docs/api.md).
+Game nói chuyện với server qua `GameApi` (`src/api/types.ts`). Có hai bản:
+
+- **Giả lập** (`src/api/mock.ts`, mặc định): tài khoản, thành và ví Kim ngân lưu trên máy. Dùng để phát triển và chạy thử không cần mạng.
+- **Thật** (`src/api/http.ts`): dev1002-api-center, workspace `gamecongthanh`. Bật bằng `VITE_BACKEND=live`.
+
+Mọi lời gọi tới api-center phải ký HMAC bằng `app_secret`. Khoá này không được nằm trong game (bundle web hay APK đều đọc được), nên game gọi **cổng ký** `api/gc.ts` (Vercel Function tại `/api/gc`); cổng ký thêm chữ ký ở phía server rồi chuyển tiếp. Cổng chỉ chuyển 12 đường dẫn của game và từ chối origin lạ.
+
+Khai báo trên Vercel (Project Settings → Environment Variables), xem `.env.example`:
+
+| Biến | Ai đọc | Ghi chú |
+|---|---|---|
+| `GAMECONGTHANH_APP_ID` | cổng ký | lấy ở Admin Dashboard → Apps → gamecongthanh |
+| `GAMECONGTHANH_APP_SECRET` | cổng ký | bí mật; không commit, không đặt tiền tố `VITE_` |
+| `GAMECONGTHANH_API_BASE_URL` | cổng ký | `https://dev100-api-center.nhutnm.id.vn/api/v1/gamecongthanh` |
+| `VITE_BACKEND` | game | `live` để dùng backend thật; cần build lại sau khi đổi |
+| `VITE_API_URL` | game | chỉ cho bản APK/IPA: địa chỉ đầy đủ của cổng ký |
+
+Chạy trên máy với backend thật: sao `.env.example` thành `.env.local`, điền giá trị, rồi `npm run dev` (Vite tự phục vụ cổng ký ở `/api/gc`).
+
+Chi tiết từng API: [`docs/api.md`](docs/api.md) và [`docs/api-orders/`](docs/api-orders/gamecongthanh_api_orders.md).
 
 ### Cân bằng
 

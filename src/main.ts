@@ -2,15 +2,16 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './ui/hud.css';
-import { getApi, type BattleClaim } from './api';
+import { ApiError, getApi, type BattleClaim } from './api';
+import { now, syncClock } from './engine/clock';
 import { showAuth } from './ui/auth';
 import { loadAssets } from './engine/assets';
 import { IsoGrid } from './engine/iso';
 import { mulberry32 } from './engine/rng';
 import { inkFor, stampEmblem, tintReds } from './engine/tint';
 import { gateMaxHp, startBuild } from './game/buildings';
-import { applyGrants, landTiles } from './game/city';
-import { BUILDINGS, EMBLEMS, UNIT_IDS, colourHex, type BuildingType } from './game/data';
+import { landTiles } from './game/city';
+import { BUILDINGS, EMBLEMS, IDENTITY_TOKEN, ITEMS, UNIT_IDS, colourHex, type BuildingType } from './game/data';
 import { assaultDue, beginAssault, finishAssault, settleMissedAssault } from './game/expedition';
 import { beginRaid, finishRaid, raidDue, raidTemplate, settleMissedRaid } from './game/raid';
 import { createInitialState, housingCapacity, tick } from './game/state';
@@ -40,6 +41,8 @@ async function start(): Promise<void> {
   document.documentElement.dataset.platform = platform.name;
   // Everything the server will own goes through the API: who the player is, their city, the world around it.
   const api = getApi(platform.storage), boot = document.getElementById('boot');
+  // Timers follow the server's clock; if it cannot be reached the device's clock stands in.
+  await api.serverTime().then(syncClock, () => { /* offline: keep the device clock */ });
   let session = await api.resume();
   if (!session) { // nobody signed in on this device: ask before anything else
     if (boot) boot.hidden = true;
@@ -47,14 +50,15 @@ async function start(): Promise<void> {
     if (boot) boot.hidden = false;
   }
   const player = session;
-  const [saved, camps, grants] = await Promise.all([api.loadCity(player), api.listCamps(player), api.listGrants(player)]);
-  const state = saved ?? createInitialState(Date.now());
+  const [saved, camps, wallet] = await Promise.all([api.loadCity(player), api.listCamps(player), api.syncWallet(player)]);
+  const state = saved ?? createInitialState(now());
+  state.kimNgan = wallet.kimNgan; // the server's figure, never the saved one
   const save = () => { void api.saveCity(player, state); };
+  const fail = (error: unknown) => hud.toast(error instanceof ApiError ? error.message : 'Có lỗi xảy ra. Vui lòng thử lại.');
   /** Send a finished battle for checking. The game does not wait for the answer. */
   const submit = (claim: BattleClaim) => { void api.submitBattle(player, claim).then((r) => { if (!r.accepted) console.warn('Máy chủ không công nhận kết quả trận', claim.kind); }).catch(() => { /* offline: the save carries the outcome */ }); };
-  const missedRaid = settleMissedRaid(state, Date.now()), missedAssault = settleMissedAssault(state, Date.now());
-  tick(state, Date.now()); // catch up on time away
-  const gifts = applyGrants(state, grants);
+  const missedRaid = settleMissedRaid(state, now()), missedAssault = settleMissedAssault(state, now());
+  tick(state, now()); // catch up on time away
 
   // Every sprite either map can use: city and camp scenery, all building levels, siege gear.
   const spriteNames = new Set<string>(['battering_ram_y', 'ladder', 'siege_tower_y', 'cannon_sw', 'cannon_ne', 'flag_red']);
@@ -138,21 +142,21 @@ async function start(): Promise<void> {
     const [w, h] = BUILDINGS[placing.type].size;
     placing.x = Math.round(x - w / 2); placing.y = Math.round(y - h / 2);
     placing.valid = canPlace(home.city, home.objects, placing.type, placing.x, placing.y);
-    hud.update(Date.now(), view());
+    hud.update(now(), view());
   };
   const endBattle = () => {
     if (!battle) return;
     const kind = battle.kind;
     battle = null;
     const input = kind === 'raid' ? state.raid.active?.input : state.expedition?.input;
-    if (input) { const result = simulate(input); submit({ kind, input, winner: result.winner, ticks: result.ticks }); }
-    if (kind === 'raid') { finishRaid(state, Date.now()); citizens.alarm(null); }
-    else { finishAssault(state, Date.now()); show(home, 21, 21); }
-    sync(); hud.update(Date.now(), view()); hud.openPanel('report');
+    if (input) { const result = simulate(input); submit({ kind, input, winner: result.winner, ticks: result.ticks, campId: kind === 'assault' ? state.expedition?.camp.id : undefined }); }
+    if (kind === 'raid') { finishRaid(state, now()); citizens.alarm(null); }
+    else { finishAssault(state, now()); show(home, 21, 21); }
+    sync(); hud.update(now(), view()); hud.openPanel('report');
   };
   const play = (next: NonNullable<typeof battle>) => {
     placing = null; battle = next; hud.closePanel(); save();
-    if (still) { next.playback.skip(); endBattle(); } else hud.update(Date.now(), view());
+    if (still) { next.playback.skip(); endBattle(); } else hud.update(now(), view());
   };
   /** The expedition has reached its camp: switch to the camp's map and fight. */
   const startAssault = () => {
@@ -170,14 +174,14 @@ async function start(): Promise<void> {
     startPlacement: (type) => { placing = { type, x: 0, y: 0, valid: false }; const centre = renderer.screenToTile(canvas.clientWidth / 2, canvas.clientHeight / 2); movePlacement(centre.x, centre.y); },
     confirmPlacement: () => {
       if (!placing?.valid) return;
-      const built = startBuild(state, placing.type, placing.x, placing.y, Date.now());
+      const built = startBuild(state, placing.type, placing.x, placing.y, now());
       if (built) hud.toast(`Bắt đầu xây ${BUILDINGS[built.type].name.toLowerCase()}`);
-      placing = null; sync(); hud.update(Date.now(), view());
+      placing = null; sync(); hud.update(now(), view());
     },
-    cancelPlacement: () => { placing = null; hud.update(Date.now(), view()); },
+    cancelPlacement: () => { placing = null; hud.update(now(), view()); },
     startRaid: () => {
       if (battle) return;
-      const template = raidTemplate(state), gateMax = gateMaxHp(state), result = beginRaid(state, Date.now());
+      const template = raidTemplate(state), gateMax = gateMaxHp(state), result = beginRaid(state, now());
       if (!result) return;
       refreshGarrison();
       citizens.alarm(housingCapacity(state)); renderer.lookAt(home.city.gate.x + 3, home.city.gate.y - 1);
@@ -186,34 +190,47 @@ async function start(): Promise<void> {
     },
     skipBattle: () => { battle?.playback.skip(); endBattle(); },
     // Save, sign out, and start over at the sign-in screen.
-    logout: () => { void api.saveCity(player, state).then(() => api.logout(player)).finally(() => window.location.reload()); },
+    logout: () => { void api.saveCity(player, state, true).then(() => api.logout(player)).finally(() => window.location.reload()); },
+    // Kim ngân and the banner belong to the server: ask it, then show what it answered.
+    buyPremium: (item) => api.buyPremiumItem(player, item).then((r) => {
+      state.kimNgan = r.kimNgan; state.inventory[r.item] = r.owned;
+      hud.toast(`Đã mua 1 ${ITEMS[r.item]?.name ?? r.item}`); sync(); hud.update(now(), view());
+    }, fail),
+    chooseIdentity: (pick) => api.setIdentity(player, pick).then((r) => {
+      state.colours = { ...r.colours }; state.identityLocked = r.identityLocked; state.inventory[IDENTITY_TOKEN] = r.tokensLeft;
+      hud.toast('Cờ và quân phục của thành đã định'); sync(); hud.update(now(), view());
+      return true;
+    }, (error: unknown) => { fail(error); return false; }),
+    refreshWallet: () => { void api.syncWallet(player).then((w) => { state.kimNgan = w.kimNgan; for (const gift of w.claimed) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`); hud.update(now(), view()); }, () => { /* shown figure stays */ }); },
   };
   const hud: Hud = new Hud(document.getElementById('hud')!, state, assets, host, camps, player.account);
   attachInput(canvas, renderer, (cssX, cssY) => { if (placing) { const t = renderer.screenToTile(cssX, cssY); movePlacement(t.x, t.y); } });
   sync();
   document.getElementById('boot')?.remove();
   if (missedRaid || missedAssault) hud.openPanel('report');
-  for (const gift of gifts) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`);
+  for (const gift of wallet.claimed) hud.toast(`Nhận ${gift.kimNgan} Kim ngân: ${gift.reason}`);
 
   window.setInterval(() => {
-    const now = Date.now();
-    tick(state, now);
+    const at = now();
+    tick(state, at);
     sync();
     // Bots come to the player; the player's own expedition fights when it arrives. One battle at a time.
-    if (!battle && !placing) { if (raidDue(state, now)) host.startRaid(); else if (assaultDue(state, now)) startAssault(); }
-    hud.update(now, view());
+    if (!battle && !placing) { if (raidDue(state, at)) host.startRaid(); else if (assaultDue(state, at)) startAssault(); }
+    hud.update(at, view());
   }, 1000);
-  platform.onPause(save);
+  platform.onPause(() => { void api.saveCity(player, state, true); });
+  // Played on another device since this one loaded: this copy is stale, so start again from the server's.
+  api.onCityConflict(() => { hud.toast('Thành đã được chơi ở thiết bị khác. Đang tải lại…'); window.setTimeout(() => window.location.reload(), 1800); });
   platform.onResume(() => {
-    const now = Date.now();
-    if (!battle) { const raid = settleMissedRaid(state, now), assault = settleMissedAssault(state, now); tick(state, now); sync(); if (raid || assault) hud.openPanel('report'); }
-    hud.update(now, view());
+    const at = now();
+    if (!battle) { const raid = settleMissedRaid(state, at), assault = settleMissedAssault(state, at); tick(state, at); sync(); if (raid || assault) hud.openPanel('report'); }
+    hud.update(at, view());
   });
-  platform.onBack(() => { if (placing) { placing = null; hud.update(Date.now(), view()); return true; } return hud.closePanel(); });
+  platform.onBack(() => { if (placing) { placing = null; hud.update(now(), view()); return true; } return hud.closePanel(); });
 
   let last = performance.now(), time = 0;
-  const frame = (now: number) => {
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // the first frame's timestamp can predate `last`
+  const frame = (stamp: number) => {
+    const dt = Math.max(0, Math.min(0.05, (stamp - last) / 1000)); last = stamp; // the first frame's timestamp can predate `last`
     const atHome = shown === home;
     if (!still) { time += dt; if (atHome) { citizens.update(dt); herd.update(dt); } }
     if (battle) {
@@ -226,14 +243,14 @@ async function start(): Promise<void> {
       for (const a of herd.list) actors.push({ x: a.x, y: a.y, draw: (g, px, py) => drawAnimal(g, assets.farm.animals, px, py, a.kind, a.moving ? Math.floor(a.phase) & 1 : 0, a.facingLeft) });
     }
     if (battle) for (const a of battle.playback.actors()) actors.push(a); else for (const a of garrison) actors.push(a);
-    const ghost = atHome ? placing : null, clock = Date.now(), grid = shown.grid;
+    const ghost = atHome ? placing : null, drawnAt = now(), grid = shown.grid;
     if (ghost) {
       const s = assets.sprites[BUILDINGS[ghost.type].sprites[0]];
       actors.push({ x: ghost.x + s.fw, y: ghost.y + s.fh, draw: (g) => { const p = grid.project(ghost.x, ghost.y); g.globalAlpha = 0.65; g.drawImage(s.image, Math.round(p.x + s.ax), Math.round(p.y + s.ay)); g.globalAlpha = 1; } });
     }
     renderer.render(time, actors, (g) => {
       if (!atHome) return;
-      drawCrops(g, grid, assets.farm.crops, state.farm.plots, home.city.farm.plots, clock);
+      drawCrops(g, grid, assets.farm.crops, state.farm.plots, home.city.farm.plots, drawnAt);
       if (!ghost) return;
       const [w, h] = BUILDINGS[ghost.type].size, corners = [[0, 0], [w, 0], [w, h], [0, h]].map(([dx, dy]) => grid.project(ghost.x + dx, ghost.y + dy));
       g.beginPath(); corners.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();

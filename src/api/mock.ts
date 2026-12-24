@@ -1,5 +1,7 @@
-import type { Grant } from '../game/city';
+import { chooseIdentity, identityBlocker, type Grant } from '../game/city';
+import { IDENTITY_TOKEN, PREMIUM_SHOP, type Identity } from '../game/data';
 import type { CampDef } from '../game/expedition';
+import { createInitialState, type GameState } from '../game/state';
 import { parseSave, SAVE_KEY } from '../game/storage';
 import type { KeyValueStore } from '../platform';
 import { simulate } from '../sim/battle';
@@ -7,8 +9,10 @@ import campsJson from './mock/camps.json';
 import grantsJson from './mock/grants.json';
 import { ApiError, type Account, type GameApi, type Session } from './types';
 
-const ACCOUNTS_KEY = 'citadel-assault.accounts', SESSION_KEY = 'citadel-assault.session';
+const ACCOUNTS_KEY = 'citadel-assault.accounts', SESSION_KEY = 'citadel-assault.session', LEDGER_KEY = 'citadel-assault.ledger';
 interface StoredAccount extends Account { salt: string; hash: string }
+/** What the real server keeps itself and never takes from the game. */
+interface Ledger { kimNgan: number; tokens: number; claimed: string[]; identity: Identity | null }
 
 /** A short delay, like a network call would have. */
 const reply = <T>(data: T, ms = 80): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(data), ms));
@@ -24,18 +28,25 @@ async function digest(salt: string, password: string): Promise<string> {
 }
 
 /**
- * Stand-in backend. World data comes from the JSON in ./mock; accounts and cities live in the
- * device's storage. It behaves like the real thing where that matters: usernames and emails are
- * unique, a wrong password is refused, each account has its own city, and a submitted battle is
- * replayed and checked.
+ * Stand-in backend. World data comes from the JSON in ./mock; accounts, cities and each player's
+ * ledger (Kim ngân, identity tokens, banner) live in the device's storage. It follows the real
+ * server's rules where they matter: usernames and emails are unique, a wrong password is refused,
+ * the ledger overrides whatever the saved city says, and a submitted battle is replayed and checked.
  */
 export function createMockApi(store: KeyValueStore): GameApi {
   const accounts = async (): Promise<StoredAccount[]> => { try { return JSON.parse((await store.get(ACCOUNTS_KEY)) ?? '[]') as StoredAccount[]; } catch { return []; } };
-  const cityKey = (id: string) => `${SAVE_KEY}:${id}`;
+  const cityKey = (id: string) => `${SAVE_KEY}:${id}`, ledgerKey = (id: string) => `${LEDGER_KEY}:${id}`;
+  const city = async (id: string): Promise<GameState | null> => parseSave(await store.get(cityKey(id)), Date.now());
+  const ledger = async (id: string): Promise<Ledger> => {
+    try { const raw = await store.get(ledgerKey(id)); if (raw) return JSON.parse(raw) as Ledger; } catch { /* rebuilt below */ }
+    // First use: take over what an older save on this device already recorded.
+    const s = await city(id);
+    return { kimNgan: s?.kimNgan ?? 0, tokens: s?.inventory[IDENTITY_TOKEN] ?? 0, claimed: s?.grants ?? [], identity: s?.identityLocked ? { ...s.colours } : null };
+  };
+  const keep = (id: string, l: Ledger) => store.set(ledgerKey(id), JSON.stringify(l));
   const open = async (a: StoredAccount): Promise<Session> => {
     await store.set(SESSION_KEY, a.id);
-    const city = parseSave(await store.get(cityKey(a.id)), Date.now());
-    return { playerId: a.id, token: `mock-access-${a.id}`, refreshToken: `mock-refresh-${a.id}`, account: { id: a.id, username: a.username, email: a.email, displayName: a.displayName }, firstLogin: !city?.identityLocked };
+    return { playerId: a.id, token: `mock-access-${a.id}`, refreshToken: `mock-refresh-${a.id}`, account: { id: a.id, username: a.username, email: a.email, displayName: a.displayName }, firstLogin: !(await ledger(a.id)).identity };
   };
   return {
     async register(input) {
@@ -60,11 +71,43 @@ export function createMockApi(store: KeyValueStore): GameApi {
     },
     logout: () => store.set(SESSION_KEY, ''),
     serverTime: () => reply(Date.now(), 0),
-    loadCity: async (session) => reply(parseSave(await store.get(cityKey(session.playerId)), Date.now()), 0),
+    async loadCity(session) {
+      const s = await city(session.playerId);
+      if (!s) return null;
+      const l = await ledger(session.playerId);
+      s.kimNgan = l.kimNgan; s.grants = l.claimed; s.inventory[IDENTITY_TOKEN] = l.tokens;
+      if (l.identity) { s.colours = { ...l.identity }; s.identityLocked = true; }
+      return s;
+    },
     saveCity: (session, state) => store.set(cityKey(session.playerId), JSON.stringify(state)).catch(() => { /* play on without saving */ }),
+    onCityConflict: () => { /* one device, one copy: nothing to conflict with */ },
     listCamps: () => reply(structuredClone(campsJson) as unknown as CampDef[]),
     // To try a gift, add e.g. { "id": "gift-1", "kimNgan": 100, "reason": "Quà admin" } to mock/grants.json.
-    listGrants: () => reply(structuredClone(grantsJson) as Grant[]),
+    async syncWallet(session) {
+      const l = await ledger(session.playerId), fresh = (structuredClone(grantsJson) as Grant[]).filter((g) => !l.claimed.includes(g.id) && g.kimNgan > 0);
+      for (const g of fresh) { l.kimNgan += g.kimNgan; l.claimed.push(g.id); }
+      await keep(session.playerId, l);
+      return reply({ kimNgan: l.kimNgan, claimed: fresh });
+    },
+    async buyPremiumItem(session, item) {
+      const offer = PREMIUM_SHOP.find((o) => o.item === item), l = await ledger(session.playerId);
+      if (!offer) throw new ApiError('CITADEL_SHOP_ITEM_NOT_FOUND', 404, 'Vật phẩm không tồn tại hoặc ngừng bán.');
+      if (l.kimNgan < offer.price) throw new ApiError('CITADEL_SHOP_INSUFFICIENT_FUNDS', 402, 'Không đủ Kim ngân.');
+      l.kimNgan -= offer.price; l.tokens += 1;
+      await keep(session.playerId, l);
+      return reply({ kimNgan: l.kimNgan, item, owned: l.tokens });
+    },
+    async setIdentity(session, pick) {
+      // Same rules as the game's own: judged on a scratch state built from the ledger.
+      const l = await ledger(session.playerId), scratch = createInitialState(Date.now());
+      scratch.identityLocked = Boolean(l.identity); scratch.inventory[IDENTITY_TOKEN] = l.tokens;
+      if (l.identity) scratch.colours = { ...l.identity };
+      const blocker = identityBlocker(scratch, pick);
+      if (blocker || !chooseIdentity(scratch, pick)) throw new ApiError(blocker === 'Chưa thay đổi gì' ? 'CITADEL_IDENTITY_NO_CHANGE' : l.identity ? 'CITADEL_IDENTITY_LOCKED' : 'VAL_INVALID_PARAMETERS', l.identity ? 409 : 422, blocker ?? 'Không đổi được cờ hiệu.');
+      l.identity = { ...scratch.colours }; l.tokens = scratch.inventory[IDENTITY_TOKEN] ?? 0;
+      await keep(session.playerId, l);
+      return reply({ colours: { ...l.identity }, identityLocked: true, tokensLeft: l.tokens });
+    },
     submitBattle: (_session, claim) => { const replay = simulate(claim.input); return reply({ accepted: replay.winner === claim.winner && replay.ticks === claim.ticks }); },
   };
 }

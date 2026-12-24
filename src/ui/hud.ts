@@ -1,6 +1,7 @@
 import type { Assets } from '../engine/assets';
 import { RAIDS, RESOURCES, RESOURCE_IDS } from '../game/data';
 import type { Account } from '../api';
+import { now } from '../engine/clock';
 import type { CampDef } from '../game/expedition';
 import { collectEggs, eggsWaiting } from '../game/farm';
 import { raidTemplate } from '../game/raid';
@@ -48,7 +49,7 @@ export class Hud {
       </aside>`;
     root.addEventListener('click', (e) => this.onClick(e));
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closePanel(); });
-    this.update(Date.now(), this.view);
+    this.update(now(), this.view);
     if (this.mustChoose()) this.toggle('identity'); // first entry: nothing else until the banner is chosen
   }
 
@@ -119,23 +120,23 @@ export class Hud {
   }
 
   private toggle(panel: PanelId): void {
-    const sheet = this.root.querySelector<HTMLElement>('.sheet')!, now = Date.now();
+    const sheet = this.root.querySelector<HTMLElement>('.sheet')!, at = now();
     this.open = this.open === panel ? null : panel;
     sheet.hidden = !this.open;
     if (this.open) {
       sheet.querySelector('h2')!.textContent = PANELS[this.open].title;
       this.cache.delete('sheet'); sheet.querySelector<HTMLElement>('.sheet-body')!.scrollTop = 0;
-      PANELS[this.open].onOpen?.(this.context(now));
+      PANELS[this.open].onOpen?.(this.context(at));
       this.host.changed();
     }
-    this.update(now);
+    this.update(at);
     if (this.open) sheet.querySelector<HTMLElement>('.close')!.focus();
   }
 
   private onClick(e: Event): void {
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
     if (!target || (target as HTMLButtonElement).disabled) return;
-    const s = this.state, now = Date.now(), action = target.dataset.action ?? '';
+    const s = this.state, at = now(), action = target.dataset.action ?? '';
     switch (action) {
       case 'zoom-in': this.host.zoom(1); return;
       case 'zoom-out': this.host.zoom(-1); return;
@@ -146,9 +147,9 @@ export class Hud {
       case 'battle-skip': this.host.skipBattle(); return;
       case 'collect': { const got = collectTax(s); if (got) this.toast(`Đã thu ${num(got)} vàng vào ngân khố`); break; }
       case 'collect-eggs': { const got = collectEggs(s); if (got) this.toast(`Đã nhặt ${got} quả trứng vào kho đồ`); break; }
-      default: if (this.open) PANELS[this.open].actions?.[action]?.(target, this.context(now));
+      default: if (this.open) PANELS[this.open].actions?.[action]?.(target, this.context(at));
     }
     this.host.changed();
-    this.update(Date.now());
+    this.update(now());
   }
 }

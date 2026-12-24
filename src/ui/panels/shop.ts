@@ -1,4 +1,4 @@
-import { buyPremium, premiumBlocker } from '../../game/city';
+import { premiumBlocker } from '../../game/city';
 import { ANIMALS, FARM_LIMITS, ITEMS, PREMIUM_SHOP, SELL_PRICES, type AnimalKind } from '../../game/data';
 import { buyAnimal, buyBlocker, countOf, sellProduce } from '../../game/farm';
 import { icon } from '../icons';
@@ -7,6 +7,7 @@ import type { PanelDef } from './types';
 
 export const shopPanel: PanelDef = {
   title: 'Cửa hàng',
+  onOpen: (c) => c.host.refreshWallet(), // gifts may have arrived since the game was opened
   render({ state: s, assets }) {
     const row = (kind: AnimalKind) => {
       const def = ANIMALS[kind], blocker = buyBlocker(s, kind);
@@ -29,7 +30,7 @@ export const shopPanel: PanelDef = {
   },
   actions: {
     buy: (el, c) => { const kind = el.dataset.kind as AnimalKind; if (buyAnimal(c.state, kind)) c.toast(`Đã mua 1 ${ANIMALS[kind].name.toLowerCase()}`); },
-    'buy-premium': (el, c) => { const item = el.dataset.item ?? ''; if (buyPremium(c.state, item)) c.toast(`Đã mua 1 ${ITEMS[item].name}`); },
+    'buy-premium': (el, c) => { void c.host.buyPremium(el.dataset.item ?? ''); },
     'sell-produce': (el, c) => { const got = sellProduce(c.state, el.dataset.item ?? ''); if (got) c.toast(`Bán được ${num(got)} vàng`); },
   },
 };

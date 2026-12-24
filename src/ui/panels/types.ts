@@ -18,6 +18,11 @@ export interface HostActions {
   startRaid(): void;
   skipBattle(): void;
   logout(): void;
+  /** These three go to the server, which owns Kim ngân and the banner. Each shows its own result or error. */
+  buyPremium(item: string): Promise<void>;
+  /** Resolves true when the banner was set. */
+  chooseIdentity(pick: Identity): Promise<boolean>;
+  refreshWallet(): void;
 }
 
 /** Small bits of view state the panels share. */
