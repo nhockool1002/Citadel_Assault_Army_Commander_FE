@@ -1,8 +1,15 @@
-import type { Assets } from '../engine/assets';
 import type { IsoGrid } from '../engine/iso';
-import type { Citizen } from '../world/citizens';
-import { drawCharacter } from './characters';
 import { isInFront, type SceneObject } from './scene';
+
+/** Anything that stands on the ground and moves: drawn with its feet at the projected (x, y). */
+export interface Actor {
+  x: number;
+  y: number;
+  draw(g: CanvasRenderingContext2D, px: number, py: number): void;
+}
+
+/** Flat things painted straight onto the ground, under every object (crops, markers). */
+export type Decals = (g: CanvasRenderingContext2D) => void;
 
 /** Device pixels per art pixel. Whole numbers keep the pixel art crisp; fractions are for the overview. */
 const ZOOM_LEVELS = [0.5, 1, 2, 3, 4, 6];
@@ -24,7 +31,7 @@ export class Renderer {
   camY: number;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement, private readonly grid: IsoGrid, private readonly assets: Assets,
+    private readonly canvas: HTMLCanvasElement, private readonly grid: IsoGrid,
     private readonly ground: HTMLCanvasElement, private readonly objects: SceneObject[],
   ) {
     this.view = canvas.getContext('2d')!;
@@ -59,7 +66,7 @@ export class Renderer {
     this.pan(0, 0);
   }
 
-  render(time: number, citizens: Citizen[]): void {
+  render(time: number, actors: Actor[], decals?: Decals): void {
     const { view, canvas } = this, zoom = this.zoom;
     view.setTransform(1, 0, 0, 1, 0, 0);
     if (zoom >= 1) {
@@ -68,14 +75,14 @@ export class Renderer {
       const ox = Math.round(this.camX - w / 2), oy = Math.round(this.camY - h / 2), g = this.frame;
       g.setTransform(1, 0, 0, 1, 0, 0); this.sky(g, w, h);
       g.setTransform(1, 0, 0, 1, -ox, -oy); g.imageSmoothingEnabled = false;
-      this.scene(g, time, citizens, [ox, oy, ox + w, oy + h]);
+      this.scene(g, time, actors, decals, [ox, oy, ox + w, oy + h]);
       view.imageSmoothingEnabled = false; view.drawImage(this.buffer, 0, 0, w * zoom, h * zoom);
     } else {
       this.sky(view, canvas.width, canvas.height);
       view.setTransform(zoom, 0, 0, zoom, canvas.width / 2 - this.camX * zoom, canvas.height / 2 - this.camY * zoom);
       view.imageSmoothingEnabled = true;
       const hw = canvas.width / 2 / zoom, hh = canvas.height / 2 / zoom;
-      this.scene(view, time, citizens, [this.camX - hw, this.camY - hh, this.camX + hw, this.camY + hh]);
+      this.scene(view, time, actors, decals, [this.camX - hw, this.camY - hh, this.camX + hw, this.camY + hh]);
     }
   }
 
@@ -85,10 +92,11 @@ export class Renderer {
     g.fillStyle = gradient; g.fillRect(0, 0, w, h);
   }
 
-  private scene(g: CanvasRenderingContext2D, time: number, citizens: Citizen[], rect: [number, number, number, number]): void {
+  private scene(g: CanvasRenderingContext2D, time: number, actors: Actor[], decals: Decals | undefined, rect: [number, number, number, number]): void {
     const [left, top, right, bottom] = rect, { grid } = this;
     const sx = Math.max(0, Math.floor(left)), sy = Math.max(0, Math.floor(top)), ex = Math.min(grid.width, Math.ceil(right)), ey = Math.min(grid.height, Math.ceil(bottom));
     if (ex > sx && ey > sy) g.drawImage(this.ground, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
+    decals?.(g);
     const gust = 0.62 + 0.26 * Math.sin(time * 0.45) + 0.12 * Math.sin(time * 1.7 + 2);
     const draw = (o: SceneObject) => {
       if (!o.sway) { g.drawImage(o.def.image, o.box[0], o.box[1]); return; }
@@ -100,12 +108,12 @@ export class Renderer {
       draw(o);
     }
     // Characters go on top, then anything standing in front of them is redrawn inside their box.
-    const sorted = [...citizens].sort((a, b) => a.x + a.y - (b.x + b.y));
+    const sorted = [...actors].sort((a, b) => a.x + a.y - (b.x + b.y));
     for (const c of sorted) {
       const p = grid.project(c.x, c.y), px = Math.round(p.x), py = Math.round(p.y);
       const x0 = px - 26, y0 = py - 54, x1 = px + 26, y1 = py + 6;
       if (x1 < left || x0 > right || y1 < top || y0 > bottom) continue;
-      drawCharacter(g, this.assets.chars, px, py, { variant: c.variant, dir: c.dir, moving: c.moving, phase: c.phase });
+      c.draw(g, px, py);
       let clipped = false;
       for (const o of this.objects) {
         if (o.box[2] < x0 || o.box[0] > x1 || o.box[3] < y0 || o.box[1] > y1 || !isInFront(o, c.x, c.y)) continue;

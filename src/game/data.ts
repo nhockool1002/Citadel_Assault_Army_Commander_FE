@@ -58,3 +58,55 @@ export function rewardLabel(reward: Reward): string {
   if (reward.kind === 'resource') return `${reward.amount} ${RESOURCES[reward.id].name.toLowerCase()}`;
   return `${reward.amount} × ${ITEMS[reward.id].name}`;
 }
+
+/* ---------- Farm: livestock, poultry and crops ---------- */
+export type AnimalKind = 'chicken' | 'duck' | 'goose' | 'pig' | 'goat' | 'cow' | 'buffalo';
+export type CropKind = 'rice' | 'corn' | 'cabbage' | 'sweet_potato';
+
+export interface AnimalDef {
+  name: string;
+  type: 'poultry' | 'livestock';
+  /** Shop price in gold. */
+  price: number;
+  /** Food eaten per hour. Without food an animal neither grows nor lays. */
+  feedPerHour: number;
+  /** Poultry: the egg item it lays and how often. */
+  egg?: { item: string; everyMin: number };
+  /** Livestock: weight when bought, weight when full-grown, growth and the price paid per kg. */
+  weight?: { startKg: number; maxKg: number; kgPerHour: number; goldPerKg: number };
+}
+
+export const ANIMALS: Record<AnimalKind, AnimalDef> = {
+  chicken: { name: 'Gà', type: 'poultry', price: 30, feedPerHour: 2, egg: { item: 'egg_chicken', everyMin: 20 } },
+  duck: { name: 'Vịt', type: 'poultry', price: 40, feedPerHour: 2.5, egg: { item: 'egg_duck', everyMin: 25 } },
+  goose: { name: 'Ngỗng', type: 'poultry', price: 70, feedPerHour: 4, egg: { item: 'egg_goose', everyMin: 45 } },
+  pig: { name: 'Lợn', type: 'livestock', price: 120, feedPerHour: 8, weight: { startKg: 20, maxKg: 110, kgPerHour: 6, goldPerKg: 3 } },
+  goat: { name: 'Dê', type: 'livestock', price: 150, feedPerHour: 5, weight: { startKg: 15, maxKg: 60, kgPerHour: 3, goldPerKg: 5 } },
+  cow: { name: 'Bò', type: 'livestock', price: 400, feedPerHour: 12, weight: { startKg: 80, maxKg: 450, kgPerHour: 12, goldPerKg: 2.5 } },
+  buffalo: { name: 'Trâu', type: 'livestock', price: 480, feedPerHour: 14, weight: { startKg: 90, maxKg: 550, kgPerHour: 12, goldPerKg: 2.4 } },
+};
+
+export const CROPS: Record<CropKind, { name: string; seedPrice: number; growMin: number; food: number }> = {
+  cabbage: { name: 'Rau cải', seedPrice: 4, growMin: 15, food: 18 },
+  rice: { name: 'Lúa', seedPrice: 5, growMin: 30, food: 40 },
+  corn: { name: 'Ngô', seedPrice: 8, growMin: 45, food: 70 },
+  sweet_potato: { name: 'Khoai lang', seedPrice: 6, growMin: 60, food: 100 },
+};
+
+/** Gold paid by the shop for one of each farm product. */
+export const SELL_PRICES: Record<string, number> = { egg_chicken: 3, egg_duck: 4, egg_goose: 8 };
+
+export const FARM_LIMITS = { poultry: 8, livestock: 4, plots: 6, eggsPerBird: 5 };
+/** A bird sold back to the shop fetches this share of its price. */
+export const POULTRY_RESALE = 0.5;
+
+Object.assign(ITEMS, {
+  egg_chicken: { name: 'Trứng gà', icon: 'egg', description: 'Bán ở cửa hàng lấy 3 vàng mỗi quả.' },
+  egg_duck: { name: 'Trứng vịt', icon: 'egg', description: 'Bán ở cửa hàng lấy 4 vàng mỗi quả.' },
+  egg_goose: { name: 'Trứng ngỗng', icon: 'egg', description: 'Bán ở cửa hàng lấy 8 vàng mỗi quả.' },
+});
+
+DAILY_QUESTS.push(
+  { id: 'buy_animal', title: 'Mua 1 vật nuôi ở cửa hàng', target: 1, source: { counter: 'buyAnimal' }, reward: { kind: 'resource', id: 'food', amount: 60 } },
+  { id: 'collect_eggs_5', title: 'Nhặt 5 quả trứng', target: 5, source: { counter: 'eggsCollected' }, reward: { kind: 'gold', amount: 40 } },
+);

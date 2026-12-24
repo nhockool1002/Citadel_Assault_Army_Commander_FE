@@ -24,9 +24,20 @@ export interface CharAtlasDef {
   index: Record<string, number[]>;
 }
 
+/** A grid atlas: one row per kind, one column per frame or growth stage. */
+export interface GridAtlas {
+  image: HTMLImageElement;
+  url: string;
+  cell: [number, number];
+  rows: string[];
+  /** Row of pixels the sprite stands on. */
+  baseY: number;
+}
+
 export interface Assets {
   sprites: Record<string, SpriteDef & { image: HTMLImageElement }>;
   chars: CharAtlasDef & { image: HTMLImageElement };
+  farm: { animals: GridAtlas; crops: GridAtlas };
 }
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
@@ -47,19 +58,28 @@ async function loadJson<T>(url: string): Promise<T> {
 }
 
 export async function loadAssets(only?: readonly string[]): Promise<Assets> {
-  const [manifest, charDef] = await Promise.all([
+  type FarmDef = { animals: { cell: [number, number]; footY: number; rows: string[] }; crops: { cell: [number, number]; rootY: number; rows: string[] } };
+  const [manifest, charDef, farmDef] = await Promise.all([
     loadJson<Record<string, SpriteDef>>(`${BASE}sprites/sprites.json`),
     loadJson<CharAtlasDef>(`${BASE}characters/chars.json`),
+    loadJson<FarmDef>(`${BASE}farm/farm.json`),
   ]);
   const names = only ?? Object.keys(manifest);
   const sprites: Assets['sprites'] = {};
-  const [charImage] = await Promise.all([
-    loadImage(`${BASE}characters/chars.png`),
+  const animalsUrl = `${BASE}farm/animals.png`, cropsUrl = `${BASE}farm/crops.png`;
+  const [charImage, animalsImage, cropsImage] = await Promise.all([
+    loadImage(`${BASE}characters/chars.png`), loadImage(animalsUrl), loadImage(cropsUrl),
     ...names.map(async (name) => {
       const def = manifest[name];
       if (!def) throw new Error(`Không có sprite "${name}" trong sprites.json`);
       sprites[name] = { ...def, image: await loadImage(`${BASE}sprites/${def.file}`) };
     }),
   ]);
-  return { sprites, chars: { ...charDef, image: charImage } };
+  return {
+    sprites, chars: { ...charDef, image: charImage },
+    farm: {
+      animals: { image: animalsImage, url: animalsUrl, cell: farmDef.animals.cell, rows: farmDef.animals.rows, baseY: farmDef.animals.footY },
+      crops: { image: cropsImage, url: cropsUrl, cell: farmDef.crops.cell, rows: farmDef.crops.rows, baseY: farmDef.crops.rootY },
+    },
+  };
 }

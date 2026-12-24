@@ -19,6 +19,9 @@ const MAPS: Record<string, string> = {
   seed: '....e....|...eee...|....e.e..|..e.e....|...ee....|..kkkkk..|.kbbbbbk.|.kbnbnbk.|..kkkkk..',
   fish: '.........|..kkkk..k|.kttttkkt|kttwtttkt|ktkttttt.|ktttttkkt|.kttttk.k|..kkkk...|.........',
   hide: 'k.kkkkk.k|kkbbbbbkk|.kbnnnbk.|.kbnnnbk.|kkbnnnbkk|kbbnnnbbk|.kbnnnbk.|kkbbbbbkk|k.kkkkk.k',
+  egg: '.........|...kkk...|..kwwwk..|.kwwwwwk.|.kwwwwwk.|kwwwwwwwk|kwwwwwwwk|.kwwwwwk.|..kkkkk..',
+  barn: '....k....|...krk...|..krrrk..|.krrrrrk.|krrrrrrrk|kwkkkkkwk|kwkbbbkwk|kwkbbbkwk|kkkkkkkkk',
+  shop: 'kkkkkkkkk|krwrwrwrk|krwrwrwrk|.kkkkkkk.|.kbbbbbk.|.kbnnnbk.|.kbnnnbk.|.kbbbbbk.|.kkkkkkk.',
   flag: 'kk.......|kkrrrrr..|kkrryrrrr|kkrrrrrr.|kkrrrr...|kk.......|kk.......|kk.......|kk.......',
 };
 

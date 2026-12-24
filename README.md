@@ -46,9 +46,11 @@ Quy ước để mã luôn chạy được ở mọi nơi:
 - **Kho đồ** đóng mở được, 16 ô, chạm để xem mô tả.
 - **Nhiệm vụ hằng ngày** có tiến độ và nút nhận thưởng, làm mới lúc 00:00.
 - **Sổ ngân khố:** số dư, thuế chờ thu, bảng thu nhập theo nghề.
+- **Trang trại:** khu chăn nuôi có rào và sáu ô ruộng ở góc tây bắc thành. Gia cầm (gà, vịt, ngỗng) đẻ trứng để nhặt; gia súc (lợn, dê, bò, trâu) lớn dần và bán theo kg; bốn loại cây (rau cải, lúa, ngô, khoai lang) gieo rồi thu hoạch thành lương thực. Vật nuôi ăn lương thực; hết lương thực thì ngừng lớn và ngừng đẻ.
+- **Cửa hàng:** nơi duy nhất mua vật nuôi, và là nơi bán trứng.
 - Lưu cục bộ qua lớp nền tảng (`localStorage` trên web, Preferences trên native) cho tới khi có backend.
 
-Chưa có: xây dựng, luyện binh, công thành, backend. Nút "Xây dựng" đang khoá.
+Chưa có: xây dựng, luyện binh, công thành, backend.
 
 ## Cấu trúc
 
@@ -60,10 +62,11 @@ src/
   game/     dữ liệu game, trạng thái và luật kinh tế (hàm thuần, nhận thời gian từ ngoài), lưu trữ
   platform/ lớp trừu tượng nền tảng: web và Capacitor (Android, iOS)
   ui/       HUD, các bảng, biểu tượng pixel
-tests/      kiểm thử cho game/state.ts
+tests/      kiểm thử cho game/state.ts và game/farm.ts
 public/assets/
   sprites/     58 sprite: nhà, tường, cổng, cây, đạo cụ, khí cụ công thành, thuyền + sprites.json
   characters/  chars.png: 27 bộ trang phục × 8 hướng × 8 khung hình + chars.json
+  farm/        animals.png: 7 loài × 2 khung hình; crops.png: 4 loại cây × 3 giai đoạn; farm.json
 tools/      script dựng lại tài nguyên
 prototype/  bản dựng thử trận công thành (một file HTML), giữ làm tham khảo
 ```
@@ -82,6 +85,12 @@ Hai quy ước đáng nhớ:
   ```
 
 - **Nhà, tường, cây, khí cụ** (`public/assets/sprites/`): xuất từ mã vẽ trong `prototype/index.html` bằng `tools/export_sprites.py` (cần Playwright và một máy chủ tĩnh ở cổng 8765 phục vụ thư mục gốc repo). Mỗi mục trong `sprites.json` ghi kích thước ảnh, điểm neo `ax, ay` so với góc xa của chân đế, và chân đế `fw × fh` tính theo ô.
+
+- **Vật nuôi và cây trồng** (`public/assets/farm/`): vẽ hoàn toàn bằng mã trong `tools/bake_farm.py`, không dùng ảnh ngoài. Thêm loài mới là thêm một hàm vẽ và một dòng trong danh sách.
+
+  ```bash
+  python3 tools/bake_farm.py public/assets/farm   # cần Pillow
+  ```
 
 - **Lính:** lính thủ thành là biến thể 24, lính địch 25, tướng địch 26 trong `chars.png`. Giáo, khiên, cung được vẽ chồng bằng mã trong `src/render/characters.ts`.
 

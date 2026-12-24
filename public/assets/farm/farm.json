@@ -1,0 +1,33 @@
+{
+ "animals": {
+  "cell": [
+   34,
+   24
+  ],
+  "footY": 22,
+  "frames": 2,
+  "rows": [
+   "chicken",
+   "duck",
+   "goose",
+   "pig",
+   "goat",
+   "cow",
+   "buffalo"
+  ]
+ },
+ "crops": {
+  "cell": [
+   16,
+   16
+  ],
+  "rootY": 14,
+  "stages": 3,
+  "rows": [
+   "rice",
+   "corn",
+   "cabbage",
+   "sweet_potato"
+  ]
+ }
+}

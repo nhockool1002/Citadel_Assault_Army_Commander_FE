@@ -1,3 +1,4 @@
+import { createFarm, tickFarm, type FarmState } from './farm';
 import { DAILY_QUESTS, HOUSE_CAPACITY, JOBS, NEWBIE_SHIELD_MS, OFFLINE_CAP_MS, RESOURCES, TAX_STORE_CAP, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
 
 /**
@@ -19,6 +20,7 @@ export interface GameState {
   houses: number;
   inventory: Record<string, number>;
   daily: { date: string; counters: Record<string, number>; claimed: string[] };
+  farm: FarmState;
 }
 
 export const dayKey = (now: number): string => {
@@ -33,6 +35,7 @@ export function createInitialState(now: number): GameState {
     jobs: { fisher: 3, farmer: 3, hunter: 2 }, houses: 3,
     inventory: { speedup_5m: 2, repair_kit: 1, seed_bag: 3, fish_basket: 2, hide: 4, banner: 1 },
     daily: { date: dayKey(now), counters: {}, claimed: [] },
+    farm: createFarm(),
   };
 }
 
@@ -50,6 +53,7 @@ export function tick(s: GameState, now: number): void {
   if (minutes <= 0) return;
   s.pendingTax = Math.min(TAX_STORE_CAP, s.pendingTax + taxPerMinute(s) * minutes);
   s.resources.food = Math.min(RESOURCES.food.cap, s.resources.food + foodPerMinute(s) * minutes);
+  tickFarm(s, minutes);
 }
 
 export function bump(s: GameState, counter: string, amount = 1): void {

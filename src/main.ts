@@ -9,12 +9,15 @@ import { population, tick } from './game/state';
 import { loadState, saveState } from './game/storage';
 import { getPlatform } from './platform';
 import { buildGround } from './render/ground';
+import { drawCharacter } from './render/characters';
+import { drawAnimal, drawCrops } from './render/farm';
 import { attachInput } from './render/input';
-import { Renderer } from './render/renderer';
+import { Renderer, type Actor } from './render/renderer';
 import { buildScene } from './render/scene';
 import { Hud } from './ui/hud';
 import { buildWalkGrid, Citizens } from './world/citizens';
 import { createStarterCity } from './world/city';
+import { Herd } from './world/herd';
 
 async function start(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -34,13 +37,16 @@ async function start(): Promise<void> {
   const citizens = new Citizens(city.size, buildWalkGrid(city, objects), assets.chars, mulberry32(99));
   citizens.spawn(population(state));
 
-  const renderer = new Renderer(canvas, grid, assets, ground, objects);
+  const herd = new Herd(city.farm.pasture, mulberry32(7));
+  herd.sync(state.farm.animals);
+
+  const renderer = new Renderer(canvas, grid, ground, objects);
   renderer.resize();
   renderer.lookAt(17, 17);
   attachInput(canvas, renderer);
   window.addEventListener('resize', () => renderer.resize());
 
-  const hud = new Hud(document.getElementById('hud')!, state, { zoom: (steps) => renderer.zoomBy(steps), changed: save });
+  const hud = new Hud(document.getElementById('hud')!, state, assets.farm, { zoom: (steps) => renderer.zoomBy(steps), changed: () => { herd.sync(state.farm.animals); save(); } });
   document.getElementById('boot')?.remove();
 
   window.setInterval(() => { const now = Date.now(); tick(state, now); hud.update(now); }, 1000);
@@ -52,9 +58,13 @@ async function start(): Promise<void> {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now(), time = 0;
   const frame = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!still) { time += dt; citizens.update(dt); }
-    renderer.render(time, citizens.list);
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // the first frame's timestamp can predate `last`
+    if (!still) { time += dt; citizens.update(dt); herd.update(dt); }
+    const actors: Actor[] = [];
+    for (const c of citizens.list) actors.push({ x: c.x, y: c.y, draw: (g, px, py) => drawCharacter(g, assets.chars, px, py, { variant: c.variant, dir: c.dir, moving: c.moving, phase: c.phase }) });
+    for (const a of herd.list) actors.push({ x: a.x, y: a.y, draw: (g, px, py) => drawAnimal(g, assets.farm.animals, px, py, a.kind, a.moving ? Math.floor(a.phase) & 1 : 0, a.facingLeft) });
+    const clock = Date.now();
+    renderer.render(time, actors, (g) => drawCrops(g, grid, assets.farm.crops, state.farm.plots, city.farm.plots, clock));
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
