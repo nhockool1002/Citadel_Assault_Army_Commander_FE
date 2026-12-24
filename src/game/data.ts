@@ -8,7 +8,9 @@ import buildingsJson from '../data/buildings.json';
 import constantsJson from '../data/constants.json';
 import cropsJson from '../data/crops.json';
 import itemsJson from '../data/items.json';
+import coloursJson from '../data/colours.json';
 import jobsJson from '../data/jobs.json';
+import landsJson from '../data/lands.json';
 import playerJson from '../data/player.json';
 import questsJson from '../data/quests.json';
 import raidsJson from '../data/raids.json';
@@ -20,8 +22,10 @@ export type ResourceId = 'food' | 'wood' | 'stone';
 export type JobId = 'fisher' | 'farmer' | 'hunter' | 'lumberjack' | 'mason';
 export type AnimalKind = 'chicken' | 'duck' | 'goose' | 'pig' | 'goat' | 'cow' | 'buffalo';
 export type CropKind = 'rice' | 'corn' | 'cabbage' | 'sweet_potato';
-export type BuildingType = 'leader_hall' | 'house' | 'barracks' | 'storehouse';
-export type UnitId = 'militia' | 'spearman' | 'archer' | 'shield';
+export type BuildingType = 'leader_hall' | 'house' | 'barracks' | 'storehouse' | 'stable' | 'workshop';
+export type UnitId = 'militia' | 'spearman' | 'archer' | 'shield' | 'cavalry' | 'siege_tower' | 'cannon';
+/** How a unit fights: on foot, with a bow, mounted, or as a siege engine. */
+export type UnitKind = 'infantry' | 'ranged' | 'cavalry' | 'tower' | 'cannon';
 /** Gold plus any resources. */
 export type Cost = Partial<Record<'gold' | ResourceId, number>>;
 
@@ -62,7 +66,7 @@ export interface AnimalDef {
 export const ANIMALS = animalsJson as Record<AnimalKind, AnimalDef>;
 export const CROPS = cropsJson as Record<CropKind, { name: string; seedPrice: number; growMin: number; food: number }>;
 
-export interface BuildingLevel { cost: Cost; buildSec: number; capacity?: number; queue?: number; capMultiplier?: number }
+export interface BuildingLevel { cost: Cost; buildSec: number; capacity?: number; queue?: number; capMultiplier?: number; /** What this level gives, when it is not a number. */ note?: string }
 export interface BuildingDef {
   name: string;
   description: string;
@@ -79,18 +83,26 @@ export const BUILDING_TYPES = Object.keys(BUILDINGS) as BuildingType[];
 export interface WallLevel { material: string; cost: Cost; buildSec: number; gateHp: number; /** Share of enemy arrows that still hit a defender behind this wall. */ cover: number }
 export const WALLS = wallsJson as WallLevel[];
 
-export interface UnitDef { name: string; gear: string[]; cost: Cost; trainSec: number; hp: number; attack: number; ranged: boolean; /** Barracks level that unlocks it. */ barracks: number }
+export interface UnitDef { name: string; kind: UnitKind; gear: string[]; cost: Cost; trainSec: number; hp: number; attack: number; /** Building and level that unlock it. */ building: BuildingType; level: number }
 export const UNITS = unitsJson as Record<UnitId, UnitDef>;
 export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
 
 export interface RaidLevel { name: string; army: Partial<Record<UnitId, number>>; ram: boolean; ladders: number; loot: { gold: [number, number]; items: Record<string, number> } }
-export const RAIDS = raidsJson as unknown as { firstAfterMin: number; intervalMin: [number, number]; warnSec: number; lose: { goldShare: number; foodShare: number }; levels: RaidLevel[] };
+export const RAIDS = raidsJson as unknown as { firstAfterMin: number; postponeOnCampWinMin: number; intervalMin: [number, number]; warnSec: number; lose: { goldShare: number; foodShare: number }; levels: RaidLevel[] };
 
 /** The profile a brand-new player starts from. */
 export const NEW_PLAYER = playerJson as {
   cityName: string; shieldHours: number; treasury: number; resources: Record<ResourceId, number>; jobs: Record<JobId, number>; idle: number;
-  buildings: Array<{ type: BuildingType; level: number; x: number; y: number }>; army: Partial<Record<UnitId, number>>; inventory: Record<string, number>;
+  buildings: Array<{ type: BuildingType; level: number; x: number; y: number }>; army: Partial<Record<UnitId, number>>; inventory: Record<string, number>; colours: { flag: string; uniform: string };
 };
+
+/** Each step pushes the walls out to this many extra tiles, once the city meets the conditions. */
+export interface LandStep { tiles: number; cost: Cost; /** Gold the treasury must hold (the cost is paid out of it). */ treasury: number; hall: number; barracks: number }
+export const LANDS = landsJson as LandStep[];
+
+export interface ColourDef { id: string; name: string; hex: string }
+export const COLOURS = coloursJson as ColourDef[];
+export const colourHex = (id: string): string => (COLOURS.find((c) => c.id === id) ?? COLOURS[0]).hex;
 
 export const CONSTANTS = constantsJson;
 export const TAX_STORE_CAP = CONSTANTS.taxStoreCap;

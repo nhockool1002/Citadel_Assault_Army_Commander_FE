@@ -19,6 +19,12 @@ export function charSprite(chars: Assets['chars'], variant: number): string {
   return `<span class="sprite" style="width:${chars.cell}px;height:${chars.cell}px;background-image:url('${chars.image.src}');background-position:-${x}px -${y}px"></span>`;
 }
 
+/** One of the player's own soldiers, in the chosen uniform colour. */
+export function soldierSprite(chars: Assets['chars']): string {
+  if (!chars.player) return charSprite(chars, 24);
+  return `<span class="sprite" style="width:${chars.cell}px;height:${chars.cell}px;background-image:url('${chars.player.src}');background-position:0 0"></span>`;
+}
+
 /** A building sprite as a small thumbnail. */
 export const thumb = (assets: Assets, name: string): string => {
   const s = assets.sprites[name];

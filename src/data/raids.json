@@ -1,75 +1,76 @@
 {
-  "firstAfterMin": 10,
-  "intervalMin": [
-    20,
-    40
-  ],
-  "warnSec": 60,
-  "lose": {
-    "goldShare": 0.2,
-    "foodShare": 0.2
-  },
-  "levels": [
-    {
-      "name": "Toán cướp",
-      "army": {
-        "militia": 8,
-        "archer": 1
-      },
-      "ram": false,
-      "ladders": 1,
-      "loot": {
-        "gold": [
-          60,
-          120
-        ],
-        "items": {
-          "hide": 1,
-          "fish_basket": 1
-        }
-      }
-    },
-    {
-      "name": "Bọn thảo khấu",
-      "army": {
-        "militia": 19,
-        "spearman": 11,
-        "archer": 7
-      },
-      "ram": true,
-      "ladders": 2,
-      "loot": {
-        "gold": [
-          180,
-          320
-        ],
-        "items": {
-          "hide": 2,
-          "repair_kit": 1
-        }
-      }
-    },
-    {
-      "name": "Quân phản loạn",
-      "army": {
-        "militia": 26,
-        "spearman": 26,
-        "archer": 16,
-        "shield": 12
-      },
-      "ram": true,
-      "ladders": 3,
-      "loot": {
-        "gold": [
-          450,
-          800
-        ],
-        "items": {
-          "speedup_5m": 2,
-          "repair_kit": 1
-        }
-      }
+ "firstAfterMin": 5,
+ "intervalMin": [
+  20,
+  40
+ ],
+ "warnSec": 60,
+ "lose": {
+  "goldShare": 0.2,
+  "foodShare": 0.2
+ },
+ "levels": [
+  {
+   "name": "Toán cướp",
+   "army": {
+    "militia": 5,
+    "archer": 1
+   },
+   "ram": false,
+   "ladders": 1,
+   "loot": {
+    "gold": [
+     60,
+     120
+    ],
+    "items": {
+     "hide": 1,
+     "fish_basket": 1
     }
-  ],
-  "_note": "Quân bot được chỉnh để đội thủ thành tham chiếu thắng khoảng 70%: cấp 1 = 4 dân binh; cấp 2 = 6 dân binh, 6 giáo, 4 cung; cấp 3 = 6 dân binh, 10 giáo, 8 cung, 6 khiên."
+   }
+  },
+  {
+   "name": "Bọn thảo khấu",
+   "army": {
+    "militia": 13,
+    "spearman": 8,
+    "archer": 7
+   },
+   "ram": true,
+   "ladders": 2,
+   "loot": {
+    "gold": [
+     180,
+     320
+    ],
+    "items": {
+     "hide": 2,
+     "repair_kit": 1
+    }
+   }
+  },
+  {
+   "name": "Quân phản loạn",
+   "army": {
+    "militia": 22,
+    "spearman": 22,
+    "archer": 13,
+    "shield": 10
+   },
+   "ram": true,
+   "ladders": 3,
+   "loot": {
+    "gold": [
+     450,
+     800
+    ],
+    "items": {
+     "speedup_5m": 2,
+     "repair_kit": 1
+    }
+   }
+  }
+ ],
+ "_note": "Bot chủ động công thành, nhưng không bao giờ trước khi hết khiên tân thủ. Quân bot được chỉnh bằng tools/balance.ts để đội thủ thành tham chiếu thắng khoảng 70%.",
+ "postponeOnCampWinMin": 15
 }

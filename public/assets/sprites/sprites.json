@@ -578,5 +578,25 @@
   "ay": -137,
   "fw": 0,
   "fh": 0
+ },
+ "cannon_sw": {
+  "file": "siege/cannon_sw.png",
+  "category": "siege",
+  "w": 40,
+  "h": 30,
+  "ax": -20,
+  "ay": -11,
+  "fw": 0.8,
+  "fh": 0.8
+ },
+ "cannon_ne": {
+  "file": "siege/cannon_ne.png",
+  "category": "siege",
+  "w": 40,
+  "h": 30,
+  "ax": -20,
+  "ay": -11,
+  "fw": 0.8,
+  "fh": 0.8
  }
 }

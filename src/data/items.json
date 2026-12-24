@@ -1,11 +1,47 @@
 {
-  "speedup_5m": { "name": "Lệnh tăng tốc 5 phút", "icon": "hourglass", "description": "Rút ngắn 5 phút cho một công trình đang xây hoặc một đợt luyện binh." },
-  "repair_kit": { "name": "Bộ sửa tường", "icon": "hammer", "description": "Sửa cổng thành về nguyên vẹn ngay lập tức." },
-  "seed_bag": { "name": "Túi hạt giống", "icon": "seed", "description": "Tăng sản lượng trồng trọt trong 1 giờ." },
-  "fish_basket": { "name": "Giỏ cá", "icon": "fish", "description": "Đổi lấy 20 lương thực." },
-  "hide": { "name": "Da thú", "icon": "hide", "description": "Nguyên liệu làm giáp nhẹ cho binh lính." },
-  "banner": { "name": "Cờ hiệu", "icon": "flag", "description": "Cắm ở cổng thành. Sau này dùng để đổi màu cờ của bạn." },
-  "egg_chicken": { "name": "Trứng gà", "icon": "egg", "description": "Bán ở cửa hàng lấy 3 vàng mỗi quả." },
-  "egg_duck": { "name": "Trứng vịt", "icon": "egg", "description": "Bán ở cửa hàng lấy 4 vàng mỗi quả." },
-  "egg_goose": { "name": "Trứng ngỗng", "icon": "egg", "description": "Bán ở cửa hàng lấy 8 vàng mỗi quả." }
+ "speedup_5m": {
+  "name": "Lệnh tăng tốc 5 phút",
+  "icon": "hourglass",
+  "description": "Rút ngắn 5 phút cho một công trình đang xây hoặc một đợt luyện binh."
+ },
+ "repair_kit": {
+  "name": "Bộ sửa tường",
+  "icon": "hammer",
+  "description": "Sửa cổng thành về nguyên vẹn ngay lập tức."
+ },
+ "seed_bag": {
+  "name": "Túi hạt giống",
+  "icon": "seed",
+  "description": "Tăng sản lượng trồng trọt trong 1 giờ."
+ },
+ "fish_basket": {
+  "name": "Giỏ cá",
+  "icon": "fish",
+  "description": "Đổi lấy 20 lương thực."
+ },
+ "hide": {
+  "name": "Da thú",
+  "icon": "hide",
+  "description": "Nguyên liệu làm giáp nhẹ cho binh lính."
+ },
+ "banner": {
+  "name": "Cờ hiệu",
+  "icon": "flag",
+  "description": "Cờ hiệu của thành. Đổi màu cờ và quân phục ở bảng Thành (chạm vào tên thành)."
+ },
+ "egg_chicken": {
+  "name": "Trứng gà",
+  "icon": "egg",
+  "description": "Bán ở cửa hàng lấy 3 vàng mỗi quả."
+ },
+ "egg_duck": {
+  "name": "Trứng vịt",
+  "icon": "egg",
+  "description": "Bán ở cửa hàng lấy 4 vàng mỗi quả."
+ },
+ "egg_goose": {
+  "name": "Trứng ngỗng",
+  "icon": "egg",
+  "description": "Bán ở cửa hàng lấy 8 vàng mỗi quả."
+ }
 }

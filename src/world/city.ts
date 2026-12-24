@@ -46,9 +46,10 @@ export const BUILDABLE: ReadonlySet<TileType> = new Set(['grass', 'dirt']);
 export const WALL_HEIGHT = 2.6;
 
 /** The empty city every new player starts with: walls, two gates, a farm quarter, a market, river and pond. */
-export function createStarterCity(seed = 1): CityLayout {
-  const size = 46, rng = mulberry32(seed);
-  const lo = 6, hi = 36;            // inside faces of the walls
+/** `expand` pushes the two landward walls out by that many tiles; the river side, roads and farm stay where they are. */
+export function createStarterCity(seed = 1, expand = 0): CityLayout {
+  const size = 46 + expand, rng = mulberry32(seed);
+  const lo = 6, hi = 36 + expand;   // inside faces of the walls
   const r0 = 19, r1 = 23, mid = 21; // the two roads cross here
   const tiles: TileType[] = new Array(size * size).fill('grass');
   const placements: Placement[] = [];
@@ -90,7 +91,7 @@ export function createStarterCity(seed = 1): CityLayout {
   // Market, well, hall forecourt
   place('umbrella', 24.4, 24.8); place('umbrella', 26, 26.4); place('umbrella', 24.4, 27.8); place('stall', 25.9, 24.3);
   place('crate', 26.8, 28.2); place('barrel', 23.6, 26.6); place('well', 17.4, 24.4);
-  place('flag_red', 26.2, 13.2); place('stone_lion', 27.6, 13.6); place('stone_lion', 30.2, 13.6);
+  place('flag_player', 26.2, 13.2); place('stone_lion', 27.6, 13.6); place('stone_lion', 30.2, 13.6);
   // Quay
   for (const x of [8, 13, 26, 31, 35]) place('tree_willow', x + 0.3, 4.1);
   place('dock', 10, 0.6); place('boat_sampan', 13.2, 1.9);
@@ -110,8 +111,9 @@ export function createStarterCity(seed = 1): CityLayout {
 
   // Wall walk: the stretch either side of the main gate first, then the side wall
   const wallSlots: WallSlot[] = [];
-  for (let d = 5.5; d < 14; d += 1.5) for (const s of [-1, 1]) wallSlots.push({ x: mid + s * d, y: hi + 1, z: WALL_HEIGHT, dir: 7 });
-  for (let d = 5.5; d < 14; d += 1.5) for (const s of [-1, 1]) wallSlots.push({ x: hi + 1, y: mid + s * d, z: WALL_HEIGHT, dir: 1 });
+  const along = (d: number, s: number) => (s > 0 ? mid + d < hi - 0.5 : mid - d > 7);
+  for (let d = 5.5; d < 14 + expand; d += 1.5) for (const s of [-1, 1]) if (along(d, s)) wallSlots.push({ x: mid + s * d, y: hi + 1, z: WALL_HEIGHT, dir: 7 });
+  for (let d = 5.5; d < 14 + expand; d += 1.5) for (const s of [-1, 1]) if (along(d, s)) wallSlots.push({ x: hi + 1, y: mid + s * d, z: WALL_HEIGHT, dir: 1 });
 
   return {
     size, tiles, placements, buildZone: { x0: lo, y0: lo, x1: hi, y1: hi }, farm: { pasture, plots }, wallSlots,

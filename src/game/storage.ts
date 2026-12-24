@@ -1,7 +1,7 @@
 import type { KeyValueStore } from '../platform';
 import { createInitialState, type GameState } from './state';
 
-const KEY = 'citadel-assault.save.v2';
+const KEY = 'citadel-assault.save.v3';
 
 /** Local save until the backend exists. Works against whatever store the platform provides. */
 export async function loadState(store: KeyValueStore, now: number): Promise<GameState> {
@@ -9,7 +9,7 @@ export async function loadState(store: KeyValueStore, now: number): Promise<Game
     const raw = await store.get(KEY);
     if (raw) {
       const saved = JSON.parse(raw) as GameState;
-      if (saved && saved.version === 2) return { ...createInitialState(now), ...saved };
+      if (saved && saved.version === 3) return { ...createInitialState(now), ...saved };
     }
   } catch { /* unreadable save: start a new city */ }
   return createInitialState(now);

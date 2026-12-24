@@ -34,9 +34,14 @@ export interface GridAtlas {
   baseY: number;
 }
 
+/** A walk strip for something ridden: frames left to right, facing right. */
+export interface MountAtlas { image: HTMLImageElement; cell: [number, number]; footY: number; frames: number }
+
 export interface Assets {
   sprites: Record<string, SpriteDef & { image: HTMLImageElement }>;
-  chars: CharAtlasDef & { image: HTMLImageElement };
+  /** `player` is the soldier block recoloured to the player's uniform; null until the colours are applied. */
+  chars: CharAtlasDef & { image: HTMLImageElement; player: HTMLImageElement | null };
+  horse: MountAtlas;
   farm: { animals: GridAtlas; crops: GridAtlas };
 }
 
@@ -59,16 +64,18 @@ async function loadJson<T>(url: string): Promise<T> {
 
 export async function loadAssets(only?: readonly string[]): Promise<Assets> {
   type FarmDef = { animals: { cell: [number, number]; footY: number; rows: string[] }; crops: { cell: [number, number]; rootY: number; rows: string[] } };
-  const [manifest, charDef, farmDef] = await Promise.all([
+  type UnitsDef = { horse: { cell: [number, number]; footY: number; frames: number } };
+  const [manifest, charDef, farmDef, unitsDef] = await Promise.all([
     loadJson<Record<string, SpriteDef>>(`${BASE}sprites/sprites.json`),
     loadJson<CharAtlasDef>(`${BASE}characters/chars.json`),
     loadJson<FarmDef>(`${BASE}farm/farm.json`),
+    loadJson<UnitsDef>(`${BASE}units/units.json`),
   ]);
   const names = only ?? Object.keys(manifest);
   const sprites: Assets['sprites'] = {};
   const animalsUrl = `${BASE}farm/animals.png`, cropsUrl = `${BASE}farm/crops.png`;
-  const [charImage, animalsImage, cropsImage] = await Promise.all([
-    loadImage(`${BASE}characters/chars.png`), loadImage(animalsUrl), loadImage(cropsUrl),
+  const [charImage, animalsImage, cropsImage, horseImage] = await Promise.all([
+    loadImage(`${BASE}characters/chars.png`), loadImage(animalsUrl), loadImage(cropsUrl), loadImage(`${BASE}units/horse.png`),
     ...names.map(async (name) => {
       const def = manifest[name];
       if (!def) throw new Error(`Không có sprite "${name}" trong sprites.json`);
@@ -76,7 +83,7 @@ export async function loadAssets(only?: readonly string[]): Promise<Assets> {
     }),
   ]);
   return {
-    sprites, chars: { ...charDef, image: charImage },
+    sprites, chars: { ...charDef, image: charImage, player: null }, horse: { ...unitsDef.horse, image: horseImage },
     farm: {
       animals: { image: animalsImage, url: animalsUrl, cell: farmDef.animals.cell, rows: farmDef.animals.rows, baseY: farmDef.animals.footY },
       crops: { image: cropsImage, url: cropsUrl, cell: farmDef.crops.cell, rows: farmDef.crops.rows, baseY: farmDef.crops.rootY },

@@ -1,0 +1,163 @@
+[
+ {
+  "id": "doi_sim",
+  "name": "Trại cướp Đồi Sim",
+  "level": 1,
+  "marchSec": 30,
+  "army": {
+   "militia": 2
+  },
+  "gateHp": 200,
+  "cover": 0.6,
+  "loot": {
+   "gold": [
+    70,
+    130
+   ],
+   "resources": {
+    "food": 40
+   },
+   "items": {
+    "hide": 1
+   }
+  },
+  "respawnMin": 10
+ },
+ {
+  "id": "ben_song",
+  "name": "Ổ cướp Bến Sông",
+  "level": 1,
+  "marchSec": 45,
+  "army": {
+   "militia": 4
+  },
+  "gateHp": 240,
+  "cover": 0.58,
+  "loot": {
+   "gold": [
+    90,
+    160
+   ],
+   "resources": {
+    "food": 30,
+    "wood": 40
+   },
+   "items": {
+    "fish_basket": 1
+   }
+  },
+  "respawnMin": 10
+ },
+ {
+  "id": "rung_tram",
+  "name": "Sơn trại Rừng Tràm",
+  "level": 2,
+  "marchSec": 60,
+  "army": {
+   "militia": 7,
+   "spearman": 4,
+   "archer": 2
+  },
+  "gateHp": 420,
+  "cover": 0.5,
+  "loot": {
+   "gold": [
+    220,
+    360
+   ],
+   "resources": {
+    "wood": 120,
+    "food": 60
+   },
+   "items": {
+    "speedup_5m": 1
+   }
+  },
+  "respawnMin": 20
+ },
+ {
+  "id": "hang_doi",
+  "name": "Sào huyệt Hang Dơi",
+  "level": 2,
+  "marchSec": 75,
+  "army": {
+   "militia": 5,
+   "spearman": 6,
+   "archer": 3
+  },
+  "gateHp": 480,
+  "cover": 0.48,
+  "loot": {
+   "gold": [
+    260,
+    420
+   ],
+   "resources": {
+    "stone": 120,
+    "food": 60
+   },
+   "items": {
+    "repair_kit": 1
+   }
+  },
+  "respawnMin": 20
+ },
+ {
+  "id": "ai_bac",
+  "name": "Đồn phản quân Ải Bắc",
+  "level": 3,
+  "marchSec": 90,
+  "army": {
+   "spearman": 9,
+   "archer": 6,
+   "shield": 4
+  },
+  "gateHp": 800,
+  "cover": 0.4,
+  "loot": {
+   "gold": [
+    600,
+    950
+   ],
+   "resources": {
+    "wood": 200,
+    "stone": 200,
+    "food": 150
+   },
+   "items": {
+    "speedup_5m": 2
+   }
+  },
+  "respawnMin": 30
+ },
+ {
+  "id": "thanh_hoang",
+  "name": "Thành hoang Cổ Lũng",
+  "level": 3,
+  "marchSec": 120,
+  "army": {
+   "spearman": 8,
+   "archer": 7,
+   "shield": 4,
+   "cavalry": 2
+  },
+  "gateHp": 1000,
+  "cover": 0.36,
+  "loot": {
+   "gold": [
+    800,
+    1300
+   ],
+   "resources": {
+    "wood": 250,
+    "stone": 300,
+    "food": 200
+   },
+   "items": {
+    "speedup_5m": 2,
+    "repair_kit": 1
+   }
+  },
+  "respawnMin": 30
+ }
+]

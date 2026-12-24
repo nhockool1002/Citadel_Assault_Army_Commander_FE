@@ -1,6 +1,9 @@
 {
-  "militia": { "name": "Dân binh", "gear": [], "cost": { "gold": 20, "food": 10 }, "trainSec": 20, "hp": 30, "attack": 4, "ranged": false, "barracks": 1 },
-  "spearman": { "name": "Giáo binh", "gear": ["spear"], "cost": { "gold": 45, "food": 20 }, "trainSec": 40, "hp": 55, "attack": 8, "ranged": false, "barracks": 1 },
-  "archer": { "name": "Cung thủ", "gear": ["bow"], "cost": { "gold": 60, "food": 20, "wood": 10 }, "trainSec": 50, "hp": 35, "attack": 7, "ranged": true, "barracks": 2 },
-  "shield": { "name": "Khiên binh", "gear": ["spear", "shield"], "cost": { "gold": 90, "food": 30, "stone": 10 }, "trainSec": 70, "hp": 90, "attack": 6, "ranged": false, "barracks": 2 }
+  "militia": { "name": "Dân binh", "kind": "infantry", "gear": [], "cost": { "gold": 20, "food": 10 }, "trainSec": 20, "hp": 30, "attack": 4, "building": "barracks", "level": 1 },
+  "spearman": { "name": "Giáo binh", "kind": "infantry", "gear": ["spear"], "cost": { "gold": 45, "food": 20 }, "trainSec": 40, "hp": 55, "attack": 8, "building": "barracks", "level": 1 },
+  "archer": { "name": "Cung thủ", "kind": "ranged", "gear": ["bow"], "cost": { "gold": 60, "food": 20, "wood": 10 }, "trainSec": 50, "hp": 35, "attack": 7, "building": "barracks", "level": 2 },
+  "shield": { "name": "Khiên binh", "kind": "infantry", "gear": ["spear", "shield"], "cost": { "gold": 90, "food": 30, "stone": 10 }, "trainSec": 70, "hp": 90, "attack": 6, "building": "barracks", "level": 2 },
+  "cavalry": { "name": "Kỵ binh", "kind": "cavalry", "gear": ["spear"], "cost": { "gold": 140, "food": 50 }, "trainSec": 90, "hp": 110, "attack": 13, "building": "stable", "level": 1 },
+  "siege_tower": { "name": "Tháp công thành", "kind": "tower", "gear": [], "cost": { "gold": 260, "wood": 180 }, "trainSec": 180, "hp": 320, "attack": 0, "building": "workshop", "level": 1 },
+  "cannon": { "name": "Pháo hồng y", "kind": "cannon", "gear": [], "cost": { "gold": 600, "wood": 120, "stone": 200 }, "trainSec": 300, "hp": 180, "attack": 40, "building": "workshop", "level": 2 }
 }

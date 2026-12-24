@@ -33,7 +33,7 @@ export class Renderer {
   camY: number;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement, private readonly grid: IsoGrid,
+    private readonly canvas: HTMLCanvasElement, private grid: IsoGrid,
     private ground: HTMLCanvasElement, private objects: SceneObject[],
   ) {
     this.view = canvas.getContext('2d')!;
@@ -70,6 +70,9 @@ export class Renderer {
 
   /** Swap in a rebuilt map (after something was built or finished). */
   setScene(ground: HTMLCanvasElement, objects: SceneObject[]): void { this.ground = ground; this.objects = objects; }
+
+  /** Show a different map altogether (a bigger city, or a camp under assault). */
+  setStage(grid: IsoGrid, ground: HTMLCanvasElement, objects: SceneObject[]): void { this.grid = grid; this.ground = ground; this.objects = objects; }
 
   /** CSS pixel on the canvas → fractional tile on the ground. */
   screenToTile(cssX: number, cssY: number): { x: number; y: number } {

@@ -1,4 +1,4 @@
-import { BUILDINGS, CONSTANTS, UNITS, UNIT_IDS, type Cost, type UnitId } from './data';
+import { BUILDINGS, CONSTANTS, UNITS, UNIT_IDS, type BuildingType, type Cost, type UnitId } from './data';
 import { bump, pay, shortfall, type GameState } from './state';
 
 export interface ArmyState {
@@ -16,7 +16,9 @@ export const createArmy = (): ArmyState => ({
 });
 
 export const armySize = (s: GameState): number => UNIT_IDS.reduce((sum, u) => sum + s.army.units[u], 0);
-export const barracksLevel = (s: GameState): number => s.buildings.find((b) => b.type === 'barracks' && !b.fresh)?.level ?? 0;
+/** Level of the player's building of a type, 0 when there is none yet. */
+export const buildingLevel = (s: GameState, type: BuildingType): number => s.buildings.find((b) => b.type === type && !b.fresh)?.level ?? 0;
+export const barracksLevel = (s: GameState): number => buildingLevel(s, 'barracks');
 export const queueCap = (s: GameState): number => { const level = barracksLevel(s); return level ? BUILDINGS.barracks.levels[level - 1].queue ?? 0 : 0; };
 
 /** A unit's fighting numbers at a training level. */
@@ -28,7 +30,8 @@ export function unitStats(unit: UnitId, level: number): { hp: number; attack: nu
 export function trainBlocker(s: GameState, unit: UnitId): string | null {
   const level = barracksLevel(s);
   if (!level) return 'Cần xây nhà luyện binh';
-  if (level < UNITS[unit].barracks) return `Cần nhà luyện binh cấp ${UNITS[unit].barracks}`;
+  const need = UNITS[unit];
+  if (buildingLevel(s, need.building) < need.level) return `Cần ${BUILDINGS[need.building].name.toLowerCase()} cấp ${need.level}`;
   if (s.army.queue.length >= queueCap(s)) return 'Hàng đợi luyện binh đã đầy';
   return shortfall(s, UNITS[unit].cost);
 }
@@ -67,7 +70,8 @@ export const upgradeCost = (s: GameState, unit: UnitId): Cost => {
 export function unitUpgradeBlocker(s: GameState, unit: UnitId): string | null {
   const level = s.army.levels[unit];
   if (level >= CONSTANTS.unitUpgrade.maxLevel) return 'Đã đạt cấp tối đa';
-  if (barracksLevel(s) <= level) return `Cần nhà luyện binh cấp ${level + 1}`;
+  const home = UNITS[unit].building;
+  if (buildingLevel(s, home) <= level) return `Cần ${BUILDINGS[home].name.toLowerCase()} cấp ${level + 1}`;
   return shortfall(s, upgradeCost(s, unit));
 }
 

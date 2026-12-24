@@ -27,7 +27,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 button:disabled { cursor: default; opacity: .55; }
 
 .topbar { display: flex; align-items: stretch; align-self: flex-start; max-width: 100%; background: var(--panel); border: 2px solid var(--line); border-left: 3px solid var(--ember); box-shadow: var(--edge); }
-.city { flex: none; display: flex; align-items: baseline; gap: 6px; padding: 0 10px; line-height: var(--bar-h); border-right: 2px solid var(--line); }
+.city { flex: none; display: flex; align-items: baseline; gap: 6px; padding: 0 10px; line-height: var(--bar-h); background: none; border: 0; border-right: 2px solid var(--line); color: inherit; font: inherit; }
 .city strong { font-weight: 700; font-size: 13px; }
 .city span { font-size: 11px; color: var(--muted); }
 .stats { display: flex; gap: 12px; min-width: 0; margin: 0; padding: 0 10px; list-style: none; overflow-x: auto; scrollbar-width: none; }
@@ -137,6 +137,14 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; }
 .verdict strong { font-size: 20px; }
 .verdict span { color: var(--muted); font-size: 13px; }
 .facts.column { flex-direction: column; gap: 6px; font-size: 14px; }
+
+button.pill { font: inherit; color: inherit; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatches button { width: 44px; height: 44px; padding: 0; background: var(--swatch); border: 2px solid var(--line); box-shadow: inset 0 -6px 0 rgba(26, 20, 32, .25); }
+.swatches button[aria-pressed="true"] { border-color: var(--gold); outline: 2px solid var(--gold); outline-offset: 2px; }
+.checks { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.checks .met { color: var(--leaf); }
+.checks .unmet { color: var(--muted); }
 
 /* Farm and shop panels */
 .sheet h3 { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--gold); }

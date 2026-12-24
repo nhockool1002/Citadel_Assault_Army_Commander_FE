@@ -1,6 +1,7 @@
 import { hash2 } from '../engine/rng';
 import { simulate, type BattleInput, type BattleResult } from '../sim/battle';
 import { RAIDS, UNIT_IDS, WALLS, type RaidLevel, type UnitId } from './data';
+import { completeExpedition } from './expedition';
 import { bump, hallLevel, housingCapacity, population, removeCitizens, type GameState } from './state';
 
 /** Bot raids: when they come, what they bring, and what a battle's outcome does to the city. */
@@ -48,6 +49,7 @@ export function battleInput(s: GameState): BattleInput {
 /** Start a raid now. Returns the simulated battle for the screen to replay; the state changes only in finishRaid. */
 export function beginRaid(s: GameState, now: number): BattleResult | null {
   if (s.raid.active) return null;
+  completeExpedition(s, now); // troops that are back by now man the walls
   const input = battleInput(s);
   s.raid.active = { input, level: raidLevelIndex(s), startedAt: now };
   return simulate(input);
@@ -80,7 +82,9 @@ export function finishRaid(s: GameState, now: number, auto = false): RaidReport 
     s.treasury -= report.penalty.gold; s.resources.food -= report.penalty.food;
   }
   const [lo, hi] = RAIDS.intervalMin;
-  s.raid = { count: s.raid.count + 1, nextAt: now + (lo + roll * (hi - lo)) * 60000, active: null, lastReport: report };
+  // The next raid never falls inside the newcomer's shield.
+  s.raid = { count: s.raid.count + 1, nextAt: Math.max(now, s.shieldUntil) + (lo + roll * (hi - lo)) * 60000, active: null, lastReport: report };
+  s.lastBattle = 'raid';
   return report;
 }
 
@@ -88,6 +92,9 @@ export function finishRaid(s: GameState, now: number, auto = false): RaidReport 
 export function settleMissedRaid(s: GameState, now: number): RaidReport | null {
   if (s.raid.active) return finishRaid(s, now, true);
   if (now - s.raid.nextAt < 120000) return null;
-  beginRaid(s, now);
-  return finishRaid(s, now, true);
+  const at = s.raid.nextAt; // fought when it fell due, with whoever was home then
+  beginRaid(s, at);
+  const report = finishRaid(s, at, true);
+  s.raid.nextAt = Math.max(s.raid.nextAt, now + RAIDS.warnSec * 2000); // no second raid the moment the player is back
+  return report;
 }

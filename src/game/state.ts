@@ -1,6 +1,7 @@
 import { completeTraining, createArmy, type ArmyState } from './army';
 import { completeConstruction, type Building } from './buildings';
 import { BUILDINGS, CONSTANTS, DAILY_QUESTS, JOBS, JOB_IDS, NEWBIE_SHIELD_MS, NEW_PLAYER, OFFLINE_CAP_MS, RAIDS, RESOURCES, RESOURCE_IDS, TAX_STORE_CAP, UNIT_IDS, WALLS, type Cost, type JobId, type QuestDef, type ResourceId, type Reward } from './data';
+import { completeExpedition, type Expedition, type ExpeditionReport } from './expedition';
 import { createFarm, tickFarm, type FarmState } from './farm';
 import type { RaidState } from './raid';
 
@@ -9,7 +10,7 @@ import type { RaidState } from './raid';
  * functions, with the clock passed in, so the same code can run on a backend unchanged.
  */
 export interface GameState {
-  version: 2;
+  version: 3;
   cityName: string;
   createdAt: number;
   shieldUntil: number;
@@ -32,6 +33,18 @@ export interface GameState {
   farm: FarmState;
   army: ArmyState;
   raid: RaidState;
+  /** Wall expansions done so far (index into the land steps). */
+  land: number;
+  colours: { flag: string; uniform: string };
+  /** Troops away attacking a camp, if any. */
+  expedition: Expedition | null;
+  /** Assaults fought so far; feeds the battle seed. */
+  expeditions: number;
+  /** Camp id → time it can be attacked again. */
+  camps: Record<string, number>;
+  expeditionReport: ExpeditionReport | null;
+  /** Which report the battle screen should show. */
+  lastBattle: 'raid' | 'expedition' | null;
 }
 
 export const dayKey = (now: number): string => {
@@ -43,7 +56,7 @@ export function createInitialState(now: number): GameState {
   const army = createArmy();
   for (const unit of UNIT_IDS) army.units[unit] = NEW_PLAYER.army[unit] ?? 0;
   return {
-    version: 2, cityName: NEW_PLAYER.cityName, createdAt: now, shieldUntil: now + NEWBIE_SHIELD_MS, lastTick: now,
+    version: 3, cityName: NEW_PLAYER.cityName, createdAt: now, shieldUntil: now + NEWBIE_SHIELD_MS, lastTick: now,
     treasury: NEW_PLAYER.treasury, pendingTax: 0, resources: { ...NEW_PLAYER.resources },
     jobs: { ...NEW_PLAYER.jobs }, idle: NEW_PLAYER.idle, growth: 0,
     buildings: NEW_PLAYER.buildings.map((b, i) => ({ id: i + 1, type: b.type, level: b.level, x: b.x, y: b.y, busyUntil: 0, fresh: false })),
@@ -52,7 +65,9 @@ export function createInitialState(now: number): GameState {
     inventory: { ...NEW_PLAYER.inventory },
     daily: { date: dayKey(now), counters: {}, claimed: [] },
     farm: createFarm(), army,
-    raid: { count: 0, nextAt: now + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
+    // Bots come on their own, but never while the newcomer's shield is up.
+    raid: { count: 0, nextAt: now + NEWBIE_SHIELD_MS + RAIDS.firstAfterMin * 60000, active: null, lastReport: null },
+    land: 0, colours: { ...NEW_PLAYER.colours }, expedition: null, expeditions: 0, camps: {}, expeditionReport: null, lastBattle: null,
   };
 }
 
@@ -104,6 +119,7 @@ export function tick(s: GameState, now: number): void {
   if (dayKey(now) !== s.daily.date) s.daily = { date: dayKey(now), counters: {}, claimed: [] };
   completeConstruction(s, now);
   completeTraining(s, now);
+  completeExpedition(s, now);
   const minutes = Math.min(Math.max(0, now - s.lastTick), OFFLINE_CAP_MS) / 60000;
   s.lastTick = now;
   if (minutes <= 0) return;

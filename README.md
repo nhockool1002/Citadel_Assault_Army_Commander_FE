@@ -63,6 +63,22 @@ Mọi con số của game nằm trong `src/data/*.json` và được gõ kiểu 
 
 Các con số cân bằng hiện là số tạm để chạy thử, chưa phải số chốt.
 
+## Chinh phạt, binh chủng mới, mở rộng thành (nhánh `feature/conquest`)
+
+- **Bot chủ động công thành**: hết khiên tân thủ 24 giờ, bot tự kéo tới theo từng đợt (`raids.json`). Trong 24 giờ đầu không có đợt nào; người chơi có thể tự "Khiêu chiến" để đánh sớm.
+- **Xuất chinh**: chọn quân, hành quân tới trại bot, đánh, mang chiến lợi phẩm về. Quân đi vắng thì không giữ thành. Danh sách trại lấy qua `src/api/` (xem dưới).
+- **Binh chủng mới** (`units.json`): kỵ binh (cần chuồng ngựa), tháp công thành và pháo hồng y (cần xưởng khí cụ).
+- **Mở rộng thành** (`lands.json`): tường lùi ra +4, +8, +12, +16 ô khi đủ cấp nhà lãnh đạo, cấp nhà luyện binh và vàng trong ngân khố.
+- **Màu cờ và quân phục** (`colours.json`): tô lại lính và cờ bằng code (`src/engine/tint.ts`), không cần thêm ảnh.
+
+### API giả lập
+
+`src/api/types.ts` là hợp đồng với backend, `src/api/mock.ts` trả dữ liệu từ `src/api/mock/*.json` kèm độ trễ như gọi mạng. Khi có backend, chỉ cần viết một bản HTTP cho `GameApi` và đổi trong `src/api/index.ts`.
+
+### Cân bằng
+
+`npx vite-node tools/balance.ts` đo tỉ lệ thắng của đội hình tham chiếu trước từng đợt bot và từng trại, kèm tỉ lệ khi người chơi yếu hơn hoặc mạnh hơn 25%. Thêm `-- --write` để lưu đội hình bot được đề xuất (mục tiêu 70%) vào JSON.
+
 ## Cấu trúc
 
 ```

@@ -6,6 +6,7 @@ import type { PanelDef } from './types';
 
 const benefit = (type: BuildingType, level: number): string => {
   const def = levelDef(type, level);
+  if (def.note) return def.note;
   if (def.capacity) return `chứa ${def.capacity} dân`;
   if (def.queue) return `luyện ${def.queue} lính cùng lúc`;
   if (def.capMultiplier) return `sức chứa kho ×${def.capMultiplier}`;

@@ -1,5 +1,6 @@
 import type { Assets } from '../engine/assets';
 import { RAIDS, RESOURCES, RESOURCE_IDS } from '../game/data';
+import type { CampDef } from '../game/expedition';
 import { collectEggs, eggsWaiting } from '../game/farm';
 import { raidTemplate } from '../game/raid';
 import { claimableQuests, collectTax, hallLevel, housingCapacity, population, shieldRemaining, taxPerMinute, type GameState } from '../game/state';
@@ -10,24 +11,25 @@ import { PANELS, type HostActions, type PanelContext, type PanelId, type UiState
 /** What the game is doing right now that the HUD should show a bar for. */
 export interface HudView {
   placing: { name: string; valid: boolean } | null;
-  battle: { name: string; attackers: number; defenders: number; gateHp: number; gateMax: number } | null;
+  /** `mine` says which side the player is on: defending the city, or attacking a camp. */
+  battle: { name: string; mine: 'defender' | 'attacker'; attackers: number; defenders: number; gateHp: number; gateMax: number } | null;
 }
 
-const DOCK: Array<[PanelId, string, string]> = [['build', 'hammer', 'Xây dựng'], ['people', 'people', 'Dân'], ['army', 'sword', 'Quân đội'], ['farm', 'barn', 'Trang trại'], ['shop', 'shop', 'Cửa hàng']];
-const QUICK: Array<[PanelId, string, string]> = [['inventory', 'bag', 'Kho đồ'], ['quests', 'scroll', 'Nhiệm vụ hằng ngày'], ['treasury', 'chest', 'Ngân khố']];
+const DOCK: Array<[PanelId, string, string]> = [['build', 'hammer', 'Xây dựng'], ['people', 'people', 'Dân'], ['army', 'sword', 'Quân đội'], ['world', 'flag', 'Xuất chinh'], ['farm', 'barn', 'Trang trại']];
+const QUICK: Array<[PanelId, string, string]> = [['shop', 'shop', 'Cửa hàng'], ['inventory', 'bag', 'Kho đồ'], ['quests', 'scroll', 'Nhiệm vụ hằng ngày'], ['treasury', 'chest', 'Ngân khố']];
 
 /** The heads-up display: resources on top, the dock at the bottom, and one sheet that holds whichever panel is open. */
 export class Hud {
   private open: PanelId | null = null;
-  private readonly ui: UiState = { selectedItem: null, selectedCrop: 'rice' };
+  private readonly ui: UiState = { selectedItem: null, selectedCrop: 'rice', picks: {} };
   private readonly cache = new Map<string, string>();
   private view: HudView = { placing: null, battle: null };
   private toastTimer = 0;
 
-  constructor(private readonly root: HTMLElement, private readonly state: GameState, private readonly assets: Assets, private readonly host: HostActions) {
+  constructor(private readonly root: HTMLElement, private readonly state: GameState, private readonly assets: Assets, private readonly host: HostActions, private readonly camps: CampDef[]) {
     root.innerHTML = `
       <header class="topbar">
-        <div class="city"><strong data-slot="cityName"></strong><span data-slot="level"></span></div>
+        <button type="button" class="city" data-action="panel" data-panel="city" title="Thành của bạn: mở rộng, màu cờ"><strong data-slot="cityName"></strong><span data-slot="level"></span></button>
         <ul class="stats" data-slot="stats" aria-label="Tài nguyên"></ul>
       </header>
       <div class="status" data-slot="status"></div>
@@ -63,13 +65,14 @@ export class Hud {
     const shield = shieldRemaining(s, now), pending = Math.floor(s.pendingTax), eggs = eggsWaiting(s), raidIn = s.raid.nextAt - now, ready = claimableQuests(s);
     this.set('status',
       (shield > 0 ? `<span class="pill shield" title="Khiên tân thủ: người chơi khác chưa tấn công được thành của bạn">${icon('shield', 14)}<span class="sr">Khiên tân thủ còn </span>${clock(shield)}</span>` : `<span class="pill danger">${icon('shield', 14)}Hết khiên</span>`) +
+      (s.expedition ? `<button type="button" class="pill" data-action="panel" data-panel="world">${icon('flag', 14)}${s.expedition.report ? 'Quân về' : 'Hành quân'} ${clock((s.expedition.report ? s.expedition.returnAt : s.expedition.arriveAt) - now)}</button>` : '') +
       (!view.battle && raidIn < RAIDS.warnSec * 1000 ? `<span class="pill danger">${icon('sword', 14)}${raidTemplate(s).name} tới sau ${clock(raidIn)}</span>` : '') +
       (pending ? `<button type="button" class="pill tax" data-action="collect">${icon('coin', 14)}Thu thuế +${num(pending)}</button>` : '') +
       (eggs ? `<button type="button" class="pill tax" data-action="collect-eggs">${icon('egg', 14)}Nhặt trứng +${eggs}</button>` : '') +
       '<span class="quick">' + QUICK.map(([panel, iconName, label]) => `<button type="button" data-action="panel" data-panel="${panel}" aria-label="${label}" title="${label}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}${panel === 'quests' && ready ? `<b class="badge">${ready}</b>` : ''}</button>`).join('') + '</span>');
     this.set('banner',
-      view.battle ? `<div class="banner battle"><strong>${view.battle.name} tấn công</strong><span>Địch <b>${view.battle.attackers}</b></span><span>Quân ta <b>${view.battle.defenders}</b></span>
-        <label>Cổng <progress max="${view.battle.gateMax}" value="${view.battle.gateHp}"></progress></label><button type="button" class="ghost" data-action="battle-skip">Bỏ qua</button></div>`
+      view.battle ? `<div class="banner battle"><strong>${view.battle.mine === 'defender' ? `${view.battle.name} tấn công` : `Công ${view.battle.name}`}</strong><span>Địch <b>${view.battle.mine === 'defender' ? view.battle.attackers : view.battle.defenders}</b></span><span>Quân ta <b>${view.battle.mine === 'defender' ? view.battle.defenders : view.battle.attackers}</b></span>
+        <label>${view.battle.mine === 'defender' ? 'Cổng' : 'Cổng trại'} <progress max="${view.battle.gateMax}" value="${view.battle.gateHp}"></progress></label><button type="button" class="ghost" data-action="battle-skip">Bỏ qua</button></div>`
       : view.placing ? `<div class="banner"><span>Đặt <b>${view.placing.name}</b>: chạm vào chỗ muốn xây. ${view.placing.valid ? 'Chỗ này xây được.' : 'Chỗ này bị vướng.'}</span>
         <button type="button" class="primary" data-action="place-confirm" ${view.placing.valid ? '' : 'disabled'}>Xây ở đây</button><button type="button" class="ghost" data-action="place-cancel">Huỷ</button></div>` : '');
     this.set('dock', DOCK.map(([panel, iconName, label]) => `<button type="button" data-action="panel" data-panel="${panel}" aria-expanded="${this.open === panel}">${icon(iconName, 18)}<span>${label}</span></button>`).join(''));
@@ -92,7 +95,7 @@ export class Hud {
   }
 
   private context(now: number): PanelContext {
-    return { state: this.state, now, assets: this.assets, ui: this.ui, host: this.host, toast: (m) => this.toast(m), open: (p) => this.openPanel(p), close: () => { this.closePanel(); } };
+    return { state: this.state, now, assets: this.assets, ui: this.ui, camps: this.camps, host: this.host, toast: (m) => this.toast(m), open: (p) => this.openPanel(p), close: () => { this.closePanel(); } };
   }
 
   private set(slot: string, html: string): void {

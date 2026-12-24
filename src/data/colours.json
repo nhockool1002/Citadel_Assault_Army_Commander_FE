@@ -1,0 +1,42 @@
+[
+ {
+  "id": "crimson",
+  "name": "Đỏ son",
+  "hex": "#b8352a"
+ },
+ {
+  "id": "amber",
+  "name": "Vàng hổ phách",
+  "hex": "#d9952a"
+ },
+ {
+  "id": "jade",
+  "name": "Xanh ngọc",
+  "hex": "#2f8f6a"
+ },
+ {
+  "id": "azure",
+  "name": "Xanh lam",
+  "hex": "#3a6fc4"
+ },
+ {
+  "id": "violet",
+  "name": "Tím than",
+  "hex": "#7a4ab0"
+ },
+ {
+  "id": "moss",
+  "name": "Xanh rêu",
+  "hex": "#6f8f2f"
+ },
+ {
+  "id": "rose",
+  "name": "Hồng đào",
+  "hex": "#d45a8a"
+ },
+ {
+  "id": "ivory",
+  "name": "Trắng ngà",
+  "hex": "#d9d2c0"
+ }
+]
