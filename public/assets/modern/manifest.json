@@ -334,6 +334,11 @@
    "name": "Cuba · Du kích",
    "size": 48,
    "facings": 8
+  },
+  "mcv": {
+   "name": "Xe nhà chính",
+   "size": 136,
+   "facings": 8
   }
  },
  "buildings": {
