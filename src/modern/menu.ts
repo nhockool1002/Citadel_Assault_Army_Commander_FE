@@ -19,7 +19,7 @@ function picture(spec: MapSpec): HTMLCanvasElement {
   let c = pictures.get(spec.id); if (c) return c;
   const f = grow(spec); c = document.createElement('canvas'); c.width = spec.w; c.height = spec.h; const g = c.getContext('2d')!, im = g.createImageData(spec.w, spec.h);
   for (let i = 0; i < spec.w * spec.h; i++) { const p = THING[f.object[i]] ?? PAINT[f.ground[i]]; im.data[i * 4] = p[0]; im.data[i * 4 + 1] = p[1]; im.data[i * 4 + 2] = p[2]; im.data[i * 4 + 3] = 255; }
-  g.putImageData(im, 0, 0); (c as HTMLCanvasElement & { starts?: { x: number; y: number }[] }).starts = f.starts; pictures.set(spec.id, c); if (pictures.size > 12) pictures.delete(pictures.keys().next().value!);
+  g.putImageData(im, 0, 0); pictures.set(spec.id, c); if (pictures.size > 12) pictures.delete(pictures.keys().next().value!);
   return c;
 }
 
@@ -29,14 +29,12 @@ export function showMenu(root: HTMLElement): Promise<{ setup: Setup; me: number;
     try { c = { ...c, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* first visit */ }
     if (!MODERN_MAPS.some(m => m.id === c.map)) c.map = MODERN_MAPS[0].id;
     if (!Array.isArray(c.foes) || !c.foes.length) c.foes = [1, 2, 3].map(() => ({ country: '', level: c.level, team: 0 }));
-    const slotsFor = (map: MapSpec, n: number) => Array.from({ length: n }, (_, i) => Math.floor(i * map.players / n));
+    /** Where everyone begins is drawn by lot when the battle starts: the places stay spread out over the map, but nobody, you included, knows which one they get. */
+    const slotsFor = (map: MapSpec, n: number, rnd: () => number) => { const turn = Math.floor(rnd() * map.players), list = Array.from({ length: n }, (_, i) => (Math.floor(i * map.players / n) + turn) % map.players); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
     const paint = () => {
-      const cv = root.querySelector<HTMLCanvasElement>('#m-preview'); if (!cv) return; const map = MODERN_MAPS.find(m => m.id === c.map)!, pic = picture(map), starts = (pic as HTMLCanvasElement & { starts: { x: number; y: number }[] }).starts;
+      const cv = root.querySelector<HTMLCanvasElement>('#m-preview'); if (!cv) return; const map = MODERN_MAPS.find(m => m.id === c.map)!, pic = picture(map);
       const g = cv.getContext('2d')!, S = cv.width, k = S / Math.max(map.w, map.h), ox = (S - map.w * k) / 2, oy = (S - map.h * k) / 2; g.fillStyle = '#0a0d12'; g.fillRect(0, 0, S, S); g.imageSmoothingEnabled = false; g.drawImage(pic, ox, oy, map.w * k, map.h * k);
       if (map.time !== 'day') { g.fillStyle = map.time === 'night' ? 'rgba(14,22,60,.4)' : 'rgba(190,90,30,.16)'; g.fillRect(ox, oy, map.w * k, map.h * k); }
-      const used = slotsFor(map, c.foes.length + 1); g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      starts.forEach((s, i) => { const at = used.indexOf(i), x = ox + s.x * k, y = oy + s.y * k; if (at < 0) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 4, 0, 7); g.stroke(); return; }
-        const code = at ? c.foes[at - 1].country : c.country; g.fillStyle = code ? NATION_COLOUR[code] : '#9aa6b6'; g.strokeStyle = at ? '#000' : '#fff'; g.lineWidth = at ? 1.5 : 3; g.beginPath(); g.arc(x, y, at ? 9 : 11, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; const label = at ? String(at) : 'Bạn'; g.strokeText(label, x, y + (at ? 0 : -19)); g.fillText(label, x, y + (at ? 0 : -19)); });
     };
     const render = () => {
       const map = MODERN_MAPS.find(m => m.id === c.map)!, me = COUNTRIES.find(k => k.code === c.country)!, own = unitsOf(c.country).filter(u => u.national), keep = root.querySelector('.m-maps')?.scrollTop ?? -1, keepFoes = root.querySelector('.m-foes')?.scrollTop ?? 0;
@@ -51,7 +49,7 @@ export function showMenu(root: HTMLElement): Promise<{ setup: Setup; me: number;
             <select data-foe="${i}" data-field="level">${(Object.keys(BOTS) as BotLevel[]).map(k => `<option value="${k}"${f.level === k ? ' selected' : ''}>${BOTS[k].name}</option>`).join('')}</select><select data-foe="${i}" data-field="team">${teams(f.team)}</select><button data-drop="${i}"${c.foes.length <= 1 ? ' disabled' : ''} title="Bỏ đối thủ này">✕</button></div>`).join('')}</div></section>
         <section><h3>Chiến trường</h3><label>Loại địa hình <select data-set="land"><option value="">Tất cả</option>${Object.entries(LAND).map(([k, n]) => `<option value="${k}"${c.land === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
           <div class="m-pick"><select data-set="map" size="14" class="m-maps">${maps.map(m => `<option value="${m.id}"${m.id === c.map ? ' selected' : ''}>${m.id.slice(1)} · ${m.name} · ${m.players} nước · ${m.w}×${m.h}</option>`).join('')}</select><canvas id="m-preview" width="300" height="300"></canvas></div>
-          <div class="m-card"><b>${map.name}</b> · ${LAND[map.biome]} · tối đa ${map.players} nước · ${map.w}×${map.h} ô · ${TIME[map.time]}, ${SKY[map.weather]}<br><small>Chấm màu: vị trí xuất phát của từng nước trong trận này. Vòng rỗng: chỗ còn trống.</small></div>
+          <div class="m-card"><b>${map.name}</b> · ${LAND[map.biome]} · tối đa ${map.players} nước · ${map.w}×${map.h} ô · ${TIME[map.time]}, ${SKY[map.weather]}<br><small>Vị trí xuất phát của mọi nước được rút ngẫu nhiên khi vào trận.</small></div>
           <label>Tiền ban đầu <select data-set="credits">${[5000, 10000, 20000, 50000].map(v => `<option value="${v}"${c.credits === v ? ' selected' : ''}>${v.toLocaleString('vi')}</option>`).join('')}</select></label>
           <label><input type="checkbox" data-set="nukes"${c.nukes ? ' checked' : ''}> Cho phép vũ khí hạt nhân</label><label><input type="checkbox" data-set="fog"${c.fog ? ' checked' : ''}> Sương mù chiến tranh</label>
           <button class="primary" id="m-start">Vào trận</button></section></div>
@@ -82,7 +80,7 @@ export function showMenu(root: HTMLElement): Promise<{ setup: Setup; me: number;
       // Each country fights in its own colour; if the same country is picked twice, the later one takes a spare colour
       const seen = new Set<string>(), paintOf = (code: string, i: number) => { if (!seen.has(code)) { seen.add(code); return NATION_COLOUR[code]; } return COLOURS[(i * 7 + 3) % COLOURS.length]; }, side = (team: number, i: number) => team ? team : 10 + i;
       const players = [{ country: c.country, colour: paintOf(c.country, 0), team: side(c.team, 0), bot: null as BotLevel | null }, ...c.foes.map((f, i) => { const code = f.country || spare.pop() || COUNTRIES[(i * 5) % 30].code; return { country: code, colour: paintOf(code, i + 1), team: side(f.team, i + 1), bot: f.level as BotLevel | null }; })];
-      resolve({ setup: { map: { ...map }, seed, nukes: c.nukes, credits: c.credits, players, slots: slotsFor(map, n) }, me: 0, fog: c.fog });
+      resolve({ setup: { map: { ...map }, seed, nukes: c.nukes, credits: c.credits, players, slots: slotsFor(map, n, next) }, me: 0, fog: c.fog });
     };
     root.addEventListener('change', change); root.addEventListener('click', click);
   });
