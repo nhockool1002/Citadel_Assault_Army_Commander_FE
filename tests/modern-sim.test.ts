@@ -226,3 +226,22 @@ describe('aircraft, ranks and the doubling house past its limits', () => {
     const yard = addBuilding(w, 0, 'academy', hq.x - 9, hq.y - 4, true), man = w.ents.find(e => e.type === 'sp_vn_inf')!; man.kills = 7; apply(w, 0, { k: 'enrol', ids: [man.id], at: yard.id }); expect(man.order.k).not.toBe('enrol');
   });
 });
+
+describe('commanders on the large maps', () => {
+  // Two neighbours on the 374-tile forest map: 115 tiles apart as the crow flies, but the woods between them are closed and the road
+  // runs round most of the map, far beyond what one path search can see. Armies used to stop for good in the first pocket of trees.
+  const far = (): World => createWorld({ map: MODERN_MAPS.find(m => m.id === 'm077')!, seed: 3, nukes: false, credits: 10000, slots: [6, 7], players: ['vn', 'us'].map((c, i) => ({ country: c, colour: COLOURS[i], team: i, bot: 'normal' as const })) });
+  it('march an army to an enemy whose base lies far beyond the reach of one path search, gather there and attack', () => {
+    const w = far(); run(w, 40); const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!, foe = w.ents.find(e => e.owner === 1 && e.type === 'hq')!;
+    for (let i = 0; i < 12; i++) addUnit(w, 0, 'recon', hq.x + 6 + i % 4, hq.y + 6 + Math.floor(i / 4));
+    (w.players[0].ai as { attackAt: number }).attackAt = 0; (w.players[1].ai as { attackAt: number }).attackAt = 1e9;   // one side marches now; the other stays at home
+    const cars = w.ents.filter(e => e.owner === 0 && e.type === 'recon'), near = () => cars.filter(e => e.hp > 0 && Math.hypot(e.x - foe.x, e.y - foe.y) < 60).length;
+    let arrived = 0; for (let t = 0; t < 9000 && !arrived; t += 200) { run(w, 200); if (near() >= 6) arrived = w.tick; }
+    expect(arrived).toBeGreaterThan(0);
+    const lost = w.players[1].stats.lost; run(w, 1200); expect(w.players[1].stats.lost).toBeGreaterThan(lost);   // and once gathered they go in
+  }, 60000);
+  it('plays the same way twice, and the same after being saved and opened again', () => {
+    const a = far(), b = far(); run(a, 7000); run(b, 3000); const c = restore(b.setup, JSON.parse(JSON.stringify(snapshot(b)))); run(c, 4000);
+    expect(hashWorld(c)).toBe(hashWorld(a));
+  }, 60000);
+});
