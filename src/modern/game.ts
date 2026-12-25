@@ -165,6 +165,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const keyUp = (ev: KeyboardEvent) => keys.delete(ev.key.toLowerCase()), noMenu = (ev: Event) => ev.preventDefault(), resize = () => view.resize(), leave = () => save();
     const miniGo = (ev: MouseEvent) => { if (ev.buttons & 1) { const r = mini.getBoundingClientRect(), [x, y] = view.miniToWorld(mini, ev.clientX - r.left, ev.clientY - r.top); view.lookAt(x, y); } };
     canvas.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('contextmenu', noMenu);
+    // Gone to another window: the pointer's last place and any key held are forgotten, or the map would keep sliding away while nobody is looking
+    const away = () => { mouseSeen = false; keys.clear(); drag = null; }; window.addEventListener('blur', away); document.documentElement.addEventListener('mouseleave', away);
     window.addEventListener('keydown', key); window.addEventListener('keyup', keyUp); window.addEventListener('resize', resize); window.addEventListener('beforeunload', leave); mini.addEventListener('mousedown', miniGo); mini.addEventListener('mousemove', miniGo);
 
     // ---------------- the loop
@@ -172,7 +174,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       if (over) return; over = true; play(won ? 'victory' : 'alarm'); setMusic('calm'); if (!keep) deleteSave('auto');
       const rows = world.players.map(p => `<tr style="color:${p.colour}"><td><img src="${BASE}flags/${p.country}.svg" alt=""> ${COUNTRIES.find(c => c.code === p.country)!.name}${p.id === me ? ' (bạn)' : ''}</td><td>${p.stats.built}</td><td>${p.stats.trained}</td><td>${p.stats.killed}</td><td>${p.stats.lost}</td><td>${p.stats.mined}</td></tr>`).join('');
       const end = document.createElement('div'); end.className = 'm-end'; end.innerHTML = `<div><h2>${title}</h2><p>Thời gian: ${clock(world.tick)}${keep ? ' · trận đã được lưu, có thể chơi tiếp từ màn hình chính' : ''}</p><table><tr><th>Nước</th><th>Xây</th><th>Huấn luyện</th><th>Hạ</th><th>Mất</th><th>Quặng</th></tr>${rows}</table><button class="primary" id="m-back">Về màn hình chính</button></div>`; root.appendChild(end);
-      end.querySelector('#m-back')!.addEventListener('click', () => { cancelAnimationFrame(raf); root.removeEventListener('click', click); canvas.removeEventListener('mousedown', down); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('contextmenu', noMenu); window.removeEventListener('keydown', key); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', resize); window.removeEventListener('beforeunload', leave); root.innerHTML = ''; done(); });
+      end.querySelector('#m-back')!.addEventListener('click', () => { cancelAnimationFrame(raf); root.removeEventListener('click', click); canvas.removeEventListener('mousedown', down); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); window.removeEventListener('blur', away); document.documentElement.removeEventListener('mouseleave', away); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('contextmenu', noMenu); window.removeEventListener('keydown', key); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', resize); window.removeEventListener('beforeunload', leave); root.innerHTML = ''; done(); });
     };
     const events = () => {
       for (const ev of world.events) {
@@ -194,7 +196,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
         while (bank >= 1000 / TPS && n++ < 4) { bank -= 1000 / TPS; for (const p of world.players) if (p.bot) botThink(world, p.id); step(world); view.take(world.events); events(); world.events = []; if (world.tick % (15 * TPS) === 0) save(); }
         if (n >= 4) bank = 0;
         if (world.tick - lastAlarm > 600) setMusic('march');
-        const pan = 14 * view.dpr / view.zoom, edge = mouseSeen && !drag;
+        const pan = 14 * view.dpr / view.zoom, edge = mouseSeen && !drag && document.hasFocus();   // the map only slides under a pointer that is really here
         if (keys.has('arrowleft') || (edge && mouse.x < 4)) view.camX -= pan; if (keys.has('arrowright') || (edge && mouse.x > window.innerWidth - 4)) view.camX += pan; if (keys.has('arrowup') || (edge && mouse.y < 4)) view.camY -= pan; if (keys.has('arrowdown') || (edge && mouse.y > window.innerHeight - 4)) view.camY += pan;
         for (const id of [...selected]) if (!world.byId.has(id)) selected.delete(id);
         if (world.winner !== -1) finish(world.winner === my.team ? 'Chiến thắng!' : 'Thất bại', world.winner === my.team); else if (!my.alive) finish('Thất bại', false);

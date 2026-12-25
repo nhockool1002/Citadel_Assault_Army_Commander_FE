@@ -56,6 +56,8 @@ export class View {
   }
   toScreen(x: number, y: number): [number, number] { return [((x - y) * HALF_W - this.camX) * this.zoom, ((x + y) * HALF_H - this.camY) * this.zoom]; }
   toWorld(px: number, py: number): [number, number] { const ix = px * this.dpr / this.zoom + this.camX, iy = py * this.dpr / this.zoom + this.camY; return [(ix / HALF_W + iy / HALF_H) / 2, (iy / HALF_H - ix / HALF_W) / 2]; }
+  /** The middle of the screen never leaves the map, however the camera was pushed. */
+  keepInside(): void { const w = this.world, hw = this.canvas.width / this.zoom / 2, hh = this.canvas.height / this.zoom / 2; this.camX = Math.max(-w.h * HALF_W, Math.min(w.w * HALF_W, this.camX + hw)) - hw; this.camY = Math.max(0, Math.min((w.w + w.h) * HALF_H, this.camY + hh)) - hh; }
   lookAt(x: number, y: number): void { this.camX = (x - y) * HALF_W - this.canvas.width / this.zoom / 2; this.camY = (x + y) * HALF_H - this.canvas.height / this.zoom / 2; }
   zoomAt(px: number, py: number, factor: number): void { const [wx, wy] = this.toWorld(px, py); this.goalZoom = Math.max(0.4 * this.dpr, Math.min(2.5 * this.dpr, this.goalZoom * factor)); this.anchor = { px, py, wx, wy }; }
   private anchor: { px: number; py: number; wx: number; wy: number } | null = null;
@@ -131,6 +133,7 @@ export class View {
   draw(selected: Set<number>, ghost: { type: BuildingId; x: number; y: number; ok: boolean } | null, box: { x0: number; y0: number; x1: number; y1: number } | null): void {
     const g = this.ctx, w = this.world, f = w.field, W = this.canvas.width, H = this.canvas.height; this.frame++;
     if (Math.abs(this.goalZoom - this.zoom) > 0.001) { this.zoom += (this.goalZoom - this.zoom) * 0.25; if (this.anchor) { const a = this.anchor; this.camX = (a.wx - a.wy) * HALF_W - a.px * this.dpr / this.zoom; this.camY = (a.wx + a.wy) * HALF_H - a.py * this.dpr / this.zoom; } } else this.anchor = null;
+    this.keepInside();
     if (this.frame % 4 === 1) this.see();
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0c0f14'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';   // the finer setting costs half the frame rate for a difference hard to see
     const z = this.zoom, corners = [this.toWorld(0, 0), this.toWorld(window.innerWidth, 0), this.toWorld(0, window.innerHeight), this.toWorld(window.innerWidth, window.innerHeight)];
