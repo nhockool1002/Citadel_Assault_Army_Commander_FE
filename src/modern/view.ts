@@ -28,7 +28,7 @@ export class View {
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
   private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>(); private chunkUsed = new Map<number, number>();
-  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private offx: Record<string, number> = {}; private anims: Record<string, { idle: number; walk: [number, number]; fire: [number, number] }> = {}; private turrets = new Set<string>(); private was = new Map<number, { x: number; y: number; moving: number }>(); private lift: Record<string, number> = {}; private rises = new Set<string>(); /** Which numbered group each of the player's units is in, for the badge above it. */ groups = new Map<number, number>();
+  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private offx: Record<string, number> = {}; private anims: Record<string, { idle: number; walk: [number, number]; fire: [number, number] }> = {}; private turrets = new Set<string>(); private was = new Map<number, { px: number; py: number; cx: number; cy: number; t: number; walk: boolean }>(); private tickSeen = -1; private tickAt = 0; private lift: Record<string, number> = {}; private rises = new Set<string>(); /** Which numbered group each of the player's units is in, for the badge above it. */ groups = new Map<number, number>();
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
     this.ctx = canvas.getContext('2d')!; this.explored = new Uint8Array(world.w * world.h); this.visible = new Uint8Array(world.w * world.h);
@@ -192,8 +192,14 @@ export class View {
       const k = o === O.HOUSE ? 0.6 : o === O.TREE ? 0.85 + r * 0.4 : o === O.ORE ? 0.8 + (w.ore[i] / 1000) * 0.5 : 1;
       list.push({ d: x + y + 1, draw: () => { const im = this.image(`modern/terrain/${name}.png`); if (im) g.drawImage(im, sx - 48 * z * k, sy - 72 * z * k, 96 * z * k, 96 * z * k); } });
     }
+    const nowMs = performance.now(); if (w.tick !== this.tickSeen) { this.tickSeen = w.tick; this.tickAt = nowMs; }
+    const glide = Math.min(1, (nowMs - this.tickAt) / 50);
     for (const e of w.ents) {
-      if (!this.shown(e)) continue; const c = centre(e), [sx, sy] = this.toScreen(c.x, c.y); if (!onScreen(sx, sy, 240 * z)) continue;
+      if (!this.shown(e)) continue; const c = centre(e);
+      if (!e.b) { let st = this.was.get(e.id); if (!st) { st = { px: e.x, py: e.y, cx: e.x, cy: e.y, t: w.tick, walk: false }; this.was.set(e.id, st); }
+        if (st.t !== w.tick) { const jump = Math.hypot(e.x - st.cx, e.y - st.cy); st.px = jump > 1.5 || w.tick - st.t > 3 ? e.x : st.cx; st.py = jump > 1.5 || w.tick - st.t > 3 ? e.y : st.cy; st.cx = e.x; st.cy = e.y; st.walk = jump > 0.0015 && jump <= 1.5; st.t = w.tick; }
+        c.x = st.px + (st.cx - st.px) * glide; c.y = st.py + (st.cy - st.py) * glide; }
+      const [sx, sy] = this.toScreen(c.x, c.y); if (!onScreen(sx, sy, 240 * z)) continue;
       const colour = w.players[e.owner].colour, sel = selected.has(e.id);
       if (e.b) {
         const d = bdef(e), size = this.sizes[`b:${e.type}`] ?? 256;
@@ -219,8 +225,8 @@ export class View {
           const wet = d.armour === 'inf' && !e.fly && f.ground[Math.floor(e.y) * w.w + Math.floor(e.x)] === G.WATER;   // a swimmer: only head and shoulders show, with rings spreading on the water
           // Which picture of the sheet: across is the way it faces; down is what it is doing (standing, a step of the walk, firing)
           const an = this.anims[d.sprite], ox = this.offx[d.sprite] ?? 0.5; let row = 0;
-          if (an) { const last = this.was.get(e.id), moved = last ? Math.hypot(e.x - last.x, e.y - last.y) > 0.0015 : false, since = w.tick - e.shotAt; const st = last ?? { x: e.x, y: e.y, moving: 0 }; st.moving = moved ? this.frame : st.moving; st.x = e.x; st.y = e.y; if (!last) this.was.set(e.id, st);
-            if (since >= 0 && since < 7 && e.shotAt > 0) row = an.fire[0] + (since < 2 ? Math.min(1, an.fire[1] - 1) : 0); else if (this.frame - st.moving < 4) row = an.walk[0] + Math.floor(performance.now() / (62 / Math.max(0.6, d.speed / 1.5)) + e.id * 3) % an.walk[1]; else row = an.idle; }
+          if (an) { const since = w.tick - e.shotAt, walking = this.was.get(e.id)?.walk ?? false;
+            if (since >= 0 && since < 7 && e.shotAt > 0) row = an.fire[0] + (since < 2 ? Math.min(1, an.fire[1] - 1) : 0); else if (walking) row = an.walk[0] + Math.floor(performance.now() / (62 / Math.max(0.6, d.speed / 1.5)) + e.id * 3) % an.walk[1]; else row = an.idle; }
           const cw = im ? (an ? im.naturalWidth / 8 : im.naturalHeight) : 0, ch = cw, dx0 = sx - size * ox * z * k, dy0 = sy - size * oy * z * k;
           if (!e.fly && !wet && !e.hidden) { g.strokeStyle = colour; g.globalAlpha = 0.85; g.lineWidth = 1.6 * this.dpr; const rx = (d.armour === 'inf' ? 9 : d.sea ? 34 : 24) * z; g.beginPath(); g.ellipse(sx, sy, rx, rx / 2, 0, 0, 7); g.stroke(); g.globalAlpha = e.hidden ? 0.45 : 1; }   // a ring in the country's colour under every unit: uniforms are camouflage now
           if (im && wet) { const cut = 0.56; g.drawImage(im, e.dir * cw, row * ch, cw, ch * cut, dx0, dy0 + size * z * k * (oy - cut) + 2 * z, size * z * k, size * z * k * cut); g.strokeStyle = 'rgba(235,245,255,.55)'; g.lineWidth = 1.2 * this.dpr; for (const ph of [0, 0.5]) { const u = ((this.frame + e.id * 7) / 40 + ph) % 1; g.globalAlpha = (e.hidden ? 0.3 : 0.8) * (1 - u); g.beginPath(); g.ellipse(sx, sy + 2 * z, (7 + u * 9) * z, (3.5 + u * 4.5) * z, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
