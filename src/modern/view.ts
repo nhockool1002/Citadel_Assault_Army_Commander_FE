@@ -23,6 +23,7 @@ const SKY_WASH: Record<string, string> = (() => { const out: Record<string, stri
   for (const t of ['day', 'night', 'dusk', 'dawn']) for (const s of ['', 'fog', 'cloudy']) { const a = time[t === 'dawn' ? 'dusk' : t], b = sky[s]; if (!a && !b) continue; if (!a || !b) { const c = a ?? b; out[`${t}/${s}`] = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; continue; } const al = b[3] + a[3] * (1 - b[3]), m = (i: number) => Math.round((b[i] * b[3] + a[i] * a[3] * (1 - b[3])) / al); out[`${t}/${s}`] = `rgba(${m(0)},${m(1)},${m(2)},${al.toFixed(3)})`; } return out; })();
 /** The minimap's colours as whole pixels, so a large map is painted in one go. */
 const MINI32: Record<string | number, number> = (() => { const to = (c: string) => { const v = parseInt(c.slice(1), 16); return (0xff000000 | ((v & 0xff) << 16) | (v & 0xff00) | (v >> 16)) >>> 0; }, out: Record<string | number, number> = { tree: to('#325830'), rock: to('#706c68'), house: to('#7c8694') }; for (const k of Object.keys(MINI)) out[k] = to(MINI[+k]); return out; })();
+const FLAT: Record<number, string> = { [G.GRASS]: '#5d6b3c', [G.DIRT]: '#7a6548', [G.SAND]: '#b9a67c', [G.SNOW]: '#d9dee2', [G.ROAD]: '#4a4c50', [G.WATER]: '#2f5d86', [G.BRIDGE]: '#7c7468' };
 export class View {
   ctx: CanvasRenderingContext2D; dpr = Math.min(2, window.devicePixelRatio || 1);
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
@@ -74,8 +75,12 @@ export class View {
    * tile for tile, so nothing shows through; then, from the lowest to the highest, each kind is laid again through
    * ragged soft-edged stamps a little larger than a tile, so that grass strays over the sand and the sand into the water.
    */
-  private chunk(cx: number, cy: number): HTMLCanvasElement | null {
-    const key = cy * 1024 + cx, got = this.chunks.get(key); if (got) { this.chunkUsed.set(key, this.frame); return got; }
+  /** How many pieces of ground may still be painted this frame: painting one is slow, so a scrolling camera gets them a few at a time. */
+  private budget = 0; private wanted = 110; private until = 0; private patterns = new Map<string, CanvasPattern>();
+  private pattern(g: CanvasRenderingContext2D, name: string): CanvasPattern { let p = this.patterns.get(name); if (!p) { p = g.createPattern(this.image(name)!, 'repeat')!; this.patterns.set(name, p); } return p; }
+  private chunk(cx: number, cy: number, spare = false): HTMLCanvasElement | null {
+    const key = cy * 1024 + cx, got = this.chunks.get(key); if (got) { if (!spare) this.chunkUsed.set(key, this.frame); return got; }
+    if (this.budget <= 0 || performance.now() > this.until) return null; this.budget--;
     const w = this.world, f = w.field, names = [...Object.values(GTEX), 'g_big'].map(n => `modern/terrain/${n}.jpg`); let ready = true; for (const n of names) if (!this.image(n)) ready = false; const stamps = this.image('modern/terrain/g_stamps.png'); if (!ready || !stamps) return null;
     const CW = CHUNK * HALF_W * 2 * GR, CH = CHUNK * HALF_H * 2 * GR, c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d')!;
     const sc = this.scratch ??= document.createElement('canvas'); if (sc.width !== CW) { sc.width = CW; sc.height = CH; } const sg = sc.getContext('2d')!;
@@ -83,7 +88,7 @@ export class View {
     const px = (tx: number, ty: number): [number, number] => [((tx - ty) * HALF_W + CHUNK * HALF_W) * GR, (tx + ty) * HALF_H * GR];     // a tile's top corner in the chunk, tx and ty counted from the chunk's own corner
     const wash = (kind: number, big: boolean) => {   // fill what is on the scratch with the texture of this kind, in world space, and lay it on the chunk
       sg.globalCompositeOperation = 'source-in'; sg.save(); const k = 512 / 4, [ox, oy] = px(-cx * CHUNK, -cy * CHUNK);
-      sg.setTransform(HALF_W * GR / k, HALF_H * GR / k, -HALF_W * GR / k, HALF_H * GR / k, ox, oy); sg.fillStyle = sg.createPattern(this.image(`modern/terrain/${GTEX[kind]}.jpg`)!, 'repeat')!;
+      sg.setTransform(HALF_W * GR / k, HALF_H * GR / k, -HALF_W * GR / k, HALF_H * GR / k, ox, oy); sg.fillStyle = this.pattern(sg, `modern/terrain/${GTEX[kind]}.jpg`);
       const x0 = (cx * CHUNK - 2) * k, y0 = (cy * CHUNK - 2) * k; sg.fillRect(x0, y0, (CHUNK + 4) * k, (CHUNK + 4) * k); sg.restore(); sg.globalCompositeOperation = 'source-over'; g.drawImage(sc, 0, 0); void big;
     };
     for (const pass of [0, 1]) for (const kind of GORDER) {
@@ -97,7 +102,7 @@ export class View {
       if (any) wash(kind, pass === 1);
     }
     // broad patches of light and shade over the whole map, so the eye does not catch the textures repeating; then a pale line of surf along the shore
-    sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, CW, CH); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.save(); const kb = 512 / 32, [bx, by] = px(-cx * CHUNK, -cy * CHUNK); sg.setTransform(HALF_W * GR / kb, HALF_H * GR / kb, -HALF_W * GR / kb, HALF_H * GR / kb, bx, by); sg.fillStyle = sg.createPattern(this.image('modern/terrain/g_big.jpg')!, 'repeat')!; sg.fillRect((cx * CHUNK - 1) * kb, (cy * CHUNK - 1) * kb, (CHUNK + 2) * kb, (CHUNK + 2) * kb); sg.restore(); sg.globalCompositeOperation = 'source-over';
+    sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, CW, CH); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.save(); const kb = 512 / 32, [bx, by] = px(-cx * CHUNK, -cy * CHUNK); sg.setTransform(HALF_W * GR / kb, HALF_H * GR / kb, -HALF_W * GR / kb, HALF_H * GR / kb, bx, by); sg.fillStyle = this.pattern(sg, 'modern/terrain/g_big.jpg'); sg.fillRect((cx * CHUNK - 1) * kb, (cy * CHUNK - 1) * kb, (CHUNK + 2) * kb, (CHUNK + 2) * kb); sg.restore(); sg.globalCompositeOperation = 'source-over';
     g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.5; g.drawImage(sc, 0, 0); g.restore();
     g.strokeStyle = 'rgba(236,246,246,.5)'; g.lineWidth = 3 * GR; g.lineCap = 'round'; g.beginPath();
     for (let ty = 0; ty < CHUNK; ty++) for (let tx = 0; tx < CHUNK; tx++) { const x = cx * CHUNK + tx, y = cy * CHUNK + ty; if (x >= w.w || y >= w.h || kindAt(x, y) !== G.WATER) continue; const [sx, sy] = px(tx, ty), R = HALF_W * GR, D = HALF_H * GR, land = (k: number) => k !== G.WATER && k !== G.BRIDGE;
@@ -105,7 +110,7 @@ export class View {
     g.stroke();
     this.chunks.set(key, c); this.chunkUsed.set(key, this.frame);
     // A large map has thousands of these pictures; only those looked at lately are kept
-    if (this.chunks.size > 110) { const old = [...this.chunkUsed].filter(([, f]) => f < this.frame - 2).sort((a, b) => a[1] - b[1]).slice(0, 30); for (const [k] of old) { this.chunks.delete(k); this.chunkUsed.delete(k); } }
+    if (this.chunks.size > this.wanted) { const old = [...this.chunkUsed].filter(([, f]) => f < this.frame - 2).sort((a, b) => a[1] - b[1]).slice(0, 30); for (const [k] of old) { this.chunks.delete(k); this.chunkUsed.delete(k); } }
     return c;
   }
 
@@ -176,10 +181,16 @@ export class View {
     const x0 = Math.max(0, Math.floor(Math.min(...corners.map(c => c[0])) - 2)), x1 = Math.min(w.w - 1, Math.ceil(Math.max(...corners.map(c => c[0])) + 2)), y0 = Math.max(0, Math.floor(Math.min(...corners.map(c => c[1])) - 2)), y1 = Math.min(w.h - 1, Math.ceil(Math.max(...corners.map(c => c[1])) + 2));
     const onScreen = (sx: number, sy: number, m: number) => sx > -m && sy > -m && sx < W + m && sy < H + m;
 
+    this.budget = this.chunks.size < 4 ? 99 : 3; this.until = performance.now() + (this.chunks.size < 4 ? 1e6 : 5); let seen = 0, missing = 0;   // after the first piece of a frame, more are painted only while under five milliseconds have gone
     for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) {
       const [sx, sy] = this.toScreen(cx * CHUNK, cy * CHUNK), left = sx - CHUNK * HALF_W * z; if (left > W || sy > H || left + CHUNK * HALF_W * 2 * z < 0 || sy + CHUNK * HALF_H * 2 * z < 0) continue;
-      const c = this.chunk(cx, cy); if (c) g.drawImage(c, Math.floor(left), Math.floor(sy), Math.ceil(c.width / GR * z) + 1, Math.ceil(c.height / GR * z) + 1);
+      seen++; const c = this.chunk(cx, cy); if (c) g.drawImage(c, Math.floor(left), Math.floor(sy), Math.ceil(c.width / GR * z) + 1, Math.ceil(c.height / GR * z) + 1);
+      else { missing++; const mx = Math.min(w.w - 1, cx * CHUNK + CHUNK / 2), my = Math.min(w.h - 1, cy * CHUNK + CHUNK / 2); g.fillStyle = FLAT[f.ground[my * w.w + mx]] ?? '#4c5a38'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + CHUNK * HALF_W * z, sy + CHUNK * HALF_H * z); g.lineTo(sx, sy + CHUNK * HALF_H * 2 * z); g.lineTo(sx - CHUNK * HALF_W * z, sy + CHUNK * HALF_H * z); g.fill(); }
     }
+    this.wanted = Math.max(110, seen * 2 + 20);
+    // With everything in view painted, paint the ring just outside it, one piece a frame, so the next scroll finds it ready
+    if (!missing && this.budget === 3) { this.budget = 1; const ax = Math.floor(x0 / CHUNK) - 1, bx = Math.floor(x1 / CHUNK) + 1, ay = Math.floor(y0 / CHUNK) - 1, by = Math.floor(y1 / CHUNK) + 1, mx = Math.ceil(w.w / CHUNK), my = Math.ceil(w.h / CHUNK);
+      ring: for (let cy = ay; cy <= by; cy++) for (let cx = ax; cx <= bx; cx++) { if (cx < 0 || cy < 0 || cx >= mx || cy >= my || this.chunks.has(cy * 1024 + cx)) continue; this.chunk(cx, cy, true); this.chunkUsed.set(cy * 1024 + cx, this.frame); break ring; } }
     // Burn marks lie on the ground
     for (const e of this.fx) if (e.k === 'scar') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = `rgba(14,11,9,${(e.life > 1000 ? 0.7 : 0.45) * Math.min(1, (1 - e.age / e.life) * 3)})`; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.fill(); }
 
