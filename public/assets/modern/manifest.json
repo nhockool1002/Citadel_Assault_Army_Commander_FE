@@ -916,6 +916,46 @@
   "shipyard": {
    "name": "Xưởng đóng tàu",
    "size": 320
+  },
+  "turret": {
+   "name": "Tháp pháo",
+   "size": 208
+  },
+  "flamer": {
+   "name": "Tháp phun lửa",
+   "size": 208
+  },
+  "sniper": {
+   "name": "Tháp bắn tỉa",
+   "size": 240
+  },
+  "atgm": {
+   "name": "Bệ tên lửa chống tăng",
+   "size": 208
+  },
+  "tesla": {
+   "name": "Trụ phóng lôi",
+   "size": 288
+  },
+  "sonic": {
+   "name": "Trụ sóng âm",
+   "size": 224
+  },
+  "coastal": {
+   "name": "Pháo bờ biển",
+   "size": 224
+  },
+  "samsite": {
+   "name": "Trận địa tên lửa tầm xa",
+   "size": 224
+  },
+  "laser": {
+   "name": "Tháp laser",
+   "size": 272
+  },
+  "ciws": {
+   "name": "Lá chắn điểm CIWS",
+   "size": 224
   }
  },
  "terrain": {

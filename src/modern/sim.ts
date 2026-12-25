@@ -6,6 +6,8 @@ import { G, O, grow, type Battlefield, type MapSpec } from './maps';
 export type Order =
   | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number } | { k: 'enrol'; id: number } | { k: 'drill'; until: number } | { k: 'crash'; id: number };
 export interface Ent {
+  /** Dazed until this tick: cannot move or shoot. */
+  stun?: number;
   /** A building being repaired: mends while the money lasts. */
   fix?: boolean;
   id: number; owner: number; b: boolean; type: string; x: number; y: number; hp: number; max: number; dir: number;
@@ -24,7 +26,7 @@ export type Command =
   | { k: 'enrol'; ids: number[]; at: number } | { k: 'raze'; ids: number[]; x: number; y: number } | { k: 'pack'; id: number } | { k: 'launch'; id: number; x: number; y: number } | { k: 'support'; x: number; y: number } | { k: 'drop'; ids: number[]; x: number; y: number }
   | { k: 'load'; ids: number[]; into: number } | { k: 'unload'; id: number } | { k: 'bridge'; id: number } | { k: 'cheat'; what: 'credits' | 'finish' | 'reveal' | 'power' | 'nolimit' };
 export type Event =
-  | { k: 'shot'; x: number; y: number; tx: number; ty: number; w: string; air: boolean; /** A missile seen in flight: how many ticks until it lands, whether it is a big one, whether it left from the air, whether it is a bomb. */ flight?: number; big?: boolean; high?: boolean; bomb?: boolean } | { k: 'boom'; x: number; y: number; r: number } | { k: 'die'; x: number; y: number; b: boolean; owner: number; /** How many tiles across the thing was. */ s: number }
+  | { k: 'shot'; x: number; y: number; tx: number; ty: number; w: string; air: boolean; /** A missile seen in flight: how many ticks until it lands, whether it is a big one, whether it left from the air, whether it is a bomb. */ flight?: number; big?: boolean; high?: boolean; bomb?: boolean; /** The target is in the air; the height the shot leaves from, when it is a tower's. */ up?: boolean; h?: number } | { k: 'boom'; x: number; y: number; r: number } | { k: 'die'; x: number; y: number; b: boolean; owner: number; /** How many tiles across the thing was. */ s: number }
   | { k: 'built'; owner: number; type: string } | { k: 'ready'; owner: number; type: string } | { k: 'attacked'; owner: number; x: number; y: number } | { k: 'nuke'; x: number; y: number; owner: number } | { k: 'siren'; owner: number }
   | { k: 'promoted'; x: number; y: number; owner: number } | { k: 'razed'; x: number; y: number } | { k: 'intercept'; x: number; y: number } | { k: 'terrain' } | { k: 'incoming'; x: number; y: number; r: number; owner: number } | { k: 'drop'; x: number; y: number } | { k: 'crate'; owner: number };
 export interface Setup { map: MapSpec; seed: number; nukes: boolean; credits: number; players: { country: string; colour: string; team: number; bot: BotLevel | null }[]; /** Which of the map's starting places each side takes; in order when left out. */ slots?: number[] }
@@ -262,22 +264,25 @@ function fire(w: World, a: Ent, t: Ent, wp: Weapon, damage: number, splash: numb
   if (w.players[a.owner].country === 'vn' && d?.armour === 'inf' && besideTree(w, a)) amount *= 1.1;
   a.shotAt = w.tick; if (d?.ammo && --a.ammo <= 0) { a.order = { k: 'rearm' }; a.target = 0; }
   const catchable = splash && d && d.range >= 8 && !a.fly && d.intercept !== 'never' ? (d.intercept === 'half' ? 0.45 : 0.9) : 0;
-  if (d?.rocket) {   // a missile takes time to arrive, and does its harm where and when it lands
-    const flight = Math.max(d.bomb ? 14 : 8, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / d.rocket * TPS));
-    w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: t.fly && !t.landed, flight, big: d.national === 'gear' && wp !== 'aa', high: a.fly, bomb: d.bomb });
+  const bd = a.b ? bdef(a) : null, rocket = d ? d.rocket : bd!.rocket;
+  if (rocket) {   // a missile takes time to arrive, and does its harm where and when it lands
+    const flight = Math.max(d?.bomb ? 14 : 8, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / rocket * TPS));
+    w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: t.fly && !t.landed, flight, big: d?.national === 'gear' && wp !== 'aa', high: a.fly, bomb: d?.bomb });
     w.shells.push({ owner: a.owner, by: a.id, target: t.id, x: to.x, y: to.y, at: w.tick + flight, wp, amount, splash: splash ?? 0, catchable }); return;
   }
-  w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: a.fly });
+  w.events.push({ k: 'shot', x: from.x, y: from.y, tx: to.x, ty: to.y, w: wp, air: a.fly, h: bd?.tall, up: t.fly && !t.landed });
   land(w, a.owner, a, t, to.x, to.y, wp, amount, splash ?? 0, catchable);
 }
 /** A shot arriving: shot down over a missile-defence battery, or bursting, or striking its one target. */
 function land(w: World, owner: number, by: Ent | null, t: Ent | null, x: number, y: number, wp: Weapon, amount: number, splash: number, catchable: number): void {
   if (catchable && intercepted(w, owner, x, y, catchable)) return;
-  if (splash && !(t && t.fly)) { w.events.push({ k: 'boom', x, y, r: splash }); batterRound(w, x, y, splash, amount * VERSUS[wp].building / 100 * 0.5); for (const o of around(w, x, y, splash + 2)) if (!o.fly && o.hp > 0 && enemies(w, owner, o.owner) && dist2(o, x, y) <= splash) hurt(w, by, o, amount * VERSUS[wp][armourOf(w, o)] / 100 * (o === t ? 1 : 0.6)); }
+  if (splash && !(t && t.fly)) { if (wp !== 'sonic') w.events.push({ k: 'boom', x, y, r: splash }); batterRound(w, x, y, splash, amount * VERSUS[wp].building / 100 * 0.5); for (const o of around(w, x, y, splash + 2)) if (!o.fly && o.hp > 0 && enemies(w, owner, o.owner) && dist2(o, x, y) <= splash) hurt(w, by, o, amount * VERSUS[wp][armourOf(w, o)] / 100 * (o === t ? 1 : 0.6)); }
   else if (t && t.hp > 0) hurt(w, by, t, amount * VERSUS[wp][armourOf(w, t)] / 100);
+  // Sound leaves men dazed where they stand
+  const daze = by?.b ? bdef(by).stun : 0; if (daze) for (const o of around(w, x, y, splash + 2)) if (!o.b && o.hp > 0 && enemies(w, owner, o.owner) && armourOf(w, o) === 'inf' && dist2(o, x, y) <= splash) { o.stun = w.tick + daze; o.path = null; }
 }
 function intercepted(w: World, shooter: number, x: number, y: number, chance: number): boolean {
-  for (const o of around(w, x, y, 12)) { if (o.b || o.hp <= 0 || !enemies(w, shooter, o.owner)) continue; const d = defOf(w, o); if (!d.dome || w.tick < o.wait || Math.hypot(o.x - x, o.y - y) > d.range) continue; o.wait = w.tick + 20; if (rand(w) < chance) { w.events.push({ k: 'intercept', x, y }); w.events.push({ k: 'shot', x: o.x, y: o.y, tx: x, ty: y, w: 'aa', air: false }); return true; } }
+  for (const o of around(w, x, y, 12)) { if (o.hp <= 0 || !enemies(w, shooter, o.owner)) continue; if (o.b && (o.built < 1 || lowPower(w.players[o.owner]))) continue; const d = o.b ? bdef(o) : defOf(w, o), c = centre(o); if (!d.dome || w.tick < o.wait || Math.hypot(c.x - x, c.y - y) > d.range!) continue; o.wait = w.tick + 20; if (rand(w) < chance) { w.events.push({ k: 'intercept', x, y }); w.events.push({ k: 'shot', x: c.x, y: c.y, tx: x, ty: y, w: 'aa', air: false }); return true; } }
   return false;
 }
 const dist2 = (t: Ent, x: number, y: number): number => { if (!t.b) return Math.hypot(t.x - x, t.y - y); const d = bdef(t); return Math.hypot(Math.max(t.x - x, 0, x - (t.x + d.w)), Math.max(t.y - y, 0, y - (t.y + d.h))); };
@@ -343,10 +348,11 @@ export function step(w: World): void {
       if (e.type === 'depot' && w.tick % 10 === 0) for (const o of around(w, e.x + 1.5, e.y + 1, 5)) if (!o.b && o.owner === e.owner && o.hp > 0 && o.hp < o.max && defOf(w, o).armour !== 'inf' && dist2(e, o.x, o.y) < 3) o.hp = Math.min(o.max, o.hp + 8);
       if (d.weapon && !(low && d.power < 0)) {
         let t = e.target ? w.byId.get(e.target) : undefined; if (!t || t.hp <= 0 || dist(e, t) > d.range!) { t = undefined; e.target = 0; if ((w.tick + e.id) % 6 === 0) { const s = seek(w, e, d.range!); if (s) { t = s; e.target = s.id; } } }
-        if (t && e.cool <= 0) { fire(w, e, t, d.weapon, d.damage!, undefined); e.cool = d.cooldown!; }
+        if (t && e.cool <= 0) { fire(w, e, t, d.weapon, d.damage!, d.splash); e.cool = d.cooldown!; }
       }
       continue;
     }
+    if (e.stun) { if (w.tick < e.stun) continue; e.stun = 0; }
     const d = defOf(w, e), speed = d.speed / TPS * (d.traits?.includes('desert') && w.field.ground[Math.floor(e.y) * w.w + Math.floor(e.x)] === G.SAND ? 1.25 : 1);
     if (e.kills >= STARS[1] && e.hp < e.max && w.tick % 20 === 0) e.hp = Math.min(e.max, e.hp + 2);
     if (d.heals && w.tick % d.cooldown === 0) {

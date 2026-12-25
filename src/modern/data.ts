@@ -2,7 +2,7 @@
 import { COUNTRIES, NAVAL, blast, eliteStats, gearStats, type Trait } from './specials';
 
 export const TPS = 20;
-export type Weapon = 'small' | 'sniper' | 'ap' | 'he' | 'missile' | 'aa' | 'flame';
+export type Weapon = 'small' | 'sniper' | 'ap' | 'he' | 'missile' | 'aa' | 'flame' | 'shock' | 'sonic' | 'laser';
 export type Armour = 'inf' | 'light' | 'heavy' | 'building' | 'air';
 /** Percent of a weapon's damage that lands on each kind of armour. Zero means it cannot aim at it at all. */
 export const VERSUS: Record<Weapon, Record<Armour, number>> = {
@@ -10,6 +10,8 @@ export const VERSUS: Record<Weapon, Record<Armour, number>> = {
   ap: { inf: 25, light: 100, heavy: 100, building: 50, air: 0 }, he: { inf: 90, light: 70, heavy: 45, building: 120, air: 0 },
   missile: { inf: 30, light: 90, heavy: 110, building: 70, air: 60 }, aa: { inf: 20, light: 30, heavy: 10, building: 10, air: 100 },
   flame: { inf: 150, light: 50, heavy: 15, building: 130, air: 0 },
+  // Fixed defences only: lightning strikes anything that moves, sound only shakes men, light burns thin skins and aircraft
+  shock: { inf: 130, light: 100, heavy: 90, building: 20, air: 90 }, sonic: { inf: 100, light: 0, heavy: 0, building: 0, air: 0 }, laser: { inf: 80, light: 100, heavy: 65, building: 35, air: 100 },
 };
 
 export type Maker = 'barracks' | 'factory' | 'airfield' | 'shipyard';
@@ -112,10 +114,13 @@ export function unitsOf(code: string, sea = true): UnitDef[] {
   return out;
 }
 
-export type BuildingId = 'hq' | 'power' | 'refinery' | 'barracks' | 'factory' | 'depot' | 'radar' | 'airfield' | 'shipyard' | 'tech' | 'bunker' | 'aa' | 'wall' | 'gate' | 'silo' | 'cloner' | 'academy';
+export type BuildingId = 'hq' | 'power' | 'refinery' | 'barracks' | 'factory' | 'depot' | 'radar' | 'airfield' | 'shipyard' | 'tech' | 'bunker' | 'aa' | 'wall' | 'gate' | 'silo' | 'cloner' | 'academy'
+  | 'tesla' | 'sonic' | 'turret' | 'atgm' | 'laser' | 'flamer' | 'coastal' | 'samsite' | 'ciws' | 'sniper';
 export interface BuildingDef {
   id: BuildingId; name: string; cost: number; time: number; hp: number; w: number; h: number; power: number; needs: BuildingId[]; sight: number;
   /** Whether new buildings may be placed near it. */ extends: boolean; defence?: boolean; weapon?: Weapon; damage?: number; range?: number; cooldown?: number; note: string;
+  /** Blast radius; a shot that flies at this many tiles a second; ticks that men caught in it stand dazed; whether it shoots down incoming missiles within its range; how high on its tower the weapon sits, in picture points. */
+  splash?: number; rocket?: number; stun?: number; dome?: boolean; tall?: number;
 }
 const B = (id: BuildingId, name: string, cost: number, time: number, hp: number, w: number, h: number, power: number, needs: BuildingId[], note: string, more: Partial<BuildingDef> = {}): BuildingDef => ({ id, name, cost, time, hp, w, h, power, needs, note, sight: 8, extends: true, ...more });
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
@@ -133,6 +138,16 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   cloner: B('cloner', 'Nhà nhân đôi', 3000, 20, 900, 3, 3, -80, ['tech'], 'Mỗi lính hay xe mua ra được thêm một bản sao miễn phí, kể cả vượt giới hạn của đơn vị đặc biệt. Không áp dụng cho máy bay và tàu. Mỗi nước chỉ có một', { extends: false }),
   bunker: B('bunker', 'Lô cốt', 500, 7, 700, 2, 2, 0, ['barracks'], 'Bắn bộ binh và xe nhẹ; không cần điện', { extends: false, defence: true, weapon: 'small', damage: 16, range: 6, cooldown: 5 }),
   aa: B('aa', 'Trận địa phòng không', 800, 9, 600, 2, 2, -20, ['factory'], 'Bắn máy bay; cần đủ điện', { extends: false, defence: true, weapon: 'aa', damage: 40, range: 11, cooldown: 10 }),
+  turret: B('turret', 'Tháp pháo', 900, 9, 950, 2, 2, 0, ['factory'], 'Pháo xuyên giáp diệt xe tăng; không cần điện', { extends: false, defence: true, weapon: 'ap', damage: 60, range: 8, cooldown: 30 }),
+  flamer: B('flamer', 'Tháp phun lửa', 700, 8, 750, 2, 2, 0, ['barracks'], 'Lửa tầm gần thiêu cả đám bộ binh; không cần điện', { extends: false, defence: true, weapon: 'flame', damage: 14, range: 4.5, cooldown: 4, splash: 1.2 }),
+  sniper: B('sniper', 'Tháp bắn tỉa', 600, 7, 420, 2, 2, 0, ['barracks'], 'Hạ từng lính một từ rất xa, nhìn xa 12 ô; vô dụng trước xe', { extends: false, defence: true, weapon: 'sniper', damage: 90, range: 10, cooldown: 45, sight: 12, tall: 46 }),
+  atgm: B('atgm', 'Bệ tên lửa chống tăng', 1100, 10, 560, 2, 2, -20, ['factory'], 'Tên lửa bay tới mục tiêu, mạnh với xe tăng hạng nặng và trực thăng', { extends: false, defence: true, weapon: 'missile', damage: 110, range: 10, cooldown: 60, rocket: 14 }),
+  tesla: B('tesla', 'Trụ phóng lôi', 1500, 12, 600, 2, 2, -75, ['radar'], 'Phóng sét vào lính, xe tăng và máy bay; ngốn điện, mất điện là tắt', { extends: false, defence: true, weapon: 'shock', damage: 95, range: 7.5, cooldown: 50, tall: 66 }),
+  sonic: B('sonic', 'Trụ sóng âm', 1200, 11, 520, 2, 2, -50, ['radar'], 'Sóng âm làm cả đám bộ binh choáng, đứng im 10 giây; không hại được xe', { extends: false, defence: true, weapon: 'sonic', damage: 12, range: 7, cooldown: 80, splash: 3, stun: 10 * TPS, tall: 42 }),
+  coastal: B('coastal', 'Pháo bờ biển', 1600, 13, 1000, 2, 2, -30, ['radar'], 'Pháo nòng dài bắn rất xa, nổ lan; diệt tàu và đoàn xe từ ngoài tầm của chúng', { extends: false, defence: true, weapon: 'he', damage: 160, range: 14, cooldown: 90, splash: 2, rocket: 11, sight: 10 }),
+  samsite: B('samsite', 'Trận địa tên lửa tầm xa', 1500, 12, 560, 2, 2, -60, ['radar'], 'Tên lửa phòng không tầm 16 ô, hạ máy bay trước khi chúng tới nơi', { extends: false, defence: true, weapon: 'aa', damage: 150, range: 16, cooldown: 55, rocket: 18, sight: 10 }),
+  laser: B('laser', 'Tháp laser', 1800, 14, 650, 2, 2, -100, ['tech'], 'Tia laser bắn liên tục, không trượt; mạnh với xe nhẹ và máy bay, rất ngốn điện', { extends: false, defence: true, weapon: 'laser', damage: 30, range: 9, cooldown: 8, tall: 50 }),
+  ciws: B('ciws', 'Lá chắn điểm CIWS', 1400, 12, 520, 2, 2, -60, ['tech'], 'Bắn hạ tên lửa và đạn pháo địch rơi trong vòng 9 ô; bắn được cả máy bay ở gần', { extends: false, defence: true, weapon: 'aa', damage: 9, range: 9, cooldown: 3, dome: true }),
   wall: B('wall', 'Tường', 50, 1, 400, 1, 1, 0, ['barracks'], 'Chặn đường bộ', { extends: false, defence: true, sight: 2 }),
   gate: B('gate', 'Cổng', 150, 2, 500, 1, 1, 0, ['barracks'], 'Quân mình và đồng minh đi qua được, địch thì không', { extends: false, defence: true, sight: 2 }),
   silo: B('silo', 'Bệ phóng tên lửa hạt nhân', 5000, 40, 1200, 3, 3, -100, ['tech'], 'Chỉ có khi trận bật hạt nhân. Nạp 10 phút, mọi người đều thấy đồng hồ', { extends: false }),
@@ -160,7 +175,7 @@ const EDGE: Record<string, [Weapon, Weapon | null]> = {
   se: ['ap', 'flame'], tr: ['missile', 'ap'], il: ['aa', 'flame'], eg: ['ap', 'aa'], sa: ['missile', 'small'], ir: ['he', 'ap'], in: ['small', 'aa'], pk: ['he', 'aa'], jp: ['ap', 'flame'], kr: ['he', 'small'],
   kp: ['aa', 'missile'], th: ['small', 'ap'], id: ['small', 'missile'], sg: ['aa', 'he'], au: ['sniper', 'he'], ca: ['sniper', 'flame'], br: ['flame', 'ap'], mx: ['small', 'he'], za: ['small', 'aa'], cu: ['small', 'ap'],
 };
-export const WEAPON_NAME: Record<Weapon, string> = { small: 'đạn nhỏ', sniper: 'bắn tỉa', ap: 'xuyên giáp', he: 'nổ mạnh', missile: 'tên lửa', aa: 'phòng không', flame: 'lửa' };
+export const WEAPON_NAME: Record<Weapon, string> = { small: 'đạn nhỏ', sniper: 'bắn tỉa', ap: 'xuyên giáp', he: 'nổ mạnh', missile: 'tên lửa', aa: 'phòng không', flame: 'lửa', shock: 'sét', sonic: 'sóng âm', laser: 'laser' };
 export const edge = (code: string, w: Weapon): number => EDGE[code][0] === w ? 1.1 : EDGE[code][1] === w ? 0.95 : 1;
 export const edgeNote = (code: string): string => `+10% ${WEAPON_NAME[EDGE[code][0]]}` + (EDGE[code][1] ? `, −5% ${WEAPON_NAME[EDGE[code][1]!]}` : ', không có điểm yếu; bộ binh rẻ hơn 10%; bộ binh bắn từ rừng +10%');
 export { COUNTRIES };

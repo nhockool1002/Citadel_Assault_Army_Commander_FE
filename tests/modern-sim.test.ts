@@ -187,6 +187,17 @@ describe('aircraft, ranks and the doubling house past its limits', () => {
     const before = w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0) - field.hp; field.hp = 0; tick(w, 2); expect(w.byId.has(b.id)).toBe(false);
     tick(w, 600); expect(w.byId.has(a.id)).toBe(false); expect(w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0)).toBeLessThan(before);
   });
+  it('modern defences: lightning hits men, armour and aircraft; sound dazes men for ten seconds and leaves vehicles alone; missiles fly before they hit', () => {
+    const { w, hq } = base(); w.players[0].bonus = 9999; apply(w, 0, { k: 'cheat', what: 'power' }); const x = hq.x + 12, y = hq.y;
+    addBuilding(w, 0, 'tesla', x, y, true); const man = addUnit(w, 1, 'rifleman', x + 5.5, y + 1), tank = addUnit(w, 1, 'mbt', x + 1, y + 6.5), heli = addUnit(w, 1, 'heli_attack', x - 4.5, y + 1); heli.landed = false;
+    for (const e of [man, tank, heli]) e.order = { k: 'idle' }; const hp = [man.hp, tank.hp, heli.hp]; tick(w, 400);
+    expect(w.byId.get(man.id)?.hp ?? 0).toBeLessThan(hp[0]); expect(w.byId.get(tank.id)?.hp ?? 0).toBeLessThan(hp[1]); expect(w.byId.get(heli.id)?.hp ?? 0).toBeLessThan(hp[2]);
+    const sx = hq.x - 14, horn = addBuilding(w, 0, 'sonic', sx, y, true), squad = [0, 1, 2].map(i => addUnit(w, 1, 'rifleman', sx + 6, y + i * 0.8)), car = addUnit(w, 1, 'mbt', sx + 6.5, y + 1); for (const e of squad) e.hp = e.max = 5000;
+    apply(w, 1, { k: 'move', ids: squad.map(e => e.id), x: sx - 8, y }); tick(w, 30); expect(horn.hp).toBeGreaterThan(0); const dazed = squad.filter(e => (e.stun ?? 0) > w.tick); expect(dazed.length).toBe(3); expect(car.stun ?? 0).toBe(0);
+    const at = dazed.map(e => e.x); tick(w, 60); expect(dazed.map(e => e.x)).toEqual(at); expect(BUILDINGS.sonic.stun).toBe(200);
+    const far = addBuilding(w, 0, 'samsite', hq.x, hq.y + 12, true), bird = addUnit(w, 1, 'heli_attack', hq.x + 12, hq.y + 13); bird.landed = false; bird.hp = bird.max = 5000; w.events = []; let flew = false;
+    for (let i = 0; i < 80 && !flew; i++) { step(w); flew = w.events.some(ev => ev.k === 'shot' && !!ev.flight && ev.w === 'aa'); if (!flew) w.events = []; } expect(flew).toBe(true); expect(bird.hp).toBe(5000); tick(w, 40); expect(bird.hp).toBeLessThan(5000); expect(far.hp).toBeGreaterThan(0);
+  });
   it('repairs a building with the wrench: it costs money, stops when asked or when the money is gone, and ends at full strength', () => {
     const { w, hq } = base(); const b = w.ents.find(e => e.owner === 0 && e.type === 'barracks')!, p = w.players[0]; b.hp = Math.round(b.max / 2); p.credits = 5000;
     apply(w, 0, { k: 'repair', id: b.id }); expect(b.fix).toBe(true); tick(w, 40); const mid = b.hp; expect(mid).toBeGreaterThan(b.max / 2); expect(p.credits).toBeLessThan(5000);

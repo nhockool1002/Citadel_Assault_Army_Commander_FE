@@ -3,7 +3,7 @@ import { BOTS, BUILDINGS, type BuildingId } from './data';
 import { apply, bdef, buildBlocker, centre, defOf, enemies, lowPower, rand, trainBlocker, type Ent, type World } from './sim';
 
 interface Mind { next: number; wave: number; attackAt: number }
-const ORDER: BuildingId[] = ['power', 'refinery', 'barracks', 'factory', 'refinery', 'power', 'radar', 'bunker', 'airfield', 'power', 'tech', 'aa', 'refinery', 'depot', 'power', 'bunker', 'aa'];
+const ORDER: BuildingId[] = ['power', 'refinery', 'barracks', 'factory', 'refinery', 'power', 'radar', 'bunker', 'airfield', 'power', 'tech', 'aa', 'refinery', 'depot', 'power', 'bunker', 'aa', 'turret', 'power', 'tesla', 'samsite', 'turret', 'power', 'laser', 'ciws'];
 
 function spot(w: World, owner: number, type: BuildingId, hq: Ent): { x: number; y: number } | null {
   const d = BUILDINGS[type], cx = hq.x + 1, cy = hq.y + 1, turn = Math.floor(rand(w) * 8);

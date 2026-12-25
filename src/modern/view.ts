@@ -8,13 +8,13 @@ const BASE = `${import.meta.env.BASE_URL}assets/`;
 const HALF_W = 32, HALF_H = 16, CHUNK = 16;
 const GROUND: Record<number, string> = { [G.GRASS]: 'grass', [G.WATER]: 'water', [G.DIRT]: 'dirt', [G.SAND]: 'sand', [G.SNOW]: 'snow', [G.ROAD]: 'road', [G.BRIDGE]: 'road' };
 const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696', [G.DIRT]: '#8c7654', [G.SAND]: '#c4b280', [G.SNOW]: '#e2e6e8', [G.ROAD]: '#626264', [G.BRIDGE]: '#aaa8a0' };
-const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a' };
+const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a', shock: '#bfe6ff', sonic: '#c9b6ff', laser: '#ff4d6a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string; /** For a missile in flight: when it left, how long it flies (ms), whether it is a big one. */ t0?: number; dur?: number; big?: boolean; high?: boolean; bomb?: boolean }
+interface Fx { k: 'line' | 'ring' | 'flash' | 'scar' | 'mark' | 'ping'; x: number; y: number; tx: number; ty: number; r: number; age: number; life: number; c: string; air: boolean; w?: string; /** For a missile in flight: when it left, how long it flies (ms), whether it is a big one. */ t0?: number; dur?: number; big?: boolean; high?: boolean; bomb?: boolean; up?: boolean; h?: number }
 /** A puff of fire, smoke or a spark: a place on the map, a height above it, and how it drifts. */
 interface Part { k: 'fire' | 'smoke' | 'spark' | 'flak'; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; r0: number; r1: number; c?: string }
-const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16, missile: 14, flame: 3 };
+const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16, missile: 14, flame: 3, shock: 8, sonic: 14, laser: 4 };
 
 /** Time of day and overcast laid over the picture in one wash (two washes laid one over the other give the same colour, at twice the cost). */
 const SKY_WASH: Record<string, string> = (() => { const out: Record<string, string> = {}, time: Record<string, number[]> = { night: [14, 22, 60, 0.42], dusk: [190, 90, 30, 0.16] }, sky: Record<string, number[]> = { fog: [210, 216, 222, 0.26], cloudy: [70, 80, 95, 0.16] };
@@ -112,7 +112,10 @@ export class View {
         if (!ev.high) for (let i = 0; i < 6; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * 0.6, ev.y + (Math.random() - 0.5) * 0.6, 6 + i * 3, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.03, 0.5, 30 + i * 6, 5, 16); if (!ev.bomb) this.puff('fire', ev.x, ev.y, ev.high ? 56 : 16, 0, 0, 0.4, 8, 6, 16);
       }
       else if (ev.k === 'shot') {
-        this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: LIFE[ev.w] ?? 5, c: SHOT[ev.w] ?? '#fff', air: ev.air, w: ev.w });
+        this.fx.push({ k: 'line', x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, r: 0, age: 0, life: LIFE[ev.w] ?? 5, c: SHOT[ev.w] ?? '#fff', air: ev.air, w: ev.w, up: ev.up, h: ev.h });
+        if (ev.w === 'shock') { for (let i = 0; i < 7; i++) { const a2 = Math.random() * 6.283; this.puff('spark', ev.tx, ev.ty, ev.up ? 50 : 10, Math.cos(a2) * 0.07, Math.sin(a2) * 0.07, 2 + Math.random() * 3, 10 + Math.random() * 8, 2, 0.5, '#cfeaff'); } this.puff('fire', ev.tx, ev.ty, ev.up ? 50 : 10, 0, 0, 0, 5, 5, 14, '#dff3ff'); continue; }
+        if (ev.w === 'laser') { this.puff('fire', ev.tx, ev.ty, ev.up ? 50 : 10, 0, 0, 0, 4, 3, 8, '#ffb0c0'); continue; }
+        if (ev.w === 'sonic') { this.fx.push({ k: 'ring', x: ev.tx, y: ev.ty, tx: 0, ty: 0, r: 3, age: 0, life: 22, c: '#c9b6ff', air: false }); continue; }
         const lift = ev.air ? 44 : 12, dx = ev.tx - ev.x, dy = ev.ty - ev.y, far = Math.hypot(dx, dy) || 1;
         if (ev.w === 'flame') for (let i = 0; i < 9; i++) { const sp = (0.5 + Math.random() * 0.5) * far / 12; this.puff('fire', ev.x, ev.y, lift, dx / far * sp + (Math.random() - 0.5) * 0.05, dy / far * sp + (Math.random() - 0.5) * 0.05, 0.2, 13 + i, 3, 11); }
         else this.puff('fire', ev.x + dx / far * 0.35, ev.y + dy / far * 0.35, lift, 0, 0, 0, ev.w === 'small' || ev.w === 'aa' ? 2 : 4, ev.w === 'small' || ev.w === 'aa' || ev.w === 'sniper' ? 4 : 9, 2, ev.w === 'aa' ? '#9fe8ff' : undefined);   // muzzle flash
@@ -190,6 +193,7 @@ export class View {
           if (im) g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight, sx - size / 2 * z * k, sy - size * oy * z * k + down, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
           g.globalAlpha = 1; const top = sy - (e.fly && !e.landed ? 78 : e.fly ? 44 : d.armour === 'inf' ? 34 : d.sea ? 48 : 38) * z;
           if (sel || e.hp < e.max) this.bar(sx, top, (d.armour === 'inf' ? 16 : 30) * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
+          if (e.stun && w.tick < e.stun) { g.fillStyle = '#ffe36a'; for (let i = 0; i < 3; i++) { const a2 = this.frame * 0.12 + i * 2.094; g.beginPath(); g.arc(sx + Math.cos(a2) * 9 * z, top - 6 * z + Math.sin(a2) * 3.5 * z, 2.2 * z, 0, 7); g.fill(); } }   // dazed: stars going round the head
           if (e.order.k === 'drill') this.bar(sx, top + 5 * z, 30 * z, 1 - (e.order.until - w.tick) / 120, '#ffd84a');
           const rank = rankOf(e.kills);
           if (rank === 4) { g.save(); g.font = `bold ${15 * z}px sans-serif`; g.textAlign = 'center'; g.shadowColor = `hsl(${(this.frame * 5 + 180) % 360} 100% 60%)`; g.shadowBlur = (8 + 4 * Math.sin(this.frame / 6)) * z; g.fillStyle = `hsl(${(this.frame * 5) % 360} 100% 62%)`; g.fillText('★', sx, top - 3 * z); g.restore(); }
@@ -225,11 +229,21 @@ export class View {
         if (!e.bomb && this.frame % 2 === 0) { const v = Math.max(0, u - 0.03), wx = e.x + (e.tx - e.x) * v, wy = e.y + (e.ty - e.y) * v, zh = (e.high ? 56 : 22) * (1 - v) + (e.air ? 44 : 4) * v + Math.sin(v * Math.PI) * arc / z; this.puff('smoke', wx, wy, zh, 0, 0, 0.1, e.big ? 46 : 30, 3 * (e.big ? 1.6 : 1), 10 * (e.big ? 1.6 : 1)); }
       }
       else if (e.k === 'line') {
-        const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), ay = ay0 - (e.air ? 44 : 12) * z, by = by0 - 8 * z, wp = e.w ?? 'small', arc = wp === 'he' ? 46 * z : wp === 'missile' ? 12 * z : 0;
+        const [ax, ay0] = this.toScreen(e.x, e.y), [bx, by0] = this.toScreen(e.tx, e.ty), ay = ay0 - (e.h ?? (e.air ? 44 : 12)) * z, by = by0 - (e.up ? 50 : 8) * z, wp = e.w ?? 'small', arc = wp === 'he' ? 46 * z : wp === 'missile' ? 12 * z : 0;
         const at = (u: number): [number, number] => { const v = Math.max(0, Math.min(1, u)); return [ax + (bx - ax) * v, ay + (by - ay) * v - Math.sin(v * Math.PI) * arc]; }, head = (e.age + 1) / e.life;
         g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
         if (wp === 'small' || wp === 'aa') { g.strokeStyle = e.c; g.lineWidth = (wp === 'aa' ? 2 : 1.6) * this.dpr; for (const lag of [0, 0.3, 0.6]) { const u = head - lag; if (u <= 0 || u > 1.05) continue; const [px, py] = at(u), [qx, qy] = at(u - 0.12); g.globalAlpha = 0.95; g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke(); } if (e.age === e.life - 1) wp === 'aa' ? this.puff('flak', e.tx, e.ty, e.air ? 8 : 40, 0, 0, 0.3, 16, 4, 12) : this.puff('spark', e.tx, e.ty, 8, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, 2, 7, 2, 0.5); }
         else if (wp === 'sniper') { const fade = 1 - t; g.strokeStyle = '#bff4ff'; g.globalAlpha = fade * 0.55; g.lineWidth = 4 * this.dpr; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.strokeStyle = '#ffffff'; g.globalAlpha = fade; g.lineWidth = 1.2 * this.dpr; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); if (e.age === 0) this.puff('fire', e.tx, e.ty, 8, 0, 0, 0, 5, 3, 8, '#dff8ff'); }
+        else if (wp === 'shock') {   // lightning: a jagged bolt that jumps about while it lasts, with a pale glow round it
+          const fade = 1 - t, n = 7, pts: [number, number][] = [[ax, ay]]; for (let i = 1; i < n; i++) { const u = i / n, j = 13 * z * (1 - Math.abs(u - 0.5)); pts.push([ax + (bx - ax) * u + (Math.random() - 0.5) * j, ay + (by - ay) * u + (Math.random() - 0.5) * j]); } pts.push([bx, by]);
+          for (const [wd, col, al] of [[7, '#5aa8ff', 0.35], [3, '#bfe6ff', 0.8], [1.2, '#ffffff', 1]] as const) { g.strokeStyle = col; g.globalAlpha = al * fade; g.lineWidth = wd * this.dpr; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+          const glow = g.createRadialGradient(ax, ay, 0, ax, ay, 16 * z); glow.addColorStop(0, 'rgba(220,240,255,.9)'); glow.addColorStop(1, 'rgba(90,168,255,0)'); g.globalAlpha = fade; g.fillStyle = glow; g.beginPath(); g.arc(ax, ay, 16 * z, 0, 7); g.fill();
+        }
+        else if (wp === 'laser') { const fade = 1 - t * 0.6; for (const [wd, col, al] of [[6, '#ff2a4a', 0.4], [2.4, '#ff8aa0', 0.9], [1, '#ffffff', 1]] as const) { g.strokeStyle = col; g.globalAlpha = al * fade; g.lineWidth = wd * this.dpr; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); } }
+        else if (wp === 'sonic') {   // sound: rings that widen as they travel from the horn to the crowd
+          g.strokeStyle = '#c9b6ff'; g.lineWidth = 2 * this.dpr; const ang = Math.atan2(by - ay, bx - ax);
+          for (let i = 0; i < 5; i++) { const u = head - i * 0.16; if (u <= 0 || u > 1) continue; const [px, py] = at(u), rr = (5 + u * 20) * z; g.globalAlpha = 0.75 * (1 - u * 0.5); g.beginPath(); g.ellipse(px, py, rr * 0.45, rr, ang, -1.2, 1.2); g.stroke(); }
+        }
         else if (wp === 'flame') { /* the stream itself is made of drifting fire */ }
         else {   // a shell or a missile: a glowing head with a tail behind it
           const [px, py] = at(head), [qx, qy] = at(head - (wp === 'missile' ? 0.16 : 0.22)), size = (wp === 'ap' ? 3 : wp === 'he' ? 4 : 3.4) * this.dpr * Math.max(0.7, z / this.dpr);
