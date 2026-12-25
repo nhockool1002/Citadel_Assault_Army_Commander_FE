@@ -4,7 +4,7 @@ import { DRILL_TICKS, PADS, RANK_DAMAGE, RANK_MEND, REPAIR_SHARE, repairBase, ST
 import { G, O, grow, type Battlefield, type MapSpec } from './maps';
 
 export type Order =
-  | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number } | { k: 'enrol'; id: number } | { k: 'drill'; until: number } | { k: 'crash'; id: number };
+  | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number; cx?: number; cy?: number; kind?: number } | { k: 'enrol'; id: number } | { k: 'drill'; until: number } | { k: 'crash'; id: number };
 export interface Ent {
   /** Dazed until this tick: cannot move or shoot. */
   stun?: number;
@@ -180,9 +180,24 @@ export function findPath(w: World, sx: number, sy: number, gx: number, gy: numbe
   const out: number[] = []; for (let i = best; i !== start && i >= 0; i = st[(i << 2) + 2]) out.push(i);
   return out.reverse();
 }
-function nearFree(w: World, x: number, y: number, mode = 0): { x: number; y: number } {
-  for (let r = 0; r < 16; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walkable(w, x + dx, y + dy, mode)) return { x: x + dx, y: y + dy };
+function nearFree(w: World, x: number, y: number, mode = 0, taken?: Set<number>): { x: number; y: number } {
+  for (let r = 0; r < 16; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walkable(w, x + dx, y + dy, mode) && !(taken && taken.has((y + dy) * w.w + x + dx))) return { x: x + dx, y: y + dy };
   return { x, y };
+}
+
+/** How far round the spot that was clicked a clearing order reaches, in tiles. */
+export const CLEAR_REACH = 8;
+/** The things of one kind standing round a spot, nearest first: one order clears the lot. */
+function grove_(w: World, x: number, y: number, kind: number): number[] {
+  const out: { i: number; d: number }[] = [];
+  for (let yy = Math.max(0, y - CLEAR_REACH); yy <= Math.min(w.h - 1, y + CLEAR_REACH); yy++) for (let xx = Math.max(0, x - CLEAR_REACH); xx <= Math.min(w.w - 1, x + CLEAR_REACH); xx++) { const d = Math.hypot(xx - x, yy - y); if (d <= CLEAR_REACH && w.field.object[yy * w.w + xx] === kind) out.push({ i: yy * w.w + xx, d }); }
+  out.sort((a, b) => a.d - b.d || a.i - b.i); return out.length ? out.map(o => o.i) : [y * w.w + x];
+}
+/** The next thing of that kind to clear: the one nearest the unit, within reach of the spot clicked. */
+function nextOf(w: World, cx: number, cy: number, kind: number, ux: number, uy: number): number {
+  let best = -1, bd = Infinity;
+  for (let yy = Math.max(0, cy - CLEAR_REACH); yy <= Math.min(w.h - 1, cy + CLEAR_REACH); yy++) for (let xx = Math.max(0, cx - CLEAR_REACH); xx <= Math.min(w.w - 1, cx + CLEAR_REACH); xx++) { if (w.field.object[yy * w.w + xx] !== kind || Math.hypot(xx - cx, yy - cy) > CLEAR_REACH) continue; const d = Math.hypot(xx + 0.5 - ux, yy + 0.5 - uy); if (d < bd) { bd = d; best = yy * w.w + xx; } }
+  return best;
 }
 
 // ---------------------------------------------------------------- commands
@@ -190,12 +205,12 @@ export function apply(w: World, owner: number, c: Command): void {
   const p = w.players[owner], mine = (id: number) => { const e = w.byId.get(id); return e && e.owner === owner && e.hp > 0 ? e : null; };
   switch (c.k) {
     case 'move': {
-      const list = c.ids.map(mine).filter((e): e is Ent => !!e && !e.b), side = Math.ceil(Math.sqrt(list.length));
-      list.forEach((e, i) => { const ox = (i % side) - (side - 1) / 2, oy = Math.floor(i / side) - (side - 1) / 2, t = e.fly ? { x: Math.floor(c.x + ox * 1.5), y: Math.floor(c.y + oy * 1.5) } : nearFree(w, Math.floor(c.x + ox), Math.floor(c.y + oy), modeOf(defOf(w, e))); e.order = { k: 'move', x: t.x + 0.5, y: t.y + 0.5, attack: c.attack }; e.path = null; e.target = 0; });
+      const list = c.ids.map(mine).filter((e): e is Ent => !!e && !e.b), side = Math.ceil(Math.sqrt(list.length)), taken = new Set<number>();
+      list.forEach((e, i) => { const ox = (i % side) - (side - 1) / 2, oy = Math.floor(i / side) - (side - 1) / 2, t = e.fly ? { x: Math.floor(c.x + ox * 1.5), y: Math.floor(c.y + oy * 1.5) } : nearFree(w, Math.floor(c.x + ox), Math.floor(c.y + oy), modeOf(defOf(w, e)), e.fly || defOf(w, e).armour === 'inf' ? undefined : taken); if (!e.fly && defOf(w, e).armour !== 'inf') taken.add(t.y * w.w + t.x); e.order = { k: 'move', x: t.x + 0.5, y: t.y + 0.5, attack: c.attack }; e.path = null; e.target = 0; });
       break;
     }
     case 'attack': { const t = w.byId.get(c.target); if (!t) break; for (const id of c.ids) { const e = mine(id); if (e && !e.b && canHit(w, e, t)) { e.order = { k: 'attack', id: t.id }; e.path = null; e.target = t.id; } } break; }
-    case 'raze': { const x = Math.floor(c.x), y = Math.floor(c.y); if (x < 0 || y < 0 || x >= w.w || y >= w.h || !TOUGH[w.field.object[y * w.w + x]]) break; for (const id of c.ids) { const e = mine(id), wp = e && !e.b ? defOf(w, e).weapon : undefined; if (e && wp && VERSUS[wp].building > 0) { e.order = { k: 'raze', x, y }; e.path = null; e.target = 0; } } break; }
+    case 'raze': { const x = Math.floor(c.x), y = Math.floor(c.y); if (x < 0 || y < 0 || x >= w.w || y >= w.h || !TOUGH[w.field.object[y * w.w + x]]) break; const kind = w.field.object[y * w.w + x], grove = grove_(w, x, y, kind); let n = 0; for (const id of c.ids) { const e = mine(id), wp = e && !e.b ? defOf(w, e).weapon : undefined; if (e && wp && VERSUS[wp].building > 0) { const g = grove[n++ % grove.length]; e.order = { k: 'raze', x: g % w.w, y: (g - g % w.w) / w.w, cx: x, cy: y, kind }; e.path = null; e.target = 0; } } break; }
     case 'enrol': { const at = mine(c.at); if (!at || at.type !== 'academy' || at.built < 1) break; for (const id of c.ids) { const e = mine(id); if (e && !e.b && !e.fly && !defOf(w, e).sea && !defOf(w, e).role && e.kills < STARS[1]) { e.order = { k: 'enrol', id: at.id }; e.path = null; e.target = 0; } } break; }
     case 'stop': for (const id of c.ids) { const e = mine(id); if (e && !e.b) { e.order = { k: 'idle' }; e.path = null; e.target = 0; } } break;
     case 'harvest': for (const id of c.ids) { const e = mine(id); if (e && defOf(w, e)?.role === 'harvester') { e.order = { k: 'harvest' }; e.path = null; } } break;
@@ -345,11 +360,25 @@ function walk(w: World, e: Ent, tx: number, ty: number, gw: number, gh: number, 
     e.path = findPath(w, Math.floor(e.x), Math.floor(e.y), Math.floor(tx), Math.floor(ty), gw, gh, reach, modeOf(defOf(w, e)), w.players[e.owner].team); e.repath = w.tick + 40; w.paths -= lastPath.seen + 50;
     if (!e.path.length) { e.path = null; e.wait = w.tick + (lastPath.reached ? 20 : 100); return true; }   // a place that cannot be reached is not asked about again for a while: those are the costly searches
   }
-  const i = e.path[0], px = i % w.w + 0.5, py = (i - i % w.w) / w.w + 0.5;
+  const foot = defOf(w, e).armour === 'inf', sub = foot ? SUB[e.id % 5] : SUB[0];   // foot soldiers keep to their own corner of a tile, as five fit in one
+  const i = e.path[0], px = i % w.w + 0.5 + sub[0], py = (i - i % w.w) / w.w + 0.5 + sub[1];
   if (!walkable(w, Math.floor(px), Math.floor(py), modeOf(defOf(w, e)), w.players[e.owner].team)) { e.path = null; return false; }
   if (w.field.object[i] === O.CRATE) { w.field.object[i] = O.NONE; w.players[e.owner].credits += 1000; w.events.push({ k: 'crate', owner: e.owner }); }
   const dx = px - e.x, dy = py - e.y, d = Math.hypot(dx, dy);
+  if (d > 0.001 && (w.tick + e.id) % 8 && queued(w, e, dx / d, dy / d, foot)) { face(e, dx, dy); return false; }   // someone going the same way is just ahead: fall in behind instead of walking through them
   if (d <= speed) { e.x = px; e.y = py; e.path.shift(); if (!e.path.length) { e.path = null; const gx = Math.floor(tx), gy = Math.floor(ty), far = Math.max(gx - px, px - (gx + gw), 0, gy - py, py - (gy + gh)); return far <= reach + 1.5; } } else { e.x += dx / d * speed; e.y += dy / d * speed; face(e, dx, dy); }
+  return false;
+}
+const SUB: [number, number][] = [[0, 0], [-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]];
+/** Whether a friend of the same kind, walking the same way and no slower, is within a body's length in front. */
+function queued(w: World, e: Ent, ux: number, uy: number, foot: boolean): boolean {
+  const r = foot ? 0.3 : defOf(w, e).sea ? 1.3 : 0.85, x0 = Math.floor((e.x - r) / CELL), x1 = Math.floor((e.x + r) / CELL), y0 = Math.floor((e.y - r) / CELL), y1 = Math.floor((e.y + r) / CELL), team = w.players[e.owner].team;
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const l = w.cells.get(cy * 4096 + cx); if (!l) continue;
+    for (const o of l) { if (o === e || o.b || o.fly || o.hp <= 0 || !o.path || o.inside || w.players[o.owner].team !== team) continue;
+      const ox = o.x - e.x, oy = o.y - e.y; if (ox > r || ox < -r || oy > r || oy < -r) continue; const far = Math.hypot(ox, oy); if (far >= r) continue;
+      const turn = Math.abs(o.dir - e.dir); if (turn > 1 && turn < 7) continue;
+      const od = defOf(w, o); if ((od.armour === 'inf') !== foot || od.speed < defOf(w, e).speed * 0.9) continue;
+      if (far < 0.03 ? o.id < e.id : ox * ux + oy * uy > 0.03) return true; } }
   return false;
 }
 const face = (e: Ent, dx: number, dy: number): void => { e.dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; };
@@ -440,7 +469,7 @@ export function step(w: World): void {
       if (walk(w, e, at.x, at.y, bdef(at).w, bdef(at).h, 1, speed) && dist2(at, e.x, e.y) > 1.8) e.order = { k: 'idle' }; continue;
     }
     if (e.order.k === 'raze') {
-      const tx = e.order.x, ty = e.order.y; if (!d.weapon || !TOUGH[w.field.object[ty * w.w + tx]]) { e.order = { k: 'idle' }; continue; }
+      const tx = e.order.x, ty = e.order.y; if (!d.weapon || !TOUGH[w.field.object[ty * w.w + tx]]) { const o = e.order, next = d.weapon && o.cx !== undefined ? nextOf(w, o.cx, o.cy!, o.kind!, e.x, e.y) : -1; if (next < 0) e.order = { k: 'idle' }; else { e.order = { k: 'raze', x: next % w.w, y: (next - next % w.w) / w.w, cx: o.cx, cy: o.cy, kind: o.kind }; e.path = null; } continue; }
       if (Math.hypot(tx + 0.5 - e.x, ty + 0.5 - e.y) <= d.range) { e.path = null; face(e, tx + 0.5 - e.x, ty + 0.5 - e.y); if (e.cool <= 0) { e.cool = d.cooldown; e.shotAt = w.tick; w.events.push({ k: 'shot', x: e.x, y: e.y, tx: tx + 0.5, ty: ty + 0.5, w: d.weapon, air: e.fly }); const hit = d.damage * VERSUS[d.weapon].building / 100; if (d.splash) { w.events.push({ k: 'boom', x: tx + 0.5, y: ty + 0.5, r: d.splash }); batterRound(w, tx + 0.5, ty + 0.5, d.splash, hit); } else batter(w, tx, ty, hit); if (d.ammo && --e.ammo <= 0) e.order = { k: 'rearm' }; } }
       else walk(w, e, tx, ty, 1, 1, Math.max(1, Math.floor((d.range - 0.5) * 0.7)), speed);
       continue;

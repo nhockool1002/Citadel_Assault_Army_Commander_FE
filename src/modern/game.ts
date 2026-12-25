@@ -130,7 +130,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       if (!ids.length) return; const lead = s.find(e => !e.b)!;
       const thing = wx >= 0 && wy >= 0 && wx < world.w && wy < world.h ? world.field.object[Math.floor(wy) * world.w + Math.floor(wx)] : O.NONE;
       if (t && enemies(world, me, t.owner)) { send({ k: 'attack', ids, target: t.id }); speak(kindOf(lead), 'attack'); const c = centre(t); view.ping(c.x, c.y, true); }
-      else if (!t && (thing === O.HOUSE || (force && (thing === O.TREE || thing === O.ROCK)))) { send({ k: 'raze', ids, x: wx, y: wy }); view.ping(Math.floor(wx) + 0.5, Math.floor(wy) + 0.5, true); speak(kindOf(lead), 'attack'); say(s.some(e => !e.b && defOf(world, e).weapon) ? 'Phá dọn mục tiêu' : 'Đơn vị này không có vũ khí để phá', 1800); }
+      else if (!t && (thing === O.HOUSE || (force && (thing === O.TREE || thing === O.ROCK)))) { send({ k: 'raze', ids, x: wx, y: wy }); view.ping(Math.floor(wx) + 0.5, Math.floor(wy) + 0.5, true); speak(kindOf(lead), 'attack'); say(s.some(e => !e.b && defOf(world, e).weapon) ? 'Phá dọn cả cụm quanh điểm bấm' : 'Đơn vị này không có vũ khí để phá', 1800); }
       else { const hv = s.filter(e => !e.b && defOf(world, e).role === 'harvester'), i = Math.floor(wy) * world.w + Math.floor(wx); if (hv.length && world.ore[i] > 0) send({ k: 'harvest', ids: hv.map(e => e.id) }); else send({ k: 'move', ids, x: wx, y: wy, attack: attackMove }); view.ping(wx, wy, attackMove); speak(kindOf(lead), attackMove ? 'attack' : 'go'); }
       attackMove = false;
     };

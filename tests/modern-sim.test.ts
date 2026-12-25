@@ -106,6 +106,15 @@ describe('landing ships and saved battles', () => {
 
 import { O } from '../src/modern/maps';
 describe('clearing the land', () => {
+  it('clears a whole grove from one order, sharing the trees out, and leaves trees far from the click alone', () => {
+    const w = still(2, ['vn', 'us']), s = w.field.starts[0], x = s.x + 4, y = s.y + 4, at = (tx: number, ty: number) => w.field.object[ty * w.w + tx];
+    for (let ty = y - 2; ty < y + 30; ty++) for (let tx = x - 2; tx < x + 8; tx++) w.field.object[ty * w.w + tx] = O.NONE;
+    for (let ty = y; ty < y + 3; ty++) for (let tx = x; tx < x + 3; tx++) w.field.object[ty * w.w + tx] = O.TREE; w.field.object[(y + 20) * w.w + x] = O.TREE; w.field.object[(y + 1) * w.w + x + 4] = O.ROCK;
+    const a = addUnit(w, 0, 'rifleman', x - 1.5, y - 1.5), b = addUnit(w, 0, 'rifleman', x - 1.5, y - 0.5);
+    apply(w, 0, { k: 'raze', ids: [a.id, b.id], x: x + 1.5, y: y + 1.5 }); expect(a.order.k).toBe('raze'); expect(a.order).not.toEqual(b.order);
+    tick(w, 12000); let left = 0; for (let ty = y; ty < y + 3; ty++) for (let tx = x; tx < x + 3; tx++) if (at(tx, ty)) left++;
+    expect(left).toBe(0); expect(at(x, y + 20)).toBe(O.TREE); expect(at(x + 4, y + 1)).toBe(O.ROCK); expect(a.order.k).toBe('idle');
+  });
   it('lets troops shoot down houses, trees and rocks so the ground can be built on, and shells clear what they land on', () => {
     const w = still(2, ['vn', 'us']), s = w.field.starts[0], mcv = w.ents.find(e => e.owner === 0 && e.type === 'mcv')!; apply(w, 0, { k: 'deploy', id: mcv.id }); tick(w, 2);
     const hq = w.ents.find(e => e.owner === 0 && e.type === 'hq')!, x = hq.x + 5, y = hq.y; addBuilding(w, 0, 'power', hq.x - 4, hq.y, true); tick(w, 12);
