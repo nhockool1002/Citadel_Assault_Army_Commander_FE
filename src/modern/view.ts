@@ -193,15 +193,6 @@ export class View {
     list.sort((a, b) => a.d - b.d); for (const it of list) it.draw();
     if (ghost) { const d = BUILDINGS[ghost.type]; this.footprint(ghost.x, ghost.y, d.w, d.h, ghost.ok ? 'rgba(120,255,140,.95)' : 'rgba(255,90,80,.95)', ghost.ok ? 'rgba(90,220,110,.35)' : 'rgba(230,70,60,.4)'); const im = this.image(`modern/buildings/${ghost.type}.png`), size = this.sizes[`b:${ghost.type}`] ?? 256, [sx, sy] = this.toScreen(ghost.x + d.w / 2, ghost.y + d.h / 2); if (im) { g.globalAlpha = 0.6; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1; } }
 
-    // Where the chosen troops are headed: a green line to a place, a red one to a target
-    g.lineWidth = 1.4 * this.dpr; g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineDashOffset = -this.frame * 0.6;
-    for (const id of selected) {
-      const e = w.byId.get(id); if (!e || e.b || e.owner !== this.me) continue; const o = e.order; let tx = 0, ty = 0, red = false;
-      if (o.k === 'move') { tx = o.x; ty = o.y; red = !!o.attack; } else if (o.k === 'attack') { const t = w.byId.get(o.id); if (!t || !this.shown(t)) continue; const c = centre(t); tx = c.x; ty = c.y; red = true; } else if (o.k === 'raze') { tx = o.x + 0.5; ty = o.y + 0.5; red = true; } else if (o.k === 'board') { const t = w.byId.get(o.id); if (!t) continue; tx = t.x; ty = t.y; } else if (o.k === 'enrol') { const t = w.byId.get(o.id); if (!t) continue; const c = centre(t); tx = c.x; ty = c.y; } else continue;
-      const [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(tx, ty), lift = e.fly ? 50 * z : 6 * z; g.strokeStyle = red ? 'rgba(255,90,80,.85)' : 'rgba(110,255,130,.85)'; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(ax, ay - lift); g.lineTo(bx, by); g.stroke(); g.fillRect(bx - 2.5 * this.dpr, by - 2.5 * this.dpr, 5 * this.dpr, 5 * this.dpr);
-    }
-    for (const id of selected) { const e = w.byId.get(id); if (!e || !e.b || e.owner !== this.me || !e.rally) continue; const c = centre(e), [ax, ay] = this.toScreen(c.x, c.y), [bx, by] = this.toScreen(e.rally.x, e.rally.y); g.strokeStyle = 'rgba(255,220,90,.9)'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]); g.strokeStyle = '#1b1b1b'; g.lineWidth = 2 * this.dpr; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by - 26 * z); g.stroke(); g.fillStyle = '#ffd84a'; g.beginPath(); g.moveTo(bx, by - 26 * z); g.lineTo(bx + 15 * z, by - 20 * z); g.lineTo(bx, by - 14 * z); g.fill(); g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineWidth = 1.4 * this.dpr; }
-    g.setLineDash([]);
     // Shots and blasts
     for (const e of this.fx) {
       const t = e.age / e.life;
@@ -255,6 +246,15 @@ export class View {
     }
     // Sky: time of day, then weather
     const spec = f.spec, sky = SKY_WASH[`${spec.time}/${spec.weather === 'fog' || spec.weather === 'cloudy' ? spec.weather : ''}`]; if (sky) { g.fillStyle = sky; g.fillRect(0, 0, W, H); }
+    // Where the chosen troops are headed: a green line to a place, a red one to a target. Drawn over the dark and the sky's tint, so an order into ground not yet seen still shows where it leads
+    g.lineWidth = 1.4 * this.dpr; g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineDashOffset = -this.frame * 0.6;
+    for (const id of selected) {
+      const e = w.byId.get(id); if (!e || e.b || e.owner !== this.me) continue; const o = e.order; let tx = 0, ty = 0, red = false;
+      if (o.k === 'move') { tx = o.x; ty = o.y; red = !!o.attack; } else if (o.k === 'attack') { const t = w.byId.get(o.id); if (!t || !this.shown(t)) continue; const c = centre(t); tx = c.x; ty = c.y; red = true; } else if (o.k === 'raze') { tx = o.x + 0.5; ty = o.y + 0.5; red = true; } else if (o.k === 'board') { const t = w.byId.get(o.id); if (!t) continue; tx = t.x; ty = t.y; } else if (o.k === 'enrol') { const t = w.byId.get(o.id); if (!t) continue; const c = centre(t); tx = c.x; ty = c.y; } else continue;
+      const [ax, ay] = this.toScreen(e.x, e.y), [bx, by] = this.toScreen(tx, ty), lift = e.fly ? 50 * z : 6 * z; g.strokeStyle = red ? 'rgba(255,90,80,.85)' : 'rgba(110,255,130,.85)'; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(ax, ay - lift); g.lineTo(bx, by); g.stroke(); g.fillRect(bx - 2.5 * this.dpr, by - 2.5 * this.dpr, 5 * this.dpr, 5 * this.dpr);
+    }
+    for (const id of selected) { const e = w.byId.get(id); if (!e || !e.b || e.owner !== this.me || !e.rally) continue; const c = centre(e), [ax, ay] = this.toScreen(c.x, c.y), [bx, by] = this.toScreen(e.rally.x, e.rally.y); g.strokeStyle = 'rgba(255,220,90,.9)'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]); g.strokeStyle = '#1b1b1b'; g.lineWidth = 2 * this.dpr; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by - 26 * z); g.stroke(); g.fillStyle = '#ffd84a'; g.beginPath(); g.moveTo(bx, by - 26 * z); g.lineTo(bx + 15 * z, by - 20 * z); g.lineTo(bx, by - 14 * z); g.fill(); g.setLineDash([7 * this.dpr, 5 * this.dpr]); g.lineWidth = 1.4 * this.dpr; }
+    g.setLineDash([]);
     if (spec.weather === 'rain' || spec.weather === 'snow' || spec.weather === 'wind') {
       const rain = spec.weather === 'rain', snow = spec.weather === 'snow'; g.strokeStyle = rain ? 'rgba(190,210,235,.5)' : snow ? 'rgba(255,255,255,.85)' : 'rgba(225,205,160,.35)'; g.fillStyle = g.strokeStyle; g.lineWidth = this.dpr; g.beginPath();
       for (const d of this.drops) { d.y += (rain ? 0.035 : snow ? 0.006 : 0.002) * d.v; d.x += (rain ? -0.006 : snow ? Math.sin(this.frame / 30 + d.v * 9) * 0.001 : 0.02 * d.v); if (d.y > 1) d.y -= 1; if (d.x < 0) d.x += 1; if (d.x > 1) d.x -= 1; const px = d.x * W, py = d.y * H; if (snow) { g.moveTo(px + 2 * this.dpr, py); g.arc(px, py, 1.6 * this.dpr, 0, 7); } else if (rain) { g.moveTo(px, py); g.lineTo(px - 5 * this.dpr, py + 16 * this.dpr); } else { g.moveTo(px, py); g.lineTo(px + 26 * this.dpr, py + 2 * this.dpr); } }
