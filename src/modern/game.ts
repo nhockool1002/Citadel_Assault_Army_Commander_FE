@@ -185,7 +185,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       end.querySelector('#m-back')!.addEventListener('click', () => { cancelAnimationFrame(raf); root.removeEventListener('click', click); canvas.removeEventListener('mousedown', down); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); window.removeEventListener('blur', away); document.documentElement.removeEventListener('mouseleave', away); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('contextmenu', noMenu); window.removeEventListener('keydown', key); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', resize); window.removeEventListener('beforeunload', leave); root.innerHTML = ''; done(); });
     };
     // How loud and how far to one side a thing sounds from where the camera is: full in the middle of the screen, fading out a screen and a half away; fainter still when it is under the fog
-    const SHOT_SOUND: Record<string, Sfx> = { small: 'small', sniper: 'sniper', ap: 'ap', he: 'he', missile: 'missile', aa: 'aa', flame: 'flame', shock: 'shock', sonic: 'sonic', laser: 'laser' };
+    const SHOT_SOUND: Record<string, Sfx> = { small: 'small', sniper: 'sniper', ap: 'ap', he: 'he', missile: 'missile', aa: 'aa', flame: 'flame', shock: 'shock', sonic: 'sonic', laser: 'laser' }; let flameAt = NaN;   // where the last jet of flame fell: its spread is no explosion, and makes no bang
     const hear = (x: number, y: number): [number, number] => { const [sx, sy] = view.toScreen(x, y), W = canvas.width, H = canvas.height, dx = (sx - W / 2) / (W / 2), dy = (sy - H / 2) / (H / 2), far = Math.hypot(dx, dy), i = Math.floor(y) * world.w + Math.floor(x); return [Math.max(0, 1 - far / 2.6) * (fog && !world.reveal && !view.visible[i] ? 0.3 : 1), Math.max(-1, Math.min(1, dx * 0.7))]; };
     const events = () => {
       for (const ev of world.events) {
@@ -195,8 +195,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
         else if (ev.k === 'incoming' && enemies(world, me, ev.owner)) { say('Phát hiện đòn tập kích từ xa!', 4000); ui('siren'); } else if (ev.k === 'crate' && ev.owner === me) { say('Nhặt được thùng tiếp tế: +$1000', 2500); ui('cash'); }
         else if (ev.k === 'promoted' && ev.owner === me) { if (performance.now() - chimed > 1500) { chimed = performance.now(); ui('star'); } }   // a whole column promoted at once still rings only once
         else if (ev.k === 'die' && ev.s >= 1) { const [n, pan] = hear(ev.x, ev.y); sfx(ev.b ? 'collapse' : 'boom', ev.b ? Math.max(n, 0.25) : n, pan); }   // a building coming down is heard a long way off; a man falling makes no sound of its own
-        else if (ev.k === 'shot') { const [n, pan] = hear(ev.x, ev.y); sfx(ev.bomb ? 'bomb' : ev.flight ? (ev.w === 'aa' ? 'sam' : 'missile') : (SHOT_SOUND[ev.w] ?? 'small'), n, pan); }
-        else if (ev.k === 'boom') { const [n, pan] = hear(ev.x, ev.y); sfx(ev.r >= 2.4 ? 'bigboom' : 'boom', n, pan); }
+        else if (ev.k === 'shot') { const [n, pan] = hear(ev.x, ev.y); if (ev.w === 'flame') flameAt = ev.tx * 4096 + ev.ty; sfx(ev.bomb ? 'bomb' : ev.flight ? (ev.w === 'aa' ? 'sam' : 'missile') : (SHOT_SOUND[ev.w] ?? 'small'), n, pan); }
+        else if (ev.k === 'boom') { if (ev.x * 4096 + ev.y === flameAt) { flameAt = NaN; continue; } const [n, pan] = hear(ev.x, ev.y); sfx(ev.r >= 2.4 ? 'bigboom' : 'boom', n, pan); }
         else if (ev.k === 'intercept') { const [n, pan] = hear(ev.x, ev.y); sfx('intercept', n, pan); }
       }
     };
