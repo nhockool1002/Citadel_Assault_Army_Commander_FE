@@ -19,11 +19,13 @@ const LIFE: Record<string, number> = { small: 5, aa: 6, sniper: 9, ap: 6, he: 16
 /** Time of day and overcast laid over the picture in one wash (two washes laid one over the other give the same colour, at twice the cost). */
 const SKY_WASH: Record<string, string> = (() => { const out: Record<string, string> = {}, time: Record<string, number[]> = { night: [14, 22, 60, 0.42], dusk: [190, 90, 30, 0.16] }, sky: Record<string, number[]> = { fog: [210, 216, 222, 0.26], cloudy: [70, 80, 95, 0.16] };
   for (const t of ['day', 'night', 'dusk', 'dawn']) for (const s of ['', 'fog', 'cloudy']) { const a = time[t === 'dawn' ? 'dusk' : t], b = sky[s]; if (!a && !b) continue; if (!a || !b) { const c = a ?? b; out[`${t}/${s}`] = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; continue; } const al = b[3] + a[3] * (1 - b[3]), m = (i: number) => Math.round((b[i] * b[3] + a[i] * a[3] * (1 - b[3])) / al); out[`${t}/${s}`] = `rgba(${m(0)},${m(1)},${m(2)},${al.toFixed(3)})`; } return out; })();
+/** The minimap's colours as whole pixels, so a large map is painted in one go. */
+const MINI32: Record<string | number, number> = (() => { const to = (c: string) => { const v = parseInt(c.slice(1), 16); return (0xff000000 | ((v & 0xff) << 16) | (v & 0xff00) | (v >> 16)) >>> 0; }, out: Record<string | number, number> = { tree: to('#325830'), rock: to('#706c68'), house: to('#7c8694') }; for (const k of Object.keys(MINI)) out[k] = to(MINI[+k]); return out; })();
 export class View {
   ctx: CanvasRenderingContext2D; dpr = Math.min(2, window.devicePixelRatio || 1);
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
-  private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>();
+  private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>(); private chunkUsed = new Map<number, number>();
   private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {}; private rises = new Set<string>(); /** Which numbered group each of the player's units is in, for the badge above it. */ groups = new Map<number, number>();
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
@@ -65,7 +67,7 @@ export class View {
   private anchor: { px: number; py: number; wx: number; wy: number } | null = null;
 
   private chunk(cx: number, cy: number): HTMLCanvasElement | null {
-    const key = cy * 1024 + cx, got = this.chunks.get(key); if (got) return got;
+    const key = cy * 1024 + cx, got = this.chunks.get(key); if (got) { this.chunkUsed.set(key, this.frame); return got; }
     const w = this.world, f = w.field; let ready = true; for (const k of ['grass', 'grass2', 'water', 'dirt', 'sand', 'snow', 'road']) for (let v = 0; v < 3; v++) if (!this.image(`modern/terrain/tile_${k}_${v}.png`)) ready = false;   // ask for all of them at once, not one a frame
     if (!ready) return null;
     const c = document.createElement('canvas'); c.width = CHUNK * HALF_W * 2; c.height = CHUNK * HALF_H * 2 + 4; const g = c.getContext('2d')!;
@@ -75,7 +77,10 @@ export class View {
       g.drawImage(this.image(`modern/terrain/tile_${name}_${Math.floor(r * 3)}.png`)!, (tx - ty) * HALF_W + CHUNK * HALF_W - HALF_W, (tx + ty) * HALF_H);
       if (gr === G.BRIDGE) { g.fillStyle = 'rgba(210,206,196,.55)'; g.beginPath(); const ox = (tx - ty) * HALF_W + CHUNK * HALF_W, oy = (tx + ty) * HALF_H; g.moveTo(ox, oy); g.lineTo(ox + HALF_W, oy + HALF_H); g.lineTo(ox, oy + HALF_H * 2); g.lineTo(ox - HALF_W, oy + HALF_H); g.fill(); }
     }
-    this.chunks.set(key, c); return c;
+    this.chunks.set(key, c); this.chunkUsed.set(key, this.frame);
+    // A large map has thousands of these pictures; only those looked at lately are kept
+    if (this.chunks.size > 110) { const old = [...this.chunkUsed].filter(([, f]) => f < this.frame - 2).sort((a, b) => a[1] - b[1]).slice(0, 30); for (const [k] of old) { this.chunks.delete(k); this.chunkUsed.delete(k); } }
+    return c;
   }
 
   see(): void {
@@ -127,7 +132,7 @@ export class View {
       else if (ev.k === 'intercept') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.9, age: 0, life: 12, c: '#9fe0ff', air: false });
       else if (ev.k === 'drop') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0.7, age: 0, life: 22, c: '#ffffff', air: false });
       else if (ev.k === 'incoming') this.fx.push({ k: 'mark', x: ev.x, y: ev.y, tx: 0, ty: 0, r: ev.r, age: 0, life: 60, c: '#ff4d4d', air: false });
-      else if (ev.k === 'terrain') { this.chunks.clear(); this.miniBase = null; }
+      else if (ev.k === 'terrain') { this.chunks.clear(); this.chunkUsed.clear(); this.miniBase = null; }
       else if (ev.k === 'nuke') { for (let i = 0; i < 5; i++) this.blast(ev.x + (Math.random() - 0.5) * 4, ev.y + (Math.random() - 0.5) * 4, 3.5, true); for (let i = 0; i < 26; i++) this.puff('smoke', ev.x + (Math.random() - 0.5) * 2, ev.y + (Math.random() - 0.5) * 2, 20 + i * 9, (Math.random() - 0.5) * 0.02 * (i > 18 ? 6 : 1), (Math.random() - 0.5) * 0.02 * (i > 18 ? 6 : 1), 1.6, 150 + i * 3, 26, 60 + (i > 18 ? 40 : 0)); this.fx.push({ k: 'flash', x: ev.x, y: ev.y, tx: 0, ty: 0, r: 0, age: 0, life: 50, c: '#fff', air: false }); this.fx.push({ k: 'ring', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS, age: 0, life: 70, c: '#ffe08a', air: false }); this.fx.push({ k: 'scar', x: ev.x, y: ev.y, tx: 0, ty: 0, r: NUKE_RADIUS * 0.8, age: 0, life: 4000, c: '#000', air: false }); }
     }
   }
@@ -150,7 +155,7 @@ export class View {
     for (const e of this.fx) if (e.k === 'scar') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = `rgba(14,11,9,${(e.life > 1000 ? 0.7 : 0.45) * Math.min(1, (1 - e.age / e.life) * 3)})`; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.fill(); }
 
     // Everything standing on the ground, far to near
-    const list: { d: number; draw: () => void }[] = [], fog = this.fogOn && !w.reveal, treeSet = f.spec.biome === 'snow' ? ['tree_b'] : f.spec.biome === 'desert' || f.spec.biome === 'islands' ? ['tree_c', 'tree_c', 'tree_a'] : ['tree_a', 'tree_a', 'tree_b'];
+    const boxes: { x: number; y: number; w: number; h: number; d: number }[] = [], list: { d: number; px?: number; py?: number; draw: () => void }[] = [], fog = this.fogOn && !w.reveal, treeSet = f.spec.biome === 'snow' ? ['tree_b'] : f.spec.biome === 'desert' || f.spec.biome === 'islands' ? ['tree_c', 'tree_c', 'tree_a'] : ['tree_a', 'tree_a', 'tree_b'];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = y * w.w + x, o = f.object[i]; if (!o || (fog && !this.explored[i])) continue;
       const [sx, sy] = this.toScreen(x + 0.5, y + 0.5); if (!onScreen(sx, sy, 80 * z)) continue;
@@ -163,7 +168,8 @@ export class View {
       const colour = w.players[e.owner].colour, sel = selected.has(e.id);
       if (e.b) {
         const d = bdef(e), size = this.sizes[`b:${e.type}`] ?? 256;
-        list.push({ d: e.x + d.w + e.y + d.h - 0.5, draw: () => {
+        boxes.push({ x: e.x, y: e.y, w: d.w, h: d.h, d: e.x + e.y + (d.w + d.h) / 2 });
+        list.push({ d: e.x + e.y + (d.w + d.h) / 2, draw: () => {
           const im = this.sprite(`modern/buildings/${e.type}.png`, colour); if (!im) return;
           if (sel) this.footprint(e.x, e.y, d.w, d.h, 'rgba(255,255,255,.9)', null);
           g.globalAlpha = e.built < 1 ? 0.45 + e.built * 0.4 : 1; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1;
@@ -175,7 +181,7 @@ export class View {
         } });
       } else {
         const d = defOf(w, e), size = this.sizes[d.sprite] ?? 96, k = 1, oy = this.lift[d.sprite] ?? 0.7;
-        list.push({ d: e.x + e.y + (e.fly ? 40 : 0), draw: () => {
+        list.push({ d: e.x + e.y + (e.fly ? 40 : 0), px: e.fly ? undefined : e.x, py: e.y, draw: () => {
           if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * this.dpr; g.beginPath(); g.ellipse(sx, sy, (d.armour === 'inf' ? 11 : 28) * z, (d.armour === 'inf' ? 6 : 14) * z, 0, 0, 7); g.stroke(); }
           const raised = this.rises.has(d.sprite) && (w.tick - e.shotAt < 50 || (e.target !== 0 && e.order.k !== 'move') || e.order.k === 'raze');
           const im = this.sprite(`modern/units/${d.sprite}${raised ? '_up' : ''}.png`, colour);
@@ -196,6 +202,8 @@ export class View {
         } });
       }
     }
+    // A building covers many tiles, so one number cannot order it against everything round it: whatever stands past its near sides is drawn after it, whatever stands before its far sides is drawn first
+    for (const it of list) { if (it.px === undefined) continue; for (const b of boxes) { const x = it.px, y = it.py!; if (x < b.x - 3 || y < b.y - 3 || x > b.x + b.w + 3 || y > b.y + b.h + 3) continue; if (x >= b.x + b.w || y >= b.y + b.h) { if (it.d <= b.d) it.d = b.d + 0.01; } else if (x < b.x || y < b.y) { if (it.d >= b.d) it.d = b.d - 0.01; } } }
     list.sort((a, b) => a.d - b.d); for (const it of list) it.draw();
     if (ghost) { const d = BUILDINGS[ghost.type]; this.footprint(ghost.x, ghost.y, d.w, d.h, ghost.ok ? 'rgba(120,255,140,.95)' : 'rgba(255,90,80,.95)', ghost.ok ? 'rgba(90,220,110,.35)' : 'rgba(230,70,60,.4)'); const im = this.image(`modern/buildings/${ghost.type}.png`), size = this.sizes[`b:${ghost.type}`] ?? 256, [sx, sy] = this.toScreen(ghost.x + d.w / 2, ghost.y + d.h / 2); if (im) { g.globalAlpha = 0.6; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1; } }
 
@@ -282,7 +290,7 @@ export class View {
     const g = c.getContext('2d')!, w = this.world, S = c.width, k = S / Math.max(w.w, w.h), ox = (S - w.w * k) / 2, oy = (S - w.h * k) / 2;
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, S, S);
     if (!on) { g.fillStyle = '#7d8794'; g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText('Cần Trạm radar', S / 2, S / 2 - 4); g.fillText('và đủ điện', S / 2, S / 2 + 12); return; }
-    if (!this.miniBase) { const b = document.createElement('canvas'); b.width = w.w; b.height = w.h; const bg = b.getContext('2d')!; for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) { const i = y * w.w + x, o = w.field.object[i]; bg.fillStyle = o === O.TREE ? '#325830' : o === O.ROCK ? '#706c68' : o === O.HOUSE ? '#7c8694' : MINI[w.field.ground[i]]; bg.fillRect(x, y, 1, 1); } this.miniBase = b; }
+    if (!this.miniBase) { const b = document.createElement('canvas'); b.width = w.w; b.height = w.h; const bg = b.getContext('2d')!, im = bg.createImageData(w.w, w.h), px = new Uint32Array(im.data.buffer), n = w.w * w.h; for (let i = 0; i < n; i++) { const o = w.field.object[i]; px[i] = o === O.TREE ? MINI32.tree : o === O.ROCK ? MINI32.rock : o === O.HOUSE ? MINI32.house : MINI32[w.field.ground[i]]; } bg.putImageData(im, 0, 0); this.miniBase = b; }
     g.imageSmoothingEnabled = false; g.drawImage(this.miniBase, ox, oy, w.w * k, w.h * k);
     g.fillStyle = '#e8ba3c'; for (const t of w.oreTiles) if (w.ore[t]) g.fillRect(ox + (t % w.w) * k, oy + Math.floor(t / w.w) * k, Math.max(1, k), Math.max(1, k));
     if (this.fogOn && !w.reveal) { const im = g.getImageData(0, 0, S, S), d = im.data; for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const x = Math.floor((px - ox) / k), y = Math.floor((py - oy) / k); if (x < 0 || y < 0 || x >= w.w || y >= w.h) continue; const i = y * w.w + x, m = this.visible[i] ? 1 : this.explored[i] ? 0.55 : 0.08, j = (py * S + px) * 4; d[j] *= m; d[j + 1] *= m; d[j + 2] *= m; } g.putImageData(im, 0, 0); }

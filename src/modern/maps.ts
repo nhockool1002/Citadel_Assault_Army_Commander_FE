@@ -52,7 +52,7 @@ export function passable(f: Battlefield, x: number, y: number): boolean {
 
 /** Where the sides begin: evenly round one ring, or round two rings once there are more than ten. */
 export function startsFor(spec: MapSpec, rand: () => number): { x: number; y: number }[] {
-  const { w, h, players: n } = spec, cx = w / 2, cy = h / 2, rx = w / 2 - 11, ry = h / 2 - 11, turn = rand() * Math.PI * 2, out: { x: number; y: number }[] = [];
+  const { w, h, players: n } = spec, cx = w / 2, cy = h / 2, edge = n >= 7 ? 26 : 11, rx = w / 2 - edge, ry = h / 2 - edge, turn = rand() * Math.PI * 2, out: { x: number; y: number }[] = [];
   const outer = n <= 10 ? n : Math.ceil(n * 2 / 3), inner = n - outer;
   for (let i = 0; i < outer; i++) { const a = turn + i * Math.PI * 2 / outer; out.push({ x: Math.round(cx + Math.cos(a) * rx), y: Math.round(cy + Math.sin(a) * ry) }); }
   for (let i = 0; i < inner; i++) { const a = turn + (i + 0.5) * Math.PI * 2 / inner; out.push({ x: Math.round(cx + Math.cos(a) * rx * 0.48), y: Math.round(cy + Math.sin(a) * ry * 0.48) }); }
@@ -62,7 +62,9 @@ export function startsFor(spec: MapSpec, rand: () => number): { x: number; y: nu
 export function grow(spec: MapSpec): Battlefield {
   const { w, h } = spec, rand = rng(spec.seed), land = spec.soil === undefined ? LAND[spec.biome] : { ...LAND[spec.biome], base: spec.soil };
   const ground = new Uint8Array(w * h).fill(land.base), object = new Uint8Array(w * h), f: Battlefield = { spec, ground, object, starts: [] };
-  const hills = noise(w, h, 18, rand), cover = noise(w, h, 9, rand), stone = noise(w, h, 12, rand), at = (x: number, y: number) => y * w + x;
+  // On the large maps the land itself is drawn larger: wider continents, seas and rivers, broader woods, and more room round each start
+  const big = spec.players >= 7, B = big ? BIG : 1;
+  const hills = noise(w, h, Math.round(18 * B), rand), cover = noise(w, h, big ? 15 : 9, rand), stone = noise(w, h, big ? 18 : 12, rand), at = (x: number, y: number) => y * w + x;
   for (let i = 0; i < w * h; i++) if (hills[i] > 0.62) ground[i] = land.patch;
 
   // Water
@@ -71,7 +73,7 @@ export function grow(spec: MapSpec): Battlefield {
     const len = across ? w : h, span = across ? h : w, swing = span * (0.08 + rand() * 0.1), rate = (1.5 + rand() * 2.5) * Math.PI / len, phase = rand() * 6.28;
     for (let t = 0; t < len; t++) {
       const mid = span * where + Math.sin(t * rate + phase) * swing + Math.sin(t * rate * 2.7 + phase) * swing * 0.3;
-      for (let k = -width; k <= width; k++) across ? wet(t, Math.round(mid + k * 0.5)) : wet(Math.round(mid + k * 0.5), t);
+      for (let k = -width * (big ? 2 : 1); k <= width * (big ? 2 : 1); k++) across ? wet(t, Math.round(mid + k * 0.5)) : wet(Math.round(mid + k * 0.5), t);
     }
   };
   const across = rand() < 0.5;
@@ -107,8 +109,8 @@ export function grow(spec: MapSpec): Battlefield {
   f.starts = startsFor(spec, rand);
   const clear = (cx: number, cy: number, r: number) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < w && y < h && Math.hypot(x - cx, y - cy) <= r) { const i = at(x, y); if (ground[i] === G.WATER || ground[i] === G.BRIDGE) ground[i] = land.base; object[i] = O.NONE; } };
   const ore = (cx: number, cy: number, r: number) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x > 1 && y > 1 && x < w - 2 && y < h - 2 && Math.hypot(x - cx, y - cy) <= r + rand() * 0.8 - 0.4) { const i = at(x, y); if (ground[i] === G.WATER || ground[i] === G.ROAD || ground[i] === G.BRIDGE) ground[i] = land.base; object[i] = O.ORE; } };
-  for (const s of f.starts) clear(s.x, s.y, 8);
-  for (const s of f.starts) { const toMid = Math.atan2(h / 2 - s.y, w / 2 - s.x); for (const turn of [-0.75, 0.75]) ore(Math.round(s.x + Math.cos(toMid + turn) * 11), Math.round(s.y + Math.sin(toMid + turn) * 11), 2); }
+  for (const s of f.starts) clear(s.x, s.y, big ? 17 : 8);
+  for (const s of f.starts) { const toMid = Math.atan2(h / 2 - s.y, w / 2 - s.x); for (const turn of [-0.75, 0.75]) ore(Math.round(s.x + Math.cos(toMid + turn) * (big ? 13 : 11)), Math.round(s.y + Math.sin(toMid + turn) * (big ? 13 : 11)), big ? 3 : 2); if (big) ore(Math.round(s.x + Math.cos(toMid) * 26), Math.round(s.y + Math.sin(toMid) * 26), 4); }
 
   // A road from every start to the middle, bridging water and cutting through whatever stands in the way: nobody is walled in
   const cut = (x: number, y: number) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const px = x + dx, py = y + dy; if (px < 0 || py < 0 || px >= w || py >= h) continue; const i = at(px, py); if (ground[i] === G.WATER) ground[i] = G.BRIDGE; if (object[i] === O.TREE || object[i] === O.ROCK || object[i] === O.HOUSE) object[i] = O.NONE; } };
@@ -123,10 +125,11 @@ export function grow(spec: MapSpec): Battlefield {
 
   // Contested riches away from every base: more ore, oil wells and supply crates
   const far = (x: number, y: number, d: number) => f.starts.every(s => Math.hypot(s.x - x, s.y - y) >= d);
-  const scatter = (count: number, put: (x: number, y: number) => void) => { for (let n = 0, tries = 0; n < count && tries < count * 60; tries++) { const x = 6 + Math.floor(rand() * (w - 12)), y = 6 + Math.floor(rand() * (h - 12)); if (ground[at(x, y)] !== G.WATER && ground[at(x, y)] !== G.BRIDGE && ground[at(x, y)] !== G.ROAD && far(x, y, 16)) { put(x, y); n++; } } };
-  scatter(Math.ceil(spec.players / 2) + 2, (x, y) => ore(x, y, 3));
-  scatter(Math.ceil(spec.players / 2), (x, y) => { object[at(x, y)] = O.OIL; });
-  scatter(spec.players + 2, (x, y) => { if (object[at(x, y)] === O.NONE) object[at(x, y)] = O.CRATE; });
+  const scatter = (count: number, put: (x: number, y: number) => void) => { for (let n = 0, tries = 0; n < count && tries < count * 60; tries++) { const x = 6 + Math.floor(rand() * (w - 12)), y = 6 + Math.floor(rand() * (h - 12)); if (ground[at(x, y)] !== G.WATER && ground[at(x, y)] !== G.BRIDGE && ground[at(x, y)] !== G.ROAD && far(x, y, big ? 34 : 16)) { put(x, y); n++; } } };
+  const more = big ? 3 : 1;   // riches to match the land
+  scatter((Math.ceil(spec.players / 2) + 2) * more, (x, y) => ore(x, y, big ? 4 : 3));
+  scatter(Math.ceil(spec.players / 2) * more, (x, y) => { object[at(x, y)] = O.OIL; });
+  scatter((spec.players + 2) * more, (x, y) => { if (object[at(x, y)] === O.NONE) object[at(x, y)] = O.CRATE; });
   return f;
 }
 
@@ -154,13 +157,17 @@ const WILD: [Biome, Water[], Weather[], string[], string[]][] = [
 const DRY = ['Cairo', 'Riyadh', 'Tehran', 'Tel Aviv'], COLD = ['Moskva', 'Stockholm', 'Ottawa', 'Warszawa', 'Bình Nhưỡng'];
 const TIMES: Daytime[] = ['day', 'day', 'dusk', 'night', 'day'];
 
+/** How much longer each side of a map for seven countries or more is, and the longest side allowed. */
+export const BIG = 2.5, BIG_CAP = 640;
 function list(): MapSpec[] {
   const counts: number[] = []; for (const [n, many] of SIDES) for (let i = 0; i < many; i++) counts.push(n);
   // Deal the side counts round the kinds of land so every kind gets small and large maps alike
   const order = counts.map((n, i) => ({ n, k: (i * 61) % counts.length })).sort((a, b) => a.k - b.k).map(v => v.n), out: MapSpec[] = [], used = new Set<string>();
   for (let i = 0; i < order.length; i++) {
     const players = order[i], scale = [0.82, 1, 1.18][i % 3], wide = i % 5 === 4 ? 1.3 : 1, side = 42 + 38 * Math.sqrt(players) * scale;
-    const w = Math.min(256, Math.max(64, Math.round(side * wide / 2) * 2)), h = Math.min(256, Math.max(64, Math.round(side / wide / 2) * 2));
+    // Seven sides and more get far more room, so that countries start well apart and have land to lay a base out on
+    const room = players >= 7 ? BIG : 1, cap = players >= 7 ? BIG_CAP : 256;
+    const w = Math.min(cap, Math.max(64, Math.round(side * room * wide / 2) * 2)), h = Math.min(cap, Math.max(64, Math.round(side * room / wide / 2) * 2));
     let spec: MapSpec;
     if (i % 9 < 2 && Math.floor(i / 9) * 2 + i % 9 < CITIES.length) {
       const [city, water, skies] = CITIES[Math.floor(i / 9) * 2 + i % 9];

@@ -8,7 +8,7 @@ import { O } from './maps';
 import { View } from './view';
 import { speak } from './voice';
 
-export const SAVE_VERSION = 3, SLOTS = 6;
+export const SAVE_VERSION = 4, SLOTS = 6;
 const SAVES_KEY = 'cong-thanh.modern.saves';
 /** One saved battle. `id` is 'auto' for the one the game keeps by itself, otherwise the time it was made. */
 export interface Saved { v: number; id: string; name: string; at: string; setup: Setup; me: number; fog: boolean; tick: number; snap: Snapshot; explored: string }

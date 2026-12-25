@@ -42,23 +42,24 @@ export function botThink(w: World, owner: number): void {
   // Harvesters: two for each refinery
   const factory = mine.find(e => e.type === 'factory' && e.built >= 1), barracks = mine.find(e => e.type === 'barracks' && e.built >= 1), airfield = mine.find(e => e.type === 'airfield' && e.built >= 1);
   if (factory && !factory.queue.length && count('harvester') < Math.min(6, count('refinery') * 2)) apply(w, owner, { k: 'train', at: factory.id, type: 'harvester' });
-  // Troops: whatever it can afford from a mix that leans on armour, with the country's own units when they are open
+  // Troops: whatever it can afford (a poor country still raises what it can pay for, rather than nothing) from a mix that leans on armour, with the country's own units when they are open
   const fighters = mine.filter(e => !e.b && defOf(w, e).weapon).length;
-  const want = (at: Ent | undefined, list: string[]) => { if (!at || at.queue.length >= 2 || p.credits < 600 || (saving && fighters >= 8 && w.tick % 3)) return; const open = list.filter(t => p.units[t] && !trainBlocker(w, owner, t)); if (open.length) apply(w, owner, { k: 'train', at: at.id, type: open[Math.floor(rand(w) * open.length)] }); };
+  const want = (at: Ent | undefined, list: string[]) => { if (!at || at.queue.length >= 2 || (saving && fighters >= 8 && w.tick % 3)) return; const open = list.filter(t => p.units[t] && p.units[t].cost <= p.credits && !trainBlocker(w, owner, t)); if (open.length) apply(w, owner, { k: 'train', at: at.id, type: open[Math.floor(rand(w) * open.length)] }); };
   const own = Object.values(p.units).filter(u => u.national).map(u => u.id);
   want(barracks, ['rifleman', 'rifleman', 'mg', 'antitank', 'antitank', 'manpads', 'mortar', 'medic', 'commando', ...own.filter(t => p.units[t].from === 'barracks')]);
   want(factory, ['light_tank', 'mbt', 'mbt', 'mbt', 'ifv', 'spaag', 'tank_destroyer', 'spg', 'mlrs', 'heavy_tank', 'heavy_tank', 'sam', ...own.filter(t => p.units[t].from === 'factory')]);
   if (p.credits > 3000) want(mine.find(e => e.type === 'shipyard' && e.built >= 1), ['gunboat', ...own.filter(t => p.units[t].from === 'shipyard')]);
   if (p.credits > 2500) want(airfield, ['heli_attack', 'fighter', 'attacker', 'uav_armed', 'bomber', ...own.filter(t => p.units[t].from === 'airfield')]);
 
-  // Fight: answer an attack on the base at once; otherwise gather a wave and send it at the nearest enemy building
+  // Fight (a quarter of the army stays to hold the base when a wave leaves): answer an attack on the base at once; otherwise gather a wave and send it at the nearest enemy building
   const army = mine.filter(e => !e.b && defOf(w, e).weapon && e.order.k === 'idle' && !defOf(w, e).wing), base = centre(hq);
   const raider = w.ents.find(e => !e.b && e.hp > 0 && enemies(w, owner, e.owner) && Math.hypot(e.x - base.x, e.y - base.y) < 16);
   if (raider && army.length) { apply(w, owner, { k: 'move', ids: army.map(e => e.id), x: raider.x, y: raider.y, attack: true }); return; }
   if (w.tick >= mind.attackAt && (army.length >= mind.wave || (army.length >= 6 && w.tick >= mind.attackAt + 90 * 20))) {
     let goal: Ent | null = null, bd = Infinity; for (const e of w.ents) if (e.b && e.hp > 0 && enemies(w, owner, e.owner)) { const d = Math.hypot(e.x - base.x, e.y - base.y); if (d < bd) { bd = d; goal = e; } }
     if (!goal) for (const e of w.ents) if (e.hp > 0 && enemies(w, owner, e.owner)) { goal = e; break; }
-    if (goal) { const c = centre(goal); apply(w, owner, { k: 'move', ids: army.map(e => e.id), x: c.x, y: c.y, attack: true }); mind.wave = Math.min(40, mind.wave + 3); mind.attackAt = w.tick + 40 * 20; }
+    if (goal) { const c = centre(goal), near = army.filter(e => Math.hypot(e.x - base.x, e.y - base.y) < 18).sort((a, b) => a.id - b.id), guard = new Set(near.slice(0, Math.min(8, Math.ceil(army.length / 4))).map(e => e.id));
+      apply(w, owner, { k: 'move', ids: army.filter(e => !guard.has(e.id)).map(e => e.id), x: c.x, y: c.y, attack: true }); mind.wave = Math.min(40, mind.wave + 3); mind.attackAt = w.tick + 40 * 20; }
   }
   // Strikes from afar: on a random enemy building
   const foes = w.ents.filter(e => e.b && e.hp > 0 && enemies(w, owner, e.owner)), aim = foes.length ? centre(foes[Math.floor(rand(w) * foes.length)]) : null;
