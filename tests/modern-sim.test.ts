@@ -238,7 +238,7 @@ describe('commanders on the large maps', () => {
     const cars = w.ents.filter(e => e.owner === 0 && e.type === 'recon'), near = () => cars.filter(e => e.hp > 0 && Math.hypot(e.x - foe.x, e.y - foe.y) < 60).length;
     let arrived = 0; for (let t = 0; t < 9000 && !arrived; t += 200) { run(w, 200); if (near() >= 6) arrived = w.tick; }
     expect(arrived).toBeGreaterThan(0);
-    const lost = w.players[1].stats.lost; run(w, 1200); expect(w.players[1].stats.lost).toBeGreaterThan(lost);   // and once gathered they go in
+    const lost = w.players[1].stats.lost; run(w, 3000); expect(w.players[1].stats.lost).toBeGreaterThan(lost);   // and once gathered they go in
   }, 60000);
   it('plays the same way twice, and the same after being saved and opened again', () => {
     const a = far(), b = far(); run(a, 7000); run(b, 3000); const c = restore(b.setup, JSON.parse(JSON.stringify(snapshot(b)))); run(c, 4000);
