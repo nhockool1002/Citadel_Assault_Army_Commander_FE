@@ -287,9 +287,10 @@ function around(w: World, x: number, y: number, r: number): Ent[] {
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const list = w.cells.get(cy * 4096 + cx); if (list) for (const e of list) out.push(e); }
   return out;
 }
+/** The nearest thing worth shooting. Anti-aircraft weapons go for aircraft before anything on the ground. */
 function seek(w: World, a: Ent, range: number): Ent | null {
-  const c = centre(a); let best: Ent | null = null, bd = Infinity;
-  for (const t of around(w, c.x, c.y, range + 3)) { if (!canHit(w, a, t)) continue; const raw = dist(a, t); if (raw > range) continue; const d = raw + (t.b && !bdef(t).weapon ? 3 : 0); if (d < bd) { bd = d; best = t; } }
+  const c = centre(a), flak = (a.b ? bdef(a).weapon : defOf(w, a).weapon) === 'aa'; let best: Ent | null = null, bd = Infinity;
+  for (const t of around(w, c.x, c.y, range + 3)) { if (!canHit(w, a, t)) continue; const raw = dist(a, t); if (raw > range) continue; const d = raw + (t.b && !bdef(t).weapon ? 3 : 0) - (flak && armourOf(w, t) === 'air' ? 1000 : 0); if (d < bd) { bd = d; best = t; } }
   return best;
 }
 function remove(w: World, e: Ent, loud = true): void {
@@ -402,6 +403,7 @@ export function step(w: World): void {
     const plane = e.fly && !!d.ammo;   // strikes and returns: it does not loiter
     if ((t && (t.hp <= 0 || !canHit(w, e, t))) || (!t && (e.target || e.order.k === 'attack'))) { t = undefined; e.target = 0; if (e.order.k === 'attack') e.order = plane ? { k: 'rearm' } : { k: 'idle' }; }   // the target is dead, gone or out of sight: stand down
     if (plane && e.order.k === 'idle') { e.order = { k: 'rearm' }; continue; }
+    if (d.weapon === 'aa' && t && e.order.k !== 'attack' && armourOf(w, t) !== 'air' && (w.tick + e.id) % 6 === 0) { const s = seek(w, e, d.range); if (s && armourOf(w, s) === 'air') { t = s; e.target = s.id; } }
     if (d.weapon && !t && e.order.k !== 'attack' && (e.order.k !== 'move' || e.order.attack) && (w.tick + e.id) % 6 === 0) { const s = seek(w, e, e.order.k === 'idle' ? d.range : d.sight); if (s) { t = s; e.target = s.id; } }
     if (d.weapon && t) {
       const far = dist(e, t), chase = e.order.k === 'attack' || (e.order.k === 'move' && e.order.attack);
