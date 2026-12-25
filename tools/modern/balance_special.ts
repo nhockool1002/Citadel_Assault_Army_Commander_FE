@@ -1,0 +1,16 @@
+// The things the open-ground duels cannot show: demolition speed, anti-air, anti-armour, the missile shield, and a loose formation against blast weapons.
+import { BUILDINGS, type BuildingId } from '../../src/modern/data';
+import { addBuilding, alive, apply, arena, costOf, duel, evenMoney, squad, tick, worth } from './balance_lib';
+console.log('Time for $3000 to knock down an undefended headquarters (2000 health):');
+for (const type of ['rifleman', 'r_line', 'r_sapper', 'r_frogman', 'r_ct', 'r_flame', 'flamer', 'mbt']) { const w = arena(), cx = Math.floor(w.w / 2), cy = Math.floor(w.h / 2), hq = addBuilding(w, 0, 'hq', cx, cy, true), n = Math.round(3000 / costOf(w, type)), A = squad(w, 1, type, n, cx + 16, cy + 2);
+  apply(w, 1, { k: 'attack', ids: A.map(e => e.id), target: hq.id }); let t = 0, t0 = -1; for (; t < 6000 && hq.hp > 0; t++) { tick(w); if (t0 < 0 && hq.hp < hq.max) t0 = t; } console.log(`  ${type.replace('r_', '').padEnd(9)} ${n} men: ${(t / 20).toFixed(0)}s in all, ${((t - t0) / 20).toFixed(0)}s of shooting`); }
+console.log('\nEqual money ($3000) against aircraft and armour (share of money left: troop / enemy):');
+for (const [a, b] of [['r_manpads', 'heli_attack'], ['manpads', 'heli_attack'], ['r_at', 'mbt'], ['antitank', 'mbt'], ['r_at', 'light_tank'], ['antitank', 'light_tank'], ['r_at', 'heavy_tank'], ['antitank', 'heavy_tank']]) { const d = [duel(a, b, 3000, 16, false), duel(a, b, 3000, 16, true)]; console.log(`  ${d[0].na} ${a.replace('r_', 'role ')} vs ${d[0].nb} ${b}: ${d.map(x => `${(x.left[0] * 100).toFixed(0)}% / ${(x.left[1] * 100).toFixed(0)}%`).join('   ')}`); }
+console.log('\nBlast defences against 30 riflemen packed (1 tile apart) and loose (2 tiles apart): defence destroyed? riflemen lost');
+for (const def of ['coastal', 'sonic', 'flamer'] as BuildingId[]) for (const gap of [1, 2]) { const w = arena(), cx = Math.floor(w.w / 2), cy = Math.floor(w.h / 2), d = addBuilding(w, 0, def, cx, cy, true), A = squad(w, 1, 'rifleman', 30, cx + 24, cy + 1);
+  A.forEach((e, i) => { e.x = cx + 24 + (i % 6) * gap + 0.5; e.y = cy - 2 * gap + Math.floor(i / 6) * gap + 0.5; }); for (const e of A) e.order = { k: 'attack', id: d.id }, e.target = d.id;
+  let t = 0; for (; t < 6000 && d.hp > 0 && alive(w, A); t++) tick(w); console.log(`  ${def.padEnd(8)} ${gap === 1 ? 'packed' : 'loose '}: ${d.hp <= 0 ? 'destroyed' : `stands ${Math.round(d.hp)}/${d.max}`} after ${(t / 20).toFixed(0)}s, ${30 - alive(w, A)} of 30 riflemen dead`); }
+console.log('\nMissile shield: 3 self-propelled guns ($3300, range 9) shell a power plant; time to destroy it');
+for (const shield of [false, true]) { const w = arena(), cx = Math.floor(w.w / 2), cy = Math.floor(w.h / 2), plant = addBuilding(w, 0, 'power', cx, cy, true); if (shield) addBuilding(w, 0, 'ciws', cx - 4, cy, true); const A = squad(w, 1, 'spg', 3, cx + 16, cy + 1); apply(w, 1, { k: 'attack', ids: A.map(e => e.id), target: plant.id });
+  let t = 0; for (; t < 12000 && plant.hp > 0; t++) tick(w); console.log(`  ${shield ? 'with a CIWS 4 tiles away' : 'no shield'}: ${plant.hp <= 0 ? `${(t / 20).toFixed(0)}s` : `still standing after 600s (${Math.round(plant.hp)}/700)`}`); }
+void worth; void evenMoney; void BUILDINGS;
