@@ -1,5 +1,5 @@
 // What the troops answer when picked or ordered, spoken by the browser's own Vietnamese voice where it has one.
-import { bark, soundOn } from '../engine/sound';
+import { soundOn, ui } from './audio';
 
 type Say = 'pick' | 'go' | 'attack';
 type Kind = 'inf' | 'elite' | 'veh' | 'air' | 'sea';
@@ -18,7 +18,8 @@ if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthe
 export function speak(kind: Kind, what: Say): void {
   const now = performance.now(); if (!soundOn() || now - last < 1100) return; last = now;
   const v = find(), [pitch, rate] = PITCH[kind];
-  if (!v) { bark(pitch, what === 'attack'); return; }   // no Vietnamese voice on this machine: a wordless answer instead
+  ui(what === 'attack' ? 'attack' : what === 'go' ? 'order' : 'ack');   // the radio keys on before the answer
+  if (!v) return;   // no Vietnamese voice on this machine: the radio tone alone
   const list = LINES[kind][what], u = new SpeechSynthesisUtterance(list[Math.floor(Math.random() * list.length)]); u.voice = v; u.lang = v.lang; u.pitch = pitch; u.rate = rate; u.volume = 0.9;
   window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
 }

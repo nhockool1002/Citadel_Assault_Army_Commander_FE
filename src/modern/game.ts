@@ -1,6 +1,6 @@
 // One battle on screen: the loop, the mouse and keys, the build bar. Everything the player does becomes a command,
 // and the commands are kept, so a battle can be saved and picked up again by replaying them.
-import { play, setMusic, unlockSound } from '../engine/sound';
+import { setMusic, setSound, sfx, soundOn, ui, unlockSound, type Sfx } from './audio';
 import { botThink } from './ai';
 import { BUILDINGS, COUNTRIES, NUKE_CHARGE, STARS, TPS, drillFee, type BuildingId, type UnitDef, REPAIR_SHARE, repairBase } from './data';
 import { addUnit, apply, bdef, buildBlocker, centre, createWorld, defOf, enemies, loadOf, lowPower, pack, restore, snapshot, step, trainBlocker, unpack, type Command, type Ent, type Setup, type Snapshot } from './sim';
@@ -41,14 +41,15 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
     let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, fixing = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
     let chimed = -1e9;
-    let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button><p class="m-gfx">Hình ảnh: <button data-gfx="auto">Tự động</button> <button data-gfx="sharp">Nét nhất</button> <button data-gfx="fast">Nhanh nhất</button><br><small id="m-gfx-note"></small></p></div>'; root.appendChild(curtain);
+    let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button><p class="m-gfx">Hình ảnh: <button data-gfx="auto">Tự động</button> <button data-gfx="sharp">Nét nhất</button> <button data-gfx="fast">Nhanh nhất</button><br><small id="m-gfx-note"></small></p><p class="m-gfx">Âm thanh: <button data-snd="1">Bật</button> <button data-snd="0">Tắt</button></p></div>'; root.appendChild(curtain);
     // How finely the picture is drawn. On 'auto' it starts sharp and steps down while the machine cannot keep up, never back up within a battle, so it does not flicker between the two.
     const full = Math.min(2, window.devicePixelRatio || 1), STEPS = [full, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < full); let gfx = (() => { try { return localStorage.getItem('cong-thanh.modern.gfx') ?? 'auto'; } catch { return 'auto'; } })(), step_ = 0, slow = 0, counted = 0;
     const gfxShow = () => { for (const b of curtain.querySelectorAll<HTMLElement>('[data-gfx]')) b.classList.toggle('primary', b.dataset.gfx === gfx); curtain.querySelector('#m-gfx-note')!.textContent = gfx === 'auto' ? (step_ ? 'Đang tự giảm độ nét để giữ trận đấu mượt.' : 'Tự giảm độ nét khi máy chạy không kịp.') : gfx === 'sharp' ? 'Luôn vẽ nét nhất, kể cả khi chậm.' : 'Vẽ ít điểm ảnh nhất: mượt nhất, hình hơi mềm.'; };
+    const sndShow = () => { for (const b of curtain.querySelectorAll<HTMLElement>('[data-snd]')) b.classList.toggle('primary', (b.dataset.snd === '1') === soundOn()); };
     const gfxSet = (mode: string) => { gfx = mode; try { localStorage.setItem('cong-thanh.modern.gfx', mode); } catch { /* private window */ } step_ = 0; slow = counted = 0; view.setScale(mode === 'fast' ? 1 : full); gfxShow(); };
     const WRENCH = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28"><path d="M21.6 6.3l-3.4 3.4-3-.9-.9-3 3.4-3.4a6 6 0 0 0-7.300 7.800L2.900 17.700a2.400 2.400 0 0 0 3.400 3.400l7.500-7.500a6 6 0 0 0 7.800-7.300z" fill="#ffd84a" stroke="#1b1b1b" stroke-width="1.4" stroke-linejoin="round"/></svg>')}") 5 23, cell`;
     const setFix = (on: boolean) => { fixing = on; if (on) { placing = null; aim = null; attackMove = false; } root.querySelector('#m-fix')!.classList.toggle('on', on); };
-    const pause = (on: boolean) => { if (over || paused === on) return; paused = on; curtain.hidden = !on; if (on) { pausedAt = performance.now(); setMusic('calm'); } else { view.resume(performance.now() - pausedAt); last = performance.now(); bank = 0; setMusic('march'); } };
+    const pause = (on: boolean) => { if (over || paused === on) return; paused = on; curtain.hidden = !on; ui('pause'); if (on) { pausedAt = performance.now(); setMusic('calm'); } else { view.resume(performance.now() - pausedAt); last = performance.now(); bank = 0; setMusic('march'); } };
     const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let lastGroup = { n: -1, t: 0 }; let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
     const send = (c: Command) => apply(world, me, c), say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
     const save = (auto = true): boolean => { if (over || world.winner !== -1) return false; const now = new Date(); return writeSave({ v: SAVE_VERSION, id: auto ? 'auto' : String(now.getTime()), name: `${country.name} · ${setup.map.name} · phút ${Math.floor(world.tick / (60 * TPS))}`, at: now.toLocaleString('vi-VN'), setup, me, fog, tick: world.tick, snap: snapshot(world), explored: pack(view.explored) }); };
@@ -88,20 +89,21 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       if (performance.now() > msgUntil) msg.textContent = '';
     };
     fillGrid();
-    const deploy = () => { for (const e of sel()) if (!e.b && e.owner === me && defOf(world, e).role === 'mcv') { send({ k: 'deploy', id: e.id }); if (world.byId.has(e.id)) say('Không đủ chỗ trống để bung ra: cần 4×4 ô đất phẳng'); else { selected.clear(); play('gate'); } } };
+    const deploy = () => { for (const e of sel()) if (!e.b && e.owner === me && defOf(world, e).role === 'mcv') { send({ k: 'deploy', id: e.id }); if (world.byId.has(e.id)) say('Không đủ chỗ trống để bung ra: cần 4×4 ô đất phẳng'); else { selected.clear(); ui('place'); } } };
     const unload = () => { for (const e of sel()) if (e.owner === me && e.riders.length) { send({ k: 'unload', id: e.id }); if (e.riders.length) say('Tàu phải áp sát bờ (trong 4 ô) mới đổ bộ được'); } };
     const bridge = () => { for (const e of sel()) if (e.owner === me && !e.b && defOf(world, e).bridge) { const was = e.charge; send({ k: 'bridge', id: e.id }); say(e.charge < was ? 'Đã bắc cầu' : 'Không bắc được: xe phải quay mặt ra sông hẹp, bờ bên kia trong 14 ô'); } };
     const click = (ev: Event) => {
       const t = ev.target as HTMLElement, tb = t.closest<HTMLElement>('[data-tab]'), it = t.closest<HTMLElement>('.m-item'), dev = t.closest<HTMLElement>('[data-dev]'), a = t.closest<HTMLElement>('[data-act]'); unlockSound();
+      const sn = t.closest<HTMLElement>('[data-snd]'); if (sn) { setSound(sn.dataset.snd === '1'); sndShow(); ui('click'); return; }
       const gx = t.closest<HTMLElement>('[data-gfx]'); if (gx) { gfxSet(gx.dataset.gfx!); return; }
       const pz = t.closest<HTMLElement>('[data-pause]'); if (pz) { const k = pz.dataset.pause; if (k === 'go') pause(false); else if (k === 'save') { const ok = save(false); pz.textContent = ok ? 'Đã lưu ✓' : 'Không lưu được'; } else { pause(false); save(); finish('Bạn đã rời trận', false, true); } return; }
       if (t.closest('#m-fix')) { setFix(!fixing); return; }
       if (tb) { tab = tb.dataset.tab as Tab; fillGrid(); refresh(); }
       else if (it) {
         const id = it.dataset.id!, why = it.dataset.why;
-        if (why) { say(why); return; }
+        if (why) { say(why); ui('deny'); return; }
         if (it.dataset.b === '1') { placing = id as BuildingId; aim = null; selected.clear(); }
-        else { const from = my.units[id].from; let at: Ent | null = null; for (const e of world.ents) if (e.owner === me && e.type === from && e.built >= 1 && (!at || e.queue.length < at.queue.length)) at = e; if (at) { send({ k: 'train', at: at.id, type: id }); play('tap'); } }
+        else { const from = my.units[id].from; let at: Ent | null = null; for (const e of world.ents) if (e.owner === me && e.type === from && e.built >= 1 && (!at || e.queue.length < at.queue.length)) at = e; if (at) { send({ k: 'train', at: at.id, type: id }); ui('click'); } }
         refresh();
       } else if (dev) { send({ k: 'cheat', what: dev.dataset.dev as 'credits' }); if (dev.dataset.dev === 'nolimit') dev.textContent = `Mua không giới hạn: ${my.free ? 'BẬT' : 'tắt'}`; else if (dev.dataset.dev === 'power') say('+9999 điện', 1500); refresh(); }
       else if (t.id === 'm-dev') { const m = $('m-dev-menu'); m.hidden = !m.hidden; }
@@ -138,8 +140,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       const d = drag; drag = null; if (!d || over || paused) return;
       if (d.button === 2) { if (!d.moved) { if (placing || aim || attackMove || fixing) { placing = null; aim = null; attackMove = false; setFix(false); } else selected.clear(); } return; }
       if (d.button !== 0) return;
-      if (fixing) { if (d.moved) return; const t = pick(ev.clientX, ev.clientY); if (!t || !t.b || t.owner !== me) say('Chọn một công trình của bạn để sửa'); else if (t.built < 1) say('Công trình đang xây, chưa sửa được'); else if (t.hp >= t.max) say('Công trình còn nguyên vẹn'); else { const d0 = BUILDINGS[t.type as BuildingId]; const was = !!t.fix, fee = Math.round(repairBase(t.type as BuildingId) * REPAIR_SHARE * (1 - t.hp / t.max)); send({ k: 'repair', id: t.id }); play('tap'); say(was ? `Ngừng sửa ${d0.name}` : `Đang sửa ${d0.name} · khoảng $${fee}`, 2200); } return; }
-      if (placing) { const at = spotFor(ev.clientX, ev.clientY, placing), why = buildBlocker(world, me, placing, at.x, at.y); if (why) say(why); else { send({ k: 'build', type: placing, x: at.x, y: at.y }); play('gate'); if (!ev.shiftKey && placing !== 'wall') placing = null; } return; }
+      if (fixing) { if (d.moved) return; const t = pick(ev.clientX, ev.clientY); if (!t || !t.b || t.owner !== me) say('Chọn một công trình của bạn để sửa'); else if (t.built < 1) say('Công trình đang xây, chưa sửa được'); else if (t.hp >= t.max) say('Công trình còn nguyên vẹn'); else { const d0 = BUILDINGS[t.type as BuildingId]; const was = !!t.fix, fee = Math.round(repairBase(t.type as BuildingId) * REPAIR_SHARE * (1 - t.hp / t.max)); send({ k: 'repair', id: t.id }); ui('repair'); say(was ? `Ngừng sửa ${d0.name}` : `Đang sửa ${d0.name} · khoảng $${fee}`, 2200); } return; }
+      if (placing) { const at = spotFor(ev.clientX, ev.clientY, placing), why = buildBlocker(world, me, placing, at.x, at.y); if (why) say(why); else { send({ k: 'build', type: placing, x: at.x, y: at.y }); ui('place'); if (!ev.shiftKey && placing !== 'wall') placing = null; } return; }
       if (aim) { const [x, y] = view.toWorld(ev.clientX, ev.clientY); if (aim.k === 'support') send({ k: 'support', x, y }); else if (aim.k === 'drop') send({ k: 'drop', ids: [...selected], x, y }); else if (aim.k === 'nuke') send({ k: 'nuke', at: aim.id, x, y }); else send({ k: 'launch', id: aim.id, x, y }); aim = null; return; }
       if (d.moved) { const x0 = Math.min(d.x, ev.clientX), x1 = Math.max(d.x, ev.clientX), y0 = Math.min(d.y, ev.clientY), y1 = Math.max(d.y, ev.clientY); if (!ev.shiftKey) selected.clear(); for (const e of world.ents) { if (e.owner !== me || e.b) continue; const [sx, sy] = view.toScreen(e.x, e.y), px = sx / view.dpr, py = sy / view.dpr; if (px >= x0 && px <= x1 && py >= y0 && py <= y1) selected.add(e.id); } const f = sel()[0]; if (f) speak(kindOf(f), 'pick'); return; }
       const t = pick(ev.clientX, ev.clientY), mine = sel().filter(e => e.owner === me), ship = !!t && !t.b && !!defOf(world, t).sea, foot = mine.filter(e => !e.b && !e.fly && !defOf(world, e).sea && (ship || defOf(world, e).armour === 'inf'));
@@ -177,22 +179,28 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
 
     // ---------------- the loop
     const finish = (title: string, won: boolean, keep = false) => {
-      if (over) return; over = true; play(won ? 'victory' : 'alarm'); setMusic('calm'); if (!keep) deleteSave('auto');
+      if (over) return; over = true; ui(won ? 'win' : 'lose'); setMusic('calm'); if (!keep) deleteSave('auto');
       const rows = world.players.map(p => `<tr style="color:${p.colour}"><td><img src="${BASE}flags/${p.country}.svg" alt=""> ${COUNTRIES.find(c => c.code === p.country)!.name}${p.id === me ? ' (bạn)' : ''}</td><td>${p.stats.built}</td><td>${p.stats.trained}</td><td>${p.stats.killed}</td><td>${p.stats.lost}</td><td>${p.stats.mined}</td></tr>`).join('');
       const end = document.createElement('div'); end.className = 'm-end'; end.innerHTML = `<div><h2>${title}</h2><p>Thời gian: ${clock(world.tick)}${keep ? ' · trận đã được lưu, có thể chơi tiếp từ màn hình chính' : ''}</p><table><tr><th>Nước</th><th>Xây</th><th>Huấn luyện</th><th>Hạ</th><th>Mất</th><th>Quặng</th></tr>${rows}</table><button class="primary" id="m-back">Về màn hình chính</button></div>`; root.appendChild(end);
       end.querySelector('#m-back')!.addEventListener('click', () => { cancelAnimationFrame(raf); root.removeEventListener('click', click); canvas.removeEventListener('mousedown', down); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); window.removeEventListener('blur', away); document.documentElement.removeEventListener('mouseleave', away); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('contextmenu', noMenu); window.removeEventListener('keydown', key); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', resize); window.removeEventListener('beforeunload', leave); root.innerHTML = ''; done(); });
     };
+    // How loud and how far to one side a thing sounds from where the camera is: full in the middle of the screen, fading out a screen and a half away; fainter still when it is under the fog
+    const SHOT_SOUND: Record<string, Sfx> = { small: 'small', sniper: 'sniper', ap: 'ap', he: 'he', missile: 'missile', aa: 'aa', flame: 'flame', shock: 'shock', sonic: 'sonic', laser: 'laser' };
+    const hear = (x: number, y: number): [number, number] => { const [sx, sy] = view.toScreen(x, y), W = canvas.width, H = canvas.height, dx = (sx - W / 2) / (W / 2), dy = (sy - H / 2) / (H / 2), far = Math.hypot(dx, dy), i = Math.floor(y) * world.w + Math.floor(x); return [Math.max(0, 1 - far / 2.6) * (fog && !world.reveal && !view.visible[i] ? 0.3 : 1), Math.max(-1, Math.min(1, dx * 0.7))]; };
     const events = () => {
       for (const ev of world.events) {
-        if (ev.k === 'attacked' && ev.owner === me && world.tick - lastAlarm > 200) { lastAlarm = world.tick; alertAt = { x: ev.x, y: ev.y }; say('Quân ta đang bị tấn công — phím cách để tới nơi'); play('alarm'); setMusic('battle'); }
-        else if (ev.k === 'ready' && ev.owner === me) play('tap'); else if (ev.k === 'built' && ev.owner === me) { say(`${BUILDINGS[ev.type as BuildingId].name} đã xong`, 2000); play('gate'); }
-        else if (ev.k === 'siren') { say(`☢ ${COUNTRIES.find(c => c.code === world.players[ev.owner].country)!.name} vừa phóng tên lửa hạt nhân!`, 6000); play('alarm'); } else if (ev.k === 'nuke') play('clash');
-        else if (ev.k === 'incoming' && enemies(world, me, ev.owner)) { say('Phát hiện đòn tập kích từ xa!', 4000); play('alarm'); } else if (ev.k === 'crate' && ev.owner === me) { say('Nhặt được thùng tiếp tế: +$1000', 2500); play('tap'); }
-        else if (ev.k === 'promoted' && ev.owner === me) { if (performance.now() - chimed > 1500) { chimed = performance.now(); play('star'); } }   // a whole column promoted at once still rings only once
-        else if (ev.k === 'die' && ev.b) play('clash');
+        if (ev.k === 'attacked' && ev.owner === me && world.tick - lastAlarm > 200) { lastAlarm = world.tick; alertAt = { x: ev.x, y: ev.y }; say('Quân ta đang bị tấn công — phím cách để tới nơi'); ui('alarm'); setMusic('battle'); }
+        else if (ev.k === 'ready' && ev.owner === me) ui('ready'); else if (ev.k === 'built' && ev.owner === me) { say(`${BUILDINGS[ev.type as BuildingId].name} đã xong`, 2000); ui('built'); }
+        else if (ev.k === 'siren') { say(`☢ ${COUNTRIES.find(c => c.code === world.players[ev.owner].country)!.name} vừa phóng tên lửa hạt nhân!`, 6000); ui('siren'); } else if (ev.k === 'nuke') sfx('nuke');
+        else if (ev.k === 'incoming' && enemies(world, me, ev.owner)) { say('Phát hiện đòn tập kích từ xa!', 4000); ui('siren'); } else if (ev.k === 'crate' && ev.owner === me) { say('Nhặt được thùng tiếp tế: +$1000', 2500); ui('cash'); }
+        else if (ev.k === 'promoted' && ev.owner === me) { if (performance.now() - chimed > 1500) { chimed = performance.now(); ui('star'); } }   // a whole column promoted at once still rings only once
+        else if (ev.k === 'die' && ev.s >= 1) { const [n, pan] = hear(ev.x, ev.y); sfx(ev.b ? 'collapse' : 'boom', ev.b ? Math.max(n, 0.25) : n, pan); }   // a building coming down is heard a long way off; a man falling makes no sound of its own
+        else if (ev.k === 'shot') { const [n, pan] = hear(ev.x, ev.y); sfx(ev.bomb ? 'bomb' : ev.flight ? (ev.w === 'aa' ? 'sam' : 'missile') : (SHOT_SOUND[ev.w] ?? 'small'), n, pan); }
+        else if (ev.k === 'boom') { const [n, pan] = hear(ev.x, ev.y); sfx(ev.r >= 2.4 ? 'bigboom' : 'boom', n, pan); }
+        else if (ev.k === 'intercept') { const [n, pan] = hear(ev.x, ev.y); sfx('intercept', n, pan); }
       }
     };
-    if (gfx === 'fast') view.setScale(1); gfxShow();
+    if (gfx === 'fast') view.setScale(1); gfxShow(); sndShow();
     setMusic('march'); if (!resume) { say('Chọn Xe nhà chính rồi bấm D để bung ra thành Sở chỉ huy', 9000); const mcv = world.ents.find(e => e.owner === me && e.type === 'mcv'); if (mcv) selected.add(mcv.id); } else say('Đã vào lại trận đang dở', 4000);
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop); const dt = Math.min(250, now - last); last = now;

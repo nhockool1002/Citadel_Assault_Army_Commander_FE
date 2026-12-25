@@ -1,3 +1,4 @@
+import { troopsOf } from './troops';
 // Everything the modern game knows about troops, vehicles, aircraft, buildings and countries.
 import { COUNTRIES, NAVAL, blast, eliteStats, gearStats, type Trait } from './specials';
 
@@ -18,7 +19,7 @@ export type Maker = 'barracks' | 'factory' | 'airfield' | 'shipyard';
 export interface UnitDef {
   id: string; name: string; sprite: string; from: Maker; armour: Armour; cost: number; time: number; hp: number;
   weapon?: Weapon; damage: number; range: number; cooldown: number; speed: number; sight: number;
-  needs?: BuildingId; splash?: number; heals?: Armour; limit?: number; role?: 'harvester' | 'mcv'; note?: string; national?: 'unique' | 'elite' | 'gear';
+  needs?: BuildingId; splash?: number; heals?: Armour; limit?: number; role?: 'harvester' | 'mcv'; note?: string; national?: 'unique' | 'elite' | 'gear' | 'troop';
   sea?: boolean; traits?: Trait[]; /** How many foot soldiers it carries. */ carry?: number; /** Shots before it must fly home. */ ammo?: number; /** Aircraft it launches and replaces. */ wing?: { type: string; n: number };
   /** A strike anywhere on the map: seconds to ready, blast radius, damage when not nuclear. */ strike?: { reload: number; radius: number; damage: number }; aura?: boolean; bridge?: boolean; dome?: boolean; stealth?: boolean; /** Fires a missile that is seen to fly: its speed in tiles a second. The launcher rises to fire. */ rocket?: number; /** The missile is a bomb let fall from above. */ bomb?: boolean; /** How shells from this are met by missile defence. */ intercept?: 'half' | 'never';
 }
@@ -100,6 +101,13 @@ export function unitsOf(code: string, sea = true): UnitDef[] {
   const [sprite, name, base] = UNIQUE[code];
   if (base) { const b = UNITS[base]; out.push({ ...b, id: sprite, sprite, name, hp: Math.round(b.hp * 1.15), damage: Math.round(b.damage * 1.15), cost: Math.round(b.cost * 1.2 / 10) * 10, national: 'unique' }); }
   const e = eliteStats(c.elite), snipe = c.elite.traits.includes('sniper');
+  // The ten national troops. None may outdo the country's elite: where a role would, it is trimmed to sit just under it.
+  for (const t of troopsOf(code)) {
+    if (t.cost >= e.cost) { const k = (e.cost - 30) / t.cost; t.cost = Math.round(t.cost * k / 10) * 10; t.hp = Math.round(t.hp * k); }
+    if (!snipe && t.weapon === 'small') { const top = e.hp * e.damage / 8 * 0.9; if (t.hp * t.damage / t.cooldown > top) t.damage = Math.max(6, Math.floor(top * t.cooldown / t.hp)); }
+    if (code === 'vn') t.cost = Math.round(t.cost * 0.9 / 10) * 10;
+    out.push(t);
+  }
   out.push({ id: `sp_${code}_inf`, sprite: `sp_${code}_inf`, name: c.elite.name, from: 'barracks', armour: 'inf', cost: e.cost, time: 12, hp: e.hp, weapon: snipe ? 'sniper' : 'small', damage: snipe ? e.damage * 2 : e.damage, range: e.range, cooldown: snipe ? 50 : 8, speed: 1.7, sight: c.elite.traits.includes('scout') ? 14 : 10, needs: 'radar', limit: e.limit, note: e.power, national: 'elite', traits: c.elite.traits });
   const w = GEAR_WEAPON[c.gear.kind], k = c.gear.kind, s = gearStats(c.gear), r = c.gear.real;
   if (!w[5]?.sea || sea) {

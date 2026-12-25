@@ -260,7 +260,7 @@ function fire(w: World, a: Ent, t: Ent, wp: Weapon, damage: number, splash: numb
   const from = centre(a), to = centre(t), rank = RANK_DAMAGE[rankOf(a.kills)], d = a.b ? null : defOf(w, a), ta = armourOf(w, t);
   if (d?.traits?.includes('antitank') && (ta === 'light' || ta === 'heavy')) { wp = 'missile'; damage = 45; }
   let amount = damage * rank * edge(w.players[a.owner].country, wp) * (a.buff ? 1.1 : 1);
-  if (t.b && d?.traits?.includes('demolition')) amount *= 8; if (t.b && bdef(t).weapon && d?.traits?.includes('storm')) amount *= 3;
+  if (t.b && d?.traits?.includes('demolition')) { amount *= 8; w.events.push({ k: 'boom', x: to.x, y: to.y, r: 0.9 }); } if (t.b && bdef(t).weapon && d?.traits?.includes('storm')) amount *= 3;
   if (w.players[a.owner].country === 'vn' && d?.armour === 'inf' && besideTree(w, a)) amount *= 1.1;
   a.shotAt = w.tick; if (d?.ammo && --a.ammo <= 0) { a.order = { k: 'rearm' }; a.target = 0; }
   const catchable = splash && d && d.range >= 8 && !a.fly && d.intercept !== 'never' ? (d.intercept === 'half' ? 0.45 : 0.9) : 0;

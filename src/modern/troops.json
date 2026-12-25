@@ -1,0 +1,2102 @@
+[
+{
+"id": "t_vn_hqdb",
+"country": "vn",
+"name": "Hải quân đánh bộ",
+"role": "marine",
+"weapon": "ak"
+},
+{
+"id": "t_vn_dcn",
+"country": "vn",
+"name": "Đặc công nước",
+"role": "frogman",
+"weapon": "ak"
+},
+{
+"id": "t_vn_bp",
+"country": "vn",
+"name": "Bộ đội Biên phòng",
+"role": "border",
+"weapon": "ak"
+},
+{
+"id": "t_vn_tsdn",
+"country": "vn",
+"name": "Trinh sát đặc nhiệm",
+"role": "recon",
+"weapon": "ak"
+},
+{
+"id": "t_vn_cb",
+"country": "vn",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_vn_igla",
+"country": "vn",
+"name": "Phòng không vác vai Igla",
+"role": "manpads",
+"weapon": "manpads"
+},
+{
+"id": "t_vn_hh",
+"country": "vn",
+"name": "Bộ đội Hoá học",
+"role": "flame",
+"weapon": "flame"
+},
+{
+"id": "t_vn_dqtv",
+"country": "vn",
+"name": "Dân quân tự vệ",
+"role": "militia",
+"weapon": "ak"
+},
+{
+"id": "t_vn_csdc",
+"country": "vn",
+"name": "Cảnh sát cơ động",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_vn_cv",
+"country": "vn",
+"name": "Cảnh vệ",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_us_usmc",
+"country": "us",
+"name": "Marines",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_us_82nd",
+"country": "us",
+"name": "82nd Airborne",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_us_rangers",
+"country": "us",
+"name": "75th Rangers",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_us_greenberets",
+"country": "us",
+"name": "Green Berets",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_us_seals",
+"country": "us",
+"name": "Navy SEALs",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_us_10mtn",
+"country": "us",
+"name": "10th Mountain",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_us_101st",
+"country": "us",
+"name": "101st Air Assault",
+"role": "para",
+"weapon": "mg"
+},
+{
+"id": "t_us_raiders",
+"country": "us",
+"name": "Marine Raiders",
+"role": "commando",
+"weapon": "smg"
+},
+{
+"id": "t_us_sapper",
+"country": "us",
+"name": "Sapper",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_us_guard",
+"country": "us",
+"name": "National Guard",
+"role": "militia",
+"weapon": "rifle"
+},
+{
+"id": "t_ru_vdv",
+"country": "ru",
+"name": "VDV",
+"role": "para",
+"weapon": "ak"
+},
+{
+"id": "t_ru_morpekh",
+"country": "ru",
+"name": "Hải quân đánh bộ",
+"role": "marine",
+"weapon": "ak"
+},
+{
+"id": "t_ru_gru",
+"country": "ru",
+"name": "Spetsnaz GRU",
+"role": "commando",
+"weapon": "ak"
+},
+{
+"id": "t_ru_rosgv",
+"country": "ru",
+"name": "Rosgvardiya",
+"role": "ct",
+"weapon": "ak"
+},
+{
+"id": "t_ru_gorny",
+"country": "ru",
+"name": "Bộ binh sơn cước",
+"role": "mountain",
+"weapon": "ak"
+},
+{
+"id": "t_ru_razvedka",
+"country": "ru",
+"name": "Trinh sát Razvedka",
+"role": "recon",
+"weapon": "ak"
+},
+{
+"id": "t_ru_shturm",
+"country": "ru",
+"name": "Công binh xung kích",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_ru_vympel",
+"country": "ru",
+"name": "Vympel",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_ru_rpo",
+"country": "ru",
+"name": "Lính phun lửa RPO",
+"role": "flame",
+"weapon": "rpo"
+},
+{
+"id": "t_ru_snayper",
+"country": "ru",
+"name": "Bắn tỉa",
+"role": "sniper",
+"weapon": "sniper"
+},
+{
+"id": "t_cn_plamc",
+"country": "cn",
+"name": "Thuỷ quân lục chiến",
+"role": "marine",
+"weapon": "bullpup"
+},
+{
+"id": "t_cn_airborne",
+"country": "cn",
+"name": "Quân đoàn dù",
+"role": "para",
+"weapon": "bullpup"
+},
+{
+"id": "t_cn_pap",
+"country": "cn",
+"name": "Cảnh sát vũ trang",
+"role": "border",
+"weapon": "bullpup"
+},
+{
+"id": "t_cn_snowleopard",
+"country": "cn",
+"name": "Tuyết Báo",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_cn_jiaolong",
+"country": "cn",
+"name": "Giao Long",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_cn_tibet",
+"country": "cn",
+"name": "Sơn cước Tây Tạng",
+"role": "mountain",
+"weapon": "bullpup"
+},
+{
+"id": "t_cn_zhencha",
+"country": "cn",
+"name": "Trinh sát",
+"role": "recon",
+"weapon": "bullpup"
+},
+{
+"id": "t_cn_gongbing",
+"country": "cn",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_cn_qw2",
+"country": "cn",
+"name": "Phòng không vác vai",
+"role": "manpads",
+"weapon": "manpads"
+},
+{
+"id": "t_cn_minbing",
+"country": "cn",
+"name": "Dân binh",
+"role": "militia",
+"weapon": "ak"
+},
+{
+"id": "t_gb_rm",
+"country": "gb",
+"name": "Royal Marines",
+"role": "marine",
+"weapon": "bullpup"
+},
+{
+"id": "t_gb_paras",
+"country": "gb",
+"name": "Parachute Regiment",
+"role": "para",
+"weapon": "bullpup"
+},
+{
+"id": "t_gb_gurkhas",
+"country": "gb",
+"name": "Gurkhas",
+"role": "ranger",
+"weapon": "bullpup"
+},
+{
+"id": "t_gb_sbs",
+"country": "gb",
+"name": "SBS",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_gb_re",
+"country": "gb",
+"name": "Royal Engineers",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_gb_guards",
+"country": "gb",
+"name": "Grenadier Guards",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_gb_pathfinders",
+"country": "gb",
+"name": "Pathfinders",
+"role": "recon",
+"weapon": "bullpup"
+},
+{
+"id": "t_gb_rifles",
+"country": "gb",
+"name": "The Rifles",
+"role": "line",
+"weapon": "bullpup"
+},
+{
+"id": "t_gb_rafregt",
+"country": "gb",
+"name": "RAF Regiment",
+"role": "manpads",
+"weapon": "manpads"
+},
+{
+"id": "t_gb_ranger",
+"country": "gb",
+"name": "Ranger Regiment",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_fr_legion",
+"country": "fr",
+"name": "Légion étrangère",
+"role": "ranger",
+"weapon": "bullpup"
+},
+{
+"id": "t_fr_alpins",
+"country": "fr",
+"name": "Chasseurs alpins",
+"role": "mountain",
+"weapon": "bullpup"
+},
+{
+"id": "t_fr_tdm",
+"country": "fr",
+"name": "Troupes de marine",
+"role": "marine",
+"weapon": "bullpup"
+},
+{
+"id": "t_fr_cdomarine",
+"country": "fr",
+"name": "Commandos Marine",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_fr_2rep",
+"country": "fr",
+"name": "2e REP",
+"role": "para",
+"weapon": "bullpup"
+},
+{
+"id": "t_fr_gign",
+"country": "fr",
+"name": "GIGN",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_fr_cpa10",
+"country": "fr",
+"name": "CPA 10",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_fr_genie",
+"country": "fr",
+"name": "Génie",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_fr_13rdp",
+"country": "fr",
+"name": "13e RDP",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_fr_1rcp",
+"country": "fr",
+"name": "1er RCP",
+"role": "para",
+"weapon": "mg"
+},
+{
+"id": "t_de_fallschirm",
+"country": "de",
+"name": "Fallschirmjäger",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_de_gebirgs",
+"country": "de",
+"name": "Gebirgsjäger",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_de_pzgren",
+"country": "de",
+"name": "Panzergrenadiere",
+"role": "at",
+"weapon": "rpg"
+},
+{
+"id": "t_de_jaeger",
+"country": "de",
+"name": "Jäger",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_de_kampfschw",
+"country": "de",
+"name": "Kampfschwimmer",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_de_pioniere",
+"country": "de",
+"name": "Pioniere",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_de_fernspaeher",
+"country": "de",
+"name": "Fernspäher",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_de_gsg9",
+"country": "de",
+"name": "GSG 9",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_de_feldjaeger",
+"country": "de",
+"name": "Feldjäger",
+"role": "border",
+"weapon": "smg"
+},
+{
+"id": "t_de_wachbtl",
+"country": "de",
+"name": "Wachbataillon",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_it_bersaglieri",
+"country": "it",
+"name": "Bersaglieri",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_it_alpini",
+"country": "it",
+"name": "Alpini",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_it_folgore",
+"country": "it",
+"name": "Folgore",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_it_sanmarco",
+"country": "it",
+"name": "San Marco",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_it_gis",
+"country": "it",
+"name": "GIS Carabinieri",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_it_lagunari",
+"country": "it",
+"name": "Lagunari",
+"role": "marine",
+"weapon": "mg"
+},
+{
+"id": "t_it_colmoschin",
+"country": "it",
+"name": "9° Col Moschin",
+"role": "commando",
+"weapon": "smg"
+},
+{
+"id": "t_it_granatieri",
+"country": "it",
+"name": "Granatieri di Sardegna",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_it_guastatori",
+"country": "it",
+"name": "Guastatori",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_it_tuscania",
+"country": "it",
+"name": "Tuscania",
+"role": "para",
+"weapon": "smg"
+},
+{
+"id": "t_es_legion",
+"country": "es",
+"name": "La Legión",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_es_im",
+"country": "es",
+"name": "Infantería de Marina",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_es_bripac",
+"country": "es",
+"name": "BRIPAC",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_es_cazadores",
+"country": "es",
+"name": "Cazadores de Montaña",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_es_regulares",
+"country": "es",
+"name": "Regulares",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_es_uei",
+"country": "es",
+"name": "UEI Guardia Civil",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_es_fgne",
+"country": "es",
+"name": "FGNE",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_es_zapadores",
+"country": "es",
+"name": "Zapadores",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_es_guardiareal",
+"country": "es",
+"name": "Guardia Real",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_es_ezapac",
+"country": "es",
+"name": "EZAPAC",
+"role": "commando",
+"weapon": "smg"
+},
+{
+"id": "t_pl_6bpd",
+"country": "pl",
+"name": "Lữ đoàn dù số 6",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_pl_podhale",
+"country": "pl",
+"name": "Podhale",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_pl_formoza",
+"country": "pl",
+"name": "Formoza",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_pl_komandosi",
+"country": "pl",
+"name": "JW Komandosów",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_pl_wot",
+"country": "pl",
+"name": "Phòng vệ lãnh thổ WOT",
+"role": "militia",
+"weapon": "rifle"
+},
+{
+"id": "t_pl_7bow",
+"country": "pl",
+"name": "Phòng thủ bờ biển 7",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_pl_saperzy",
+"country": "pl",
+"name": "Saperzy",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_pl_agat",
+"country": "pl",
+"name": "JW Agat",
+"role": "ranger",
+"weapon": "mg"
+},
+{
+"id": "t_pl_nil",
+"country": "pl",
+"name": "JW Nil",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_pl_zandarmeria",
+"country": "pl",
+"name": "Żandarmeria",
+"role": "border",
+"weapon": "smg"
+},
+{
+"id": "t_se_kustjagare",
+"country": "se",
+"name": "Kustjägarna",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_se_fallskarm",
+"country": "se",
+"name": "Fallskärmsjägarna",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_se_norrland",
+"country": "se",
+"name": "Norrlandsjägare",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_se_amfibie",
+"country": "se",
+"name": "Amfibiekåren",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_se_livgardet",
+"country": "se",
+"name": "Livgardet",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_se_hemvarnet",
+"country": "se",
+"name": "Hemvärnet",
+"role": "militia",
+"weapon": "rifle"
+},
+{
+"id": "t_se_lappland",
+"country": "se",
+"name": "Lapplandsjägare",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_se_flygbas",
+"country": "se",
+"name": "Flygbasjägarna",
+"role": "k9",
+"weapon": "smg"
+},
+{
+"id": "t_se_ingenjor",
+"country": "se",
+"name": "Ingenjör",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_se_skarpskytt",
+"country": "se",
+"name": "Bắn tỉa",
+"role": "sniper",
+"weapon": "sniper"
+},
+{
+"id": "t_tr_komando",
+"country": "tr",
+"name": "Komando",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_tr_amfibi",
+"country": "tr",
+"name": "Amfibi Deniz Piyade",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_tr_sat",
+"country": "tr",
+"name": "SAT",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_tr_sas",
+"country": "tr",
+"name": "SAS",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_tr_joh",
+"country": "tr",
+"name": "JÖH",
+"role": "ct",
+"weapon": "rifle"
+},
+{
+"id": "t_tr_poh",
+"country": "tr",
+"name": "PÖH",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_tr_dag",
+"country": "tr",
+"name": "Dağ Komando",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_tr_hava",
+"country": "tr",
+"name": "Lính dù",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_tr_istihkam",
+"country": "tr",
+"name": "İstihkam",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_tr_jandarma",
+"country": "tr",
+"name": "Jandarma",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_il_golani",
+"country": "il",
+"name": "Golani",
+"role": "line",
+"weapon": "bullpup"
+},
+{
+"id": "t_il_givati",
+"country": "il",
+"name": "Givati",
+"role": "ranger",
+"weapon": "bullpup"
+},
+{
+"id": "t_il_tzanhanim",
+"country": "il",
+"name": "Tzanhanim",
+"role": "para",
+"weapon": "bullpup"
+},
+{
+"id": "t_il_nahal",
+"country": "il",
+"name": "Nahal",
+"role": "line",
+"weapon": "mg"
+},
+{
+"id": "t_il_kfir",
+"country": "il",
+"name": "Kfir",
+"role": "border",
+"weapon": "bullpup"
+},
+{
+"id": "t_il_shayetet13",
+"country": "il",
+"name": "Shayetet 13",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_il_shaldag",
+"country": "il",
+"name": "Shaldag",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_il_yahalom",
+"country": "il",
+"name": "Yahalom",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_il_egoz",
+"country": "il",
+"name": "Egoz",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_il_oketz",
+"country": "il",
+"name": "Oketz",
+"role": "k9",
+"weapon": "smg"
+},
+{
+"id": "t_eg_saka",
+"country": "eg",
+"name": "Sa'ka",
+"role": "commando",
+"weapon": "ak"
+},
+{
+"id": "t_eg_para",
+"country": "eg",
+"name": "Lính dù",
+"role": "para",
+"weapon": "ak"
+},
+{
+"id": "t_eg_rg",
+"country": "eg",
+"name": "Vệ binh Cộng hoà",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_eg_marines",
+"country": "eg",
+"name": "Hải quân đánh bộ",
+"role": "marine",
+"weapon": "ak"
+},
+{
+"id": "t_eg_999",
+"country": "eg",
+"name": "Unit 999",
+"role": "recon",
+"weapon": "ak"
+},
+{
+"id": "t_eg_border",
+"country": "eg",
+"name": "Biên phòng",
+"role": "desert",
+"weapon": "ak"
+},
+{
+"id": "t_eg_engineers",
+"country": "eg",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_eg_csf",
+"country": "eg",
+"name": "An ninh Trung ương",
+"role": "ct",
+"weapon": "ak"
+},
+{
+"id": "t_eg_recon",
+"country": "eg",
+"name": "Trinh sát",
+"role": "recon",
+"weapon": "ak"
+},
+{
+"id": "t_eg_strela",
+"country": "eg",
+"name": "Phòng không vác vai",
+"role": "manpads",
+"weapon": "manpads"
+},
+{
+"id": "t_sa_sang",
+"country": "sa",
+"name": "Vệ binh Quốc gia",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_sa_royalguard",
+"country": "sa",
+"name": "Vệ binh Hoàng gia",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_sa_para",
+"country": "sa",
+"name": "Lữ đoàn dù 1",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_sa_marines",
+"country": "sa",
+"name": "Thuỷ quân lục chiến Hoàng gia",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_sa_border",
+"country": "sa",
+"name": "Biên phòng",
+"role": "desert",
+"weapon": "rifle"
+},
+{
+"id": "t_sa_sef",
+"country": "sa",
+"name": "Lực lượng Khẩn cấp Đặc biệt",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_sa_ssf",
+"country": "sa",
+"name": "An ninh Đặc biệt",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_sa_navysf",
+"country": "sa",
+"name": "Đặc nhiệm hải quân",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_sa_engineers",
+"country": "sa",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_sa_mountain",
+"country": "sa",
+"name": "Sơn cước biên giới nam",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_ir_irgc",
+"country": "ir",
+"name": "Vệ binh Cách mạng",
+"role": "line",
+"weapon": "ak"
+},
+{
+"id": "t_ir_basij",
+"country": "ir",
+"name": "Basij",
+"role": "militia",
+"weapon": "ak"
+},
+{
+"id": "t_ir_saberin",
+"country": "ir",
+"name": "Saberin",
+"role": "commando",
+"weapon": "ak"
+},
+{
+"id": "t_ir_nohed",
+"country": "ir",
+"name": "Lữ đoàn 65 NOHED",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_ir_takavar",
+"country": "ir",
+"name": "Takavaran",
+"role": "marine",
+"weapon": "ak"
+},
+{
+"id": "t_ir_artesh",
+"country": "ir",
+"name": "Bộ binh Artesh",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_ir_border",
+"country": "ir",
+"name": "Biên phòng",
+"role": "border",
+"weapon": "ak"
+},
+{
+"id": "t_ir_snsf",
+"country": "ir",
+"name": "Đặc nhiệm hải quân IRGC",
+"role": "frogman",
+"weapon": "ak"
+},
+{
+"id": "t_ir_engineers",
+"country": "ir",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_ir_misagh",
+"country": "ir",
+"name": "Phòng không vác vai Misagh",
+"role": "manpads",
+"weapon": "manpads"
+},
+{
+"id": "t_in_parasf",
+"country": "in",
+"name": "Para SF",
+"role": "commando",
+"weapon": "bullpup"
+},
+{
+"id": "t_in_garud",
+"country": "in",
+"name": "Garud",
+"role": "commando",
+"weapon": "bullpup"
+},
+{
+"id": "t_in_gorkha",
+"country": "in",
+"name": "Gorkha Rifles",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_in_ladakh",
+"country": "in",
+"name": "Ladakh Scouts",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_in_rr",
+"country": "in",
+"name": "Rashtriya Rifles",
+"role": "line",
+"weapon": "ak"
+},
+{
+"id": "t_in_nsg",
+"country": "in",
+"name": "NSG Black Cats",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_in_ghatak",
+"country": "in",
+"name": "Ghatak",
+"role": "ranger",
+"weapon": "ak"
+},
+{
+"id": "t_in_assam",
+"country": "in",
+"name": "Assam Rifles",
+"role": "jungle",
+"weapon": "rifle"
+},
+{
+"id": "t_in_bsf",
+"country": "in",
+"name": "BSF",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_in_sappers",
+"country": "in",
+"name": "Madras Sappers",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_pk_ssgn",
+"country": "pk",
+"name": "SSG(N)",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_pk_ssw",
+"country": "pk",
+"name": "SSW",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_pk_lcb",
+"country": "pk",
+"name": "Light Commando",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_pk_nli",
+"country": "pk",
+"name": "Northern Light Infantry",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_pk_fc",
+"country": "pk",
+"name": "Frontier Corps",
+"role": "border",
+"weapon": "ak"
+},
+{
+"id": "t_pk_rangers",
+"country": "pk",
+"name": "Rangers",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_pk_marines",
+"country": "pk",
+"name": "Thuỷ quân lục chiến",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_pk_para",
+"country": "pk",
+"name": "Lính dù",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_pk_engineers",
+"country": "pk",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_pk_zarrar",
+"country": "pk",
+"name": "Zarrar",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_jp_1stairborne",
+"country": "jp",
+"name": "Lữ đoàn dù số 1",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_jp_ardb",
+"country": "jp",
+"name": "Lữ đoàn đổ bộ cơ động nhanh",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_jp_ranger",
+"country": "jp",
+"name": "Ranger",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_jp_sbu",
+"country": "jp",
+"name": "SBU",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_jp_futsuka",
+"country": "jp",
+"name": "Bộ binh Futsūka",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_jp_shisetsu",
+"country": "jp",
+"name": "Công binh Shisetsuka",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_jp_sat",
+"country": "jp",
+"name": "SAT",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_jp_reisen",
+"country": "jp",
+"name": "Đội chiến đấu xứ lạnh",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_jp_crr",
+"country": "jp",
+"name": "Trung đoàn phản ứng nhanh",
+"role": "at",
+"weapon": "rpg"
+},
+{
+"id": "t_jp_teisatsu",
+"country": "jp",
+"name": "Trinh sát",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_rokmc",
+"country": "kr",
+"name": "Thuỷ quân lục chiến",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_swc",
+"country": "kr",
+"name": "Lữ đoàn đặc chiến dù",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_udt",
+"country": "kr",
+"name": "UDT/SEAL",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_kr_susaek",
+"country": "kr",
+"name": "Trinh sát Susaek",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_baekgol",
+"country": "kr",
+"name": "Sư đoàn 3 Bạch Cốt",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_engineers",
+"country": "kr",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_kr_cct",
+"country": "kr",
+"name": "CCT không quân",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_dmz",
+"country": "kr",
+"name": "Cảnh sát DMZ",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_kr_cdc",
+"country": "kr",
+"name": "Phòng vệ thủ đô",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_kr_reserve",
+"country": "kr",
+"name": "Dự bị động viên",
+"role": "militia",
+"weapon": "rifle"
+},
+{
+"id": "t_kp_light",
+"country": "kp",
+"name": "Bộ binh nhẹ",
+"role": "ranger",
+"weapon": "ak"
+},
+{
+"id": "t_kp_sniperbde",
+"country": "kp",
+"name": "Lữ đoàn bắn tỉa",
+"role": "sniper",
+"weapon": "sniper"
+},
+{
+"id": "t_kp_rgb",
+"country": "kp",
+"name": "Trinh sát Tổng cục",
+"role": "recon",
+"weapon": "ak"
+},
+{
+"id": "t_kp_navalsniper",
+"country": "kp",
+"name": "Bắn tỉa đổ bộ hải quân",
+"role": "frogman",
+"weapon": "ak"
+},
+{
+"id": "t_kp_airsniper",
+"country": "kp",
+"name": "Bắn tỉa đường không",
+"role": "para",
+"weapon": "ak"
+},
+{
+"id": "t_kp_wprg",
+"country": "kp",
+"name": "Xích vệ Công Nông",
+"role": "militia",
+"weapon": "ak"
+},
+{
+"id": "t_kp_guardcmd",
+"country": "kp",
+"name": "Bộ Tư lệnh Cận vệ",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_kp_border",
+"country": "kp",
+"name": "Biên phòng",
+"role": "border",
+"weapon": "ak"
+},
+{
+"id": "t_kp_engineers",
+"country": "kp",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_kp_mountain",
+"country": "kp",
+"name": "Sơn cước",
+"role": "mountain",
+"weapon": "ak"
+},
+{
+"id": "t_th_rtmc",
+"country": "th",
+"name": "Thuỷ quân lục chiến",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_th_1sfr",
+"country": "th",
+"name": "Trung đoàn đặc nhiệm 1",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_th_phran",
+"country": "th",
+"name": "Thahan Phran",
+"role": "jungle",
+"weapon": "rifle"
+},
+{
+"id": "t_th_royalguard",
+"country": "th",
+"name": "Vệ binh Hoàng gia",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_th_bpp",
+"country": "th",
+"name": "Cảnh sát biên phòng",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_th_naresuan",
+"country": "th",
+"name": "Naresuan 261",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_th_recon",
+"country": "th",
+"name": "RECON",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_th_paru",
+"country": "th",
+"name": "PARU",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_th_engineers",
+"country": "th",
+"name": "Công binh",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_th_afcdo",
+"country": "th",
+"name": "Commando không quân",
+"role": "commando",
+"weapon": "smg"
+},
+{
+"id": "t_id_marinir",
+"country": "id",
+"name": "Marinir",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_id_kostrad",
+"country": "id",
+"name": "Kostrad",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_id_raider",
+"country": "id",
+"name": "Raider",
+"role": "ranger",
+"weapon": "rifle"
+},
+{
+"id": "t_id_denjaka",
+"country": "id",
+"name": "Denjaka",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_id_kopaska",
+"country": "id",
+"name": "Kopaska",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_id_kopasgat",
+"country": "id",
+"name": "Kopasgat",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_id_brimob",
+"country": "id",
+"name": "Brimob",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_id_pararaider",
+"country": "id",
+"name": "Para Raider",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_id_tontaipur",
+"country": "id",
+"name": "Tontaipur",
+"role": "jungle",
+"weapon": "rifle"
+},
+{
+"id": "t_id_zeni",
+"country": "id",
+"name": "Zeni",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_sg_guards",
+"country": "sg",
+"name": "Guards",
+"role": "ranger",
+"weapon": "bullpup"
+},
+{
+"id": "t_sg_sir",
+"country": "sg",
+"name": "Bộ binh SIR",
+"role": "line",
+"weapon": "bullpup"
+},
+{
+"id": "t_sg_ndu",
+"country": "sg",
+"name": "NDU",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_sg_gurkha",
+"country": "sg",
+"name": "Gurkha Contingent",
+"role": "guard",
+"weapon": "rifle"
+},
+{
+"id": "t_sg_armoured",
+"country": "sg",
+"name": "Bộ binh thiết giáp",
+"role": "at",
+"weapon": "rpg"
+},
+{
+"id": "t_sg_engineers",
+"country": "sg",
+"name": "Công binh chiến đấu",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_sg_rangers",
+"country": "sg",
+"name": "Rangers",
+"role": "recon",
+"weapon": "bullpup"
+},
+{
+"id": "t_sg_sof",
+"country": "sg",
+"name": "Special Operations Force",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_sg_mp",
+"country": "sg",
+"name": "Quân cảnh",
+"role": "border",
+"weapon": "smg"
+},
+{
+"id": "t_sg_ns",
+"country": "sg",
+"name": "Dự bị NS",
+"role": "militia",
+"weapon": "bullpup"
+},
+{
+"id": "t_au_2cdo",
+"country": "au",
+"name": "2nd Commando",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_au_rar",
+"country": "au",
+"name": "Bộ binh RAR",
+"role": "line",
+"weapon": "bullpup"
+},
+{
+"id": "t_au_2rar",
+"country": "au",
+"name": "2RAR đổ bộ",
+"role": "marine",
+"weapon": "bullpup"
+},
+{
+"id": "t_au_divers",
+"country": "au",
+"name": "Clearance Divers",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_au_norforce",
+"country": "au",
+"name": "NORFORCE",
+"role": "desert",
+"weapon": "bullpup"
+},
+{
+"id": "t_au_rae",
+"country": "au",
+"name": "Công binh RAE",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_au_soer",
+"country": "au",
+"name": "SOER",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_au_reserve",
+"country": "au",
+"name": "Army Reserve",
+"role": "militia",
+"weapon": "bullpup"
+},
+{
+"id": "t_au_adg",
+"country": "au",
+"name": "Airfield Defence Guards",
+"role": "k9",
+"weapon": "smg"
+},
+{
+"id": "t_au_pathfinders",
+"country": "au",
+"name": "Pathfinders",
+"role": "recon",
+"weapon": "bullpup"
+},
+{
+"id": "t_ca_csor",
+"country": "ca",
+"name": "CSOR",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_ca_ppcli",
+"country": "ca",
+"name": "PPCLI",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_ca_vandoos",
+"country": "ca",
+"name": "Royal 22e Régiment",
+"role": "line",
+"weapon": "mg"
+},
+{
+"id": "t_ca_rcr",
+"country": "ca",
+"name": "RCR",
+"role": "at",
+"weapon": "rpg"
+},
+{
+"id": "t_ca_rangers",
+"country": "ca",
+"name": "Canadian Rangers",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_ca_engineers",
+"country": "ca",
+"name": "Công binh chiến đấu",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_ca_pathfinders",
+"country": "ca",
+"name": "Pathfinders",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_ca_para",
+"country": "ca",
+"name": "Lính dù",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_ca_divers",
+"country": "ca",
+"name": "Clearance Divers",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_ca_reserve",
+"country": "ca",
+"name": "Reserve",
+"role": "militia",
+"weapon": "rifle"
+},
+{
+"id": "t_br_fuzileiros",
+"country": "br",
+"name": "Fuzileiros Navais",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_br_pqdt",
+"country": "br",
+"name": "Brigada Paraquedista",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_br_selva",
+"country": "br",
+"name": "Guerra na Selva",
+"role": "jungle",
+"weapon": "rifle"
+},
+{
+"id": "t_br_comandos",
+"country": "br",
+"name": "Comandos",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_br_grumec",
+"country": "br",
+"name": "GRUMEC",
+"role": "frogman",
+"weapon": "smg"
+},
+{
+"id": "t_br_bope",
+"country": "br",
+"name": "BOPE",
+"role": "ct",
+"weapon": "rifle"
+},
+{
+"id": "t_br_caatinga",
+"country": "br",
+"name": "Caatinga",
+"role": "desert",
+"weapon": "rifle"
+},
+{
+"id": "t_br_montanha",
+"country": "br",
+"name": "Montanha",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_br_parasar",
+"country": "br",
+"name": "PARA-SAR",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_br_engenharia",
+"country": "br",
+"name": "Engenharia",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_mx_im",
+"country": "mx",
+"name": "Infantería de Marina",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_mx_fe",
+"country": "mx",
+"name": "Fuerzas Especiales",
+"role": "commando",
+"weapon": "rifle"
+},
+{
+"id": "t_mx_paracaidistas",
+"country": "mx",
+"name": "Fusileros Paracaidistas",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_mx_gn",
+"country": "mx",
+"name": "Guardia Nacional",
+"role": "border",
+"weapon": "rifle"
+},
+{
+"id": "t_mx_pm",
+"country": "mx",
+"name": "Policía Militar",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_mx_zapadores",
+"country": "mx",
+"name": "Zapadores",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_mx_fealtomando",
+"country": "mx",
+"name": "FE del Alto Mando",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_mx_montana",
+"country": "mx",
+"name": "Bộ binh sơn cước",
+"role": "mountain",
+"weapon": "rifle"
+},
+{
+"id": "t_mx_presidenciales",
+"country": "mx",
+"name": "Guardias Presidenciales",
+"role": "guard",
+"weapon": "bayonet"
+},
+{
+"id": "t_mx_recon",
+"country": "mx",
+"name": "Trinh sát",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_za_parabats",
+"country": "za",
+"name": "Parabats",
+"role": "para",
+"weapon": "rifle"
+},
+{
+"id": "t_za_mrs",
+"country": "za",
+"name": "Maritime Reaction Squadron",
+"role": "marine",
+"weapon": "rifle"
+},
+{
+"id": "t_za_stf",
+"country": "za",
+"name": "Special Task Force",
+"role": "ct",
+"weapon": "smg"
+},
+{
+"id": "t_za_44pf",
+"country": "za",
+"name": "44 Pathfinders",
+"role": "recon",
+"weapon": "rifle"
+},
+{
+"id": "t_za_mech",
+"country": "za",
+"name": "Bộ binh cơ giới",
+"role": "at",
+"weapon": "rpg"
+},
+{
+"id": "t_za_light",
+"country": "za",
+"name": "Bộ binh nhẹ",
+"role": "line",
+"weapon": "rifle"
+},
+{
+"id": "t_za_sappers",
+"country": "za",
+"name": "Sappers",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_za_specinf",
+"country": "za",
+"name": "Specialist Infantry",
+"role": "k9",
+"weapon": "rifle"
+},
+{
+"id": "t_za_reserve",
+"country": "za",
+"name": "Reserve Force",
+"role": "militia",
+"weapon": "rifle"
+},
+{
+"id": "t_za_mp",
+"country": "za",
+"name": "Quân cảnh",
+"role": "border",
+"weapon": "smg"
+},
+{
+"id": "t_cu_tropasesp",
+"country": "cu",
+"name": "Tropas Especiales",
+"role": "commando",
+"weapon": "ak"
+},
+{
+"id": "t_cu_mtt",
+"country": "cu",
+"name": "Milicias de Tropas Territoriales",
+"role": "militia",
+"weapon": "ak"
+},
+{
+"id": "t_cu_ejt",
+"country": "cu",
+"name": "Ejército Juvenil del Trabajo",
+"role": "militia",
+"weapon": "ak"
+},
+{
+"id": "t_cu_desembarco",
+"country": "cu",
+"name": "Desembarco y Asalto",
+"role": "marine",
+"weapon": "ak"
+},
+{
+"id": "t_cu_guardafronteras",
+"country": "cu",
+"name": "Guardafronteras",
+"role": "border",
+"weapon": "ak"
+},
+{
+"id": "t_cu_para",
+"country": "cu",
+"name": "Lính dù",
+"role": "para",
+"weapon": "ak"
+},
+{
+"id": "t_cu_frontera",
+"country": "cu",
+"name": "Brigada de la Frontera",
+"role": "line",
+"weapon": "ak"
+},
+{
+"id": "t_cu_zapadores",
+"country": "cu",
+"name": "Zapadores",
+"role": "sapper",
+"weapon": "satchel"
+},
+{
+"id": "t_cu_strela",
+"country": "cu",
+"name": "Phòng không vác vai",
+"role": "manpads",
+"weapon": "manpads"
+},
+{
+"id": "t_cu_far",
+"country": "cu",
+"name": "Bộ binh FAR",
+"role": "line",
+"weapon": "ak"
+}
+]

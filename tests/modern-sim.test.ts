@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MODERN_MAPS } from '../src/modern/maps';
 import { COLOURS, COUNTRIES, unitsOf } from '../src/modern/data';
 import { botThink } from '../src/modern/ai';
-import { apply, buildBlocker, createWorld, hashWorld, step, type Setup, type World } from '../src/modern/sim';
+import { apply, buildBlocker, createWorld, hashWorld, modeOf, step, type Setup, type World } from '../src/modern/sim';
 
 const setup = (n: number, codes: string[], nukes = false): Setup => ({ map: MODERN_MAPS.find(m => m.players === n)!, seed: 7, nukes, credits: 10000, players: codes.map((c, i) => ({ country: c, colour: COLOURS[i], team: i, bot: 'hard' as const })) });
 const run = (w: World, ticks: number) => { for (let t = 0; t < ticks && w.winner < 0; t++) { for (const p of w.players) botThink(w, p.id); step(w); w.events = []; } };
@@ -186,6 +186,15 @@ describe('aircraft, ranks and the doubling house past its limits', () => {
     const [a, b] = w.ents.filter(e => e.type === 'fighter' && e.owner === 0); apply(w, 0, { k: 'move', ids: [a.id], x: hq.x + 30, y: hq.y }); tick(w, 30); expect(a.landed).toBe(false);
     const before = w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0) - field.hp; field.hp = 0; tick(w, 2); expect(w.byId.has(b.id)).toBe(false);
     tick(w, 600); expect(w.byId.has(a.id)).toBe(false); expect(w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0)).toBeLessThan(before);
+  });
+  it('gives every country ten more troops of its own, none stronger than its elite, and lets frogmen and marines cross water', () => {
+    for (const c of COUNTRIES) { const u = unitsOf(c.code), mine = u.filter(x => x.national === 'troop'), elite = u.find(x => x.national === 'elite')!; expect(mine.length, c.name).toBe(10); expect(new Set(mine.map(x => x.name)).size).toBe(10);
+      for (const t of mine) { expect(t.from).toBe('barracks'); expect(t.cost, t.name).toBeLessThan(elite.cost); if (elite.weapon !== 'sniper') expect(t.hp * t.damage / t.cooldown, t.name).toBeLessThan(elite.hp * elite.damage / elite.cooldown * 1.01); } }
+    const frog = unitsOf('vn').find(u => u.id === 't_vn_dcn')!; expect(frog.name).toBe('Đặc công nước'); expect(frog.traits).toContain('swim'); expect(modeOf(frog)).toBe(2); expect(modeOf(unitsOf('vn').find(u => u.id === 'rifleman')!)).toBe(0);
+    const map = MODERN_MAPS.find(m => m.water === 'river' && m.players === 2)!, w = createWorld({ map, seed: 3, nukes: false, credits: 10000, players: [{ country: 'vn', colour: '#f00', team: 1 }, { country: 'us', colour: '#00f', team: 2 }] } as Setup);
+    let wx = -1, wy = -1; for (let i = 0; i < w.w * w.h && wx < 0; i++) { const x = i % w.w, y = Math.floor(i / w.w); if (x > 3 && y > 3 && x < w.w - 4 && y < w.h - 4 && [0, 1, 2, 3].every(k => w.field.ground[i + k] === G.WATER && w.field.ground[i - k] === G.WATER) && w.field.ground[i - 4] !== G.WATER && !w.field.object[i - 4]) { wx = x; wy = y; } }
+    expect(wx).toBeGreaterThan(0); expect(walkable(w, wx, wy, 2)).toBe(true); expect(walkable(w, wx, wy, 0)).toBe(false);
+    const man = addUnit(w, 0, 't_vn_dcn', wx - 3.5, wy + 0.5); apply(w, 0, { k: 'move', ids: [man.id], x: wx + 0.5, y: wy + 0.5 }); tick(w, 120); expect(w.field.ground[Math.floor(man.y) * w.w + Math.floor(man.x)]).toBe(G.WATER);
   });
   it('modern defences: lightning hits men, armour and aircraft; sound dazes men for ten seconds and leaves vehicles alone; missiles fly before they hit', () => {
     const { w, hq } = base(); w.players[0].bonus = 9999; apply(w, 0, { k: 'cheat', what: 'power' }); const x = hq.x + 12, y = hq.y;
