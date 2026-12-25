@@ -2,7 +2,7 @@
 // and the commands are kept, so a battle can be saved and picked up again by replaying them.
 import { play, setMusic, unlockSound } from '../engine/sound';
 import { botThink } from './ai';
-import { BUILDINGS, COUNTRIES, NUKE_CHARGE, STARS, TPS, drillFee, type BuildingId, type UnitDef } from './data';
+import { BUILDINGS, COUNTRIES, NUKE_CHARGE, STARS, TPS, drillFee, type BuildingId, type UnitDef, REPAIR_SHARE, repairBase } from './data';
 import { addUnit, apply, bdef, buildBlocker, centre, createWorld, defOf, enemies, loadOf, lowPower, pack, restore, snapshot, step, trainBlocker, unpack, type Command, type Ent, type Setup, type Snapshot } from './sim';
 import { O } from './maps';
 import { View } from './view';
@@ -35,17 +35,19 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     root.innerHTML = `
       <div class="m-top"><img class="m-flag" src="${BASE}flags/${my.country}.svg" alt=""><b>${country.name}</b><span class="m-money" title="Tiền">$ <b id="m-credits">0</b></span>
         <span class="m-power" title="Điện: đang có / đang dùng"><i id="m-power-bar"></i><em id="m-power">0 / 0</em></span><span id="m-time">0:00</span>${my.support ? `<button id="m-support" title="${my.support.note}"></button>` : ''}<span id="m-nukes"></span>
-        <span class="m-grow"></span>${DEV ? '<span class="m-dev"><button id="m-dev">Cheat ▾</button><div id="m-dev-menu" hidden><button data-dev="credits">+10.000 tiền</button><button data-dev="power">+9999 điện</button><button data-dev="finish">Xong ngay <kbd>F2</kbd></button><button data-dev="nolimit">Mua không giới hạn: tắt</button><button data-dev="reveal">Mở bản đồ</button></div></span>' : ''}<button id="m-save">Lưu trận</button><button id="m-quit">Thoát trận</button></div>
-      <div class="m-side"><canvas id="m-mini" width="220" height="220"></canvas><div class="m-tabs">${TABS.filter(([k]) => k !== 'shipyard' || world.sea).map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div><div class="m-grid" id="m-grid"></div><div class="m-tip" id="m-tip"></div></div>
+        <span class="m-grow"></span>${DEV ? '<span class="m-dev"><button id="m-dev">Cheat ▾</button><div id="m-dev-menu" hidden><button data-dev="credits">+10.000.000 tiền</button><button data-dev="power">+9999 điện</button><button data-dev="finish">Xong ngay <kbd>F2</kbd></button><button data-dev="nolimit">Mua không giới hạn: tắt</button><button data-dev="reveal">Mở bản đồ</button></div></span>' : ''}<button id="m-save">Lưu trận</button><button id="m-quit">Thoát trận</button></div>
+      <div class="m-side"><canvas id="m-mini" width="220" height="220"></canvas><div class="m-tools"><button id="m-fix" title="Sửa chữa công trình (phím R): bấm rồi chọn công trình bị hư. Bấm lại vào công trình để ngừng sửa."><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><path d="M21.6 6.3l-3.4 3.4-3-.9-.9-3 3.4-3.4a6 6 0 0 0-7.300 7.800L2.900 17.700a2.400 2.400 0 0 0 3.400 3.400l7.500-7.500a6 6 0 0 0 7.800-7.300z" fill="#ffd84a" stroke="#1b1b1b" stroke-width="1.4" stroke-linejoin="round"/></svg> Sửa chữa <kbd>R</kbd></button></div><div class="m-tabs">${TABS.filter(([k]) => k !== 'shipyard' || world.sea).map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div><div class="m-grid" id="m-grid"></div><div class="m-tip" id="m-tip"></div></div>
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
-    let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
+    let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, fixing = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
     let chimed = -1e9;
     let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button><p class="m-gfx">Hình ảnh: <button data-gfx="auto">Tự động</button> <button data-gfx="sharp">Nét nhất</button> <button data-gfx="fast">Nhanh nhất</button><br><small id="m-gfx-note"></small></p></div>'; root.appendChild(curtain);
     // How finely the picture is drawn. On 'auto' it starts sharp and steps down while the machine cannot keep up, never back up within a battle, so it does not flicker between the two.
     const full = Math.min(2, window.devicePixelRatio || 1), STEPS = [full, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < full); let gfx = (() => { try { return localStorage.getItem('cong-thanh.modern.gfx') ?? 'auto'; } catch { return 'auto'; } })(), step_ = 0, slow = 0, counted = 0;
     const gfxShow = () => { for (const b of curtain.querySelectorAll<HTMLElement>('[data-gfx]')) b.classList.toggle('primary', b.dataset.gfx === gfx); curtain.querySelector('#m-gfx-note')!.textContent = gfx === 'auto' ? (step_ ? 'Đang tự giảm độ nét để giữ trận đấu mượt.' : 'Tự giảm độ nét khi máy chạy không kịp.') : gfx === 'sharp' ? 'Luôn vẽ nét nhất, kể cả khi chậm.' : 'Vẽ ít điểm ảnh nhất: mượt nhất, hình hơi mềm.'; };
     const gfxSet = (mode: string) => { gfx = mode; try { localStorage.setItem('cong-thanh.modern.gfx', mode); } catch { /* private window */ } step_ = 0; slow = counted = 0; view.setScale(mode === 'fast' ? 1 : full); gfxShow(); };
+    const WRENCH = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28"><path d="M21.6 6.3l-3.4 3.4-3-.9-.9-3 3.4-3.4a6 6 0 0 0-7.300 7.800L2.900 17.700a2.400 2.400 0 0 0 3.400 3.400l7.500-7.500a6 6 0 0 0 7.800-7.300z" fill="#ffd84a" stroke="#1b1b1b" stroke-width="1.4" stroke-linejoin="round"/></svg>')}") 5 23, cell`;
+    const setFix = (on: boolean) => { fixing = on; if (on) { placing = null; aim = null; attackMove = false; } root.querySelector('#m-fix')!.classList.toggle('on', on); };
     const pause = (on: boolean) => { if (over || paused === on) return; paused = on; curtain.hidden = !on; if (on) { pausedAt = performance.now(); setMusic('calm'); } else { view.resume(performance.now() - pausedAt); last = performance.now(); bank = 0; setMusic('march'); } };
     const selected = new Set<number>(), groups: number[][] = [], keys = new Set<string>(); let lastGroup = { n: -1, t: 0 }; let drag: { x: number; y: number; moved: boolean; button: number; camX: number; camY: number } | null = null;
     const send = (c: Command) => apply(world, me, c), say = (text: string, ms = 3500) => { msg.textContent = text; msgUntil = performance.now() + ms; };
@@ -74,7 +76,8 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
         let q = 0; if (!b) for (const e of world.ents) if (e.owner === me) for (const k of e.queue) if (k.type === id) q++; btn.querySelector('.m-q')!.textContent = q ? `×${q}` : b && placing === id ? 'đặt' : '';
       });
       const s = sel(), act = (a: string, label: string) => ` <button data-act="${a}">${label}</button>`;
-      if (!s.length) info.innerHTML = aim ? `<b>${aim.k === 'drop' ? 'Chọn nơi nhảy dù' : aim.k === 'support' ? 'Chọn mục tiêu chi viện' : 'Chọn mục tiêu cho tên lửa'}</b> — chuột phải để huỷ` : placing ? `<b>Đặt ${BUILDINGS[placing].name}</b> — chuột trái để đặt, chuột phải để huỷ` : attackMove ? '<b>Tiến công:</b> bấm vào nơi cần đánh tới' : '';
+      if (fixing) info.innerHTML = '<b>Sửa chữa</b> — bấm vào công trình bị hư của bạn để sửa (tốn tiền dần theo mức hư, sửa toàn bộ tốn nửa giá công trình); bấm lần nữa để ngừng · chuột phải hoặc Esc để thôi';
+      else if (!s.length) info.innerHTML = aim ? `<b>${aim.k === 'drop' ? 'Chọn nơi nhảy dù' : aim.k === 'support' ? 'Chọn mục tiêu chi viện' : 'Chọn mục tiêu cho tên lửa'}</b> — chuột phải để huỷ` : placing ? `<b>Đặt ${BUILDINGS[placing].name}</b> — chuột trái để đặt, chuột phải để huỷ` : attackMove ? '<b>Tiến công:</b> bấm vào nơi cần đánh tới' : '';
       else if (s.length === 1) {
         const e = s[0], d = e.b ? null : defOf(world, e), own = e.owner === me;
         info.innerHTML = `<b>${e.b ? bdef(e).name : d!.name}</b> ${Math.ceil(e.hp)}/${e.max}` + (d?.weapon ? ` · sát thương ${d.damage} · tầm ${d.range} ô` : '') + (e.kills ? ` · hạ ${e.kills}` : '') + (e.b && ['barracks', 'factory', 'shipyard'].includes(e.type) && own ? ' · <i>bấm ra bản đồ để đặt điểm tập kết</i>' : '') + (d?.ammo ? ` · đạn ${e.ammo}/${d.ammo}` : '') + (d?.carry ? ` · chở ${loadOf(world, e)}/${d.carry} chỗ` : '')
@@ -92,6 +95,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       const t = ev.target as HTMLElement, tb = t.closest<HTMLElement>('[data-tab]'), it = t.closest<HTMLElement>('.m-item'), dev = t.closest<HTMLElement>('[data-dev]'), a = t.closest<HTMLElement>('[data-act]'); unlockSound();
       const gx = t.closest<HTMLElement>('[data-gfx]'); if (gx) { gfxSet(gx.dataset.gfx!); return; }
       const pz = t.closest<HTMLElement>('[data-pause]'); if (pz) { const k = pz.dataset.pause; if (k === 'go') pause(false); else if (k === 'save') { const ok = save(false); pz.textContent = ok ? 'Đã lưu ✓' : 'Không lưu được'; } else { pause(false); save(); finish('Bạn đã rời trận', false, true); } return; }
+      if (t.closest('#m-fix')) { setFix(!fixing); return; }
       if (tb) { tab = tb.dataset.tab as Tab; fillGrid(); refresh(); }
       else if (it) {
         const id = it.dataset.id!, why = it.dataset.why;
@@ -132,8 +136,9 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const move = (ev: MouseEvent) => { mouse = { x: ev.clientX, y: ev.clientY }; mouseSeen = true; if (!drag) return; if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 5) drag.moved = true; if (drag.button === 2 && drag.moved) { view.camX = drag.camX - (ev.clientX - drag.x) * view.dpr / view.zoom; view.camY = drag.camY - (ev.clientY - drag.y) * view.dpr / view.zoom; } };
     const up = (ev: MouseEvent) => {
       const d = drag; drag = null; if (!d || over || paused) return;
-      if (d.button === 2) { if (!d.moved) { if (placing || aim || attackMove) { placing = null; aim = null; attackMove = false; } else selected.clear(); } return; }
+      if (d.button === 2) { if (!d.moved) { if (placing || aim || attackMove || fixing) { placing = null; aim = null; attackMove = false; setFix(false); } else selected.clear(); } return; }
       if (d.button !== 0) return;
+      if (fixing) { if (d.moved) return; const t = pick(ev.clientX, ev.clientY); if (!t || !t.b || t.owner !== me) say('Chọn một công trình của bạn để sửa'); else if (t.built < 1) say('Công trình đang xây, chưa sửa được'); else if (t.hp >= t.max) say('Công trình còn nguyên vẹn'); else { const d0 = BUILDINGS[t.type as BuildingId]; const was = !!t.fix, fee = Math.round(repairBase(t.type as BuildingId) * REPAIR_SHARE * (1 - t.hp / t.max)); send({ k: 'repair', id: t.id }); play('tap'); say(was ? `Ngừng sửa ${d0.name}` : `Đang sửa ${d0.name} · khoảng $${fee}`, 2200); } return; }
       if (placing) { const at = spotFor(ev.clientX, ev.clientY, placing), why = buildBlocker(world, me, placing, at.x, at.y); if (why) say(why); else { send({ k: 'build', type: placing, x: at.x, y: at.y }); play('gate'); if (!ev.shiftKey && placing !== 'wall') placing = null; } return; }
       if (aim) { const [x, y] = view.toWorld(ev.clientX, ev.clientY); if (aim.k === 'support') send({ k: 'support', x, y }); else if (aim.k === 'drop') send({ k: 'drop', ids: [...selected], x, y }); else if (aim.k === 'nuke') send({ k: 'nuke', at: aim.id, x, y }); else send({ k: 'launch', id: aim.id, x, y }); aim = null; return; }
       if (d.moved) { const x0 = Math.min(d.x, ev.clientX), x1 = Math.max(d.x, ev.clientX), y0 = Math.min(d.y, ev.clientY), y1 = Math.max(d.y, ev.clientY); if (!ev.shiftKey) selected.clear(); for (const e of world.ents) { if (e.owner !== me || e.b) continue; const [sx, sy] = view.toScreen(e.x, e.y), px = sx / view.dpr, py = sy / view.dpr; if (px >= x0 && px <= x1 && py >= y0 && py <= y1) selected.add(e.id); } const f = sel()[0]; if (f) speak(kindOf(f), 'pick'); return; }
@@ -148,8 +153,9 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
     const key = (ev: KeyboardEvent) => {
       if (over) return; const k = ev.key.toLowerCase(); keys.add(k);
       if (k === 'f2' && DEV) { ev.preventDefault(); send({ k: 'cheat', what: 'finish' }); say('Xong ngay', 900); return; }
-      if (k === 'escape') { ev.preventDefault(); if (paused) pause(false); else if (placing || aim || attackMove) { placing = null; aim = null; attackMove = false; } else pause(true); return; }   // Esc backs out of what you were doing; with nothing to back out of, it stops the clock
+      if (k === 'escape') { ev.preventDefault(); if (paused) pause(false); else if (placing || aim || attackMove || fixing) { placing = null; aim = null; attackMove = false; setFix(false); } else pause(true); return; }   // Esc backs out of what you were doing; with nothing to back out of, it stops the clock
       if (paused) return;
+      if (k === 'r') { setFix(!fixing); return; }
       if (k === 'd') deploy(); else if (k === 's') send({ k: 'stop', ids: [...selected] }); else if (k === 'a') { if (sel().some(e => !e.b)) attackMove = true; }
       else if (k === 'u') unload(); else if (k === 'b') bridge(); else if (k === 'p') { if (sel().some(e => !e.b && defOf(world, e).traits?.includes('paradrop'))) aim = { k: 'drop' }; }
       else if (k === 'delete') { for (const e of sel()) if (e.b && e.owner === me) send({ k: 'sell', id: e.id }); }
@@ -203,7 +209,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       }
       let ghost = null; if (placing && !over) { const at = spotFor(mouse.x, mouse.y, placing); ghost = { type: placing, x: at.x, y: at.y, ok: !buildBlocker(world, me, placing, at.x, at.y) }; }
       view.draw(selected, ghost, drag && drag.moved && drag.button === 0 && !placing ? { x0: drag.x, y0: drag.y, x1: mouse.x, y1: mouse.y } : null);
-      const t = !over && !placing && !aim ? pick(mouse.x, mouse.y) : null; canvas.style.cursor = placing ? 'copy' : aim ? 'crosshair' : t && enemies(world, me, t.owner) && sel().some(e => !e.b) ? 'crosshair' : attackMove ? 'crosshair' : 'default';
+      const t = !over && !placing && !aim && !fixing ? pick(mouse.x, mouse.y) : null; canvas.style.cursor = fixing ? WRENCH : placing ? 'copy' : aim ? 'crosshair' : t && enemies(world, me, t.owner) && sel().some(e => !e.b) ? 'crosshair' : attackMove ? 'crosshair' : 'default';
       if (view.frame % 6 === 0) { refresh(); view.minimap(mini, !!my.has.radar && !lowPower(my)); }
     };
     // Everything this battle will draw is fetched before the first frame, behind a progress bar

@@ -25,6 +25,8 @@ export function botThink(w: World, owner: number): void {
   const mine = w.ents.filter(e => e.owner === owner && e.hp > 0), mcv = mine.find(e => !e.b && defOf(w, e).role === 'mcv'), hq = mine.find(e => e.type === 'hq');
   if (mcv && !hq) { apply(w, owner, { k: 'deploy', id: mcv.id }); if (w.byId.has(mcv.id)) apply(w, owner, { k: 'move', ids: [mcv.id], x: mcv.x + rand(w) * 6 - 3, y: mcv.y + rand(w) * 6 - 3 }); return; }
   if (!hq) return;
+  // Mend what has been knocked about, when there is money to spare
+  if (p.credits > 800) for (const e of mine) if (e.b && e.built >= 1 && !e.fix && e.hp < e.max * 0.6) apply(w, owner, { k: 'repair', id: e.id });
 
   // Build: fix a power shortage first, otherwise the next thing on the list that is missing
   const count = (t: string) => mine.filter(e => e.type === t).length, rising = mine.some(e => e.b && e.built < 1);

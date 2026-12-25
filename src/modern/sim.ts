@@ -1,11 +1,13 @@
 // The modern battle itself. The world only ever changes through step() and the commands given to it, with its own
 // random numbers, so the same commands always give the same battle (needed later for saved games and online play).
-import { DRILL_TICKS, PADS, RANK_DAMAGE, RANK_MEND, STARS, drillFee, rankOf, BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FLIGHT, NUKE_RADIUS, ORE_PER_TILE, TPS, VERSUS, edge, supportOf, unitsOf, type BotLevel, type BuildingDef, type BuildingId, type Support, type UnitDef, type Weapon } from './data';
+import { DRILL_TICKS, PADS, RANK_DAMAGE, RANK_MEND, REPAIR_SHARE, repairBase, STARS, drillFee, rankOf, BUILDINGS, BUILD_REACH, HARVEST_LOAD, NUKE_CHARGE, NUKE_DAMAGE, NUKE_FLIGHT, NUKE_RADIUS, ORE_PER_TILE, TPS, VERSUS, edge, supportOf, unitsOf, type BotLevel, type BuildingDef, type BuildingId, type Support, type UnitDef, type Weapon } from './data';
 import { G, O, grow, type Battlefield, type MapSpec } from './maps';
 
 export type Order =
   | { k: 'idle' } | { k: 'move'; x: number; y: number; attack?: boolean } | { k: 'attack'; id: number } | { k: 'harvest'; back?: boolean } | { k: 'rearm' } | { k: 'board'; id: number } | { k: 'raze'; x: number; y: number } | { k: 'enrol'; id: number } | { k: 'drill'; until: number } | { k: 'crash'; id: number };
 export interface Ent {
+  /** A building being repaired: mends while the money lasts. */
+  fix?: boolean;
   id: number; owner: number; b: boolean; type: string; x: number; y: number; hp: number; max: number; dir: number;
   order: Order; path: number[] | null; repath: number; wait: number; target: number; cool: number; kills: number; cargo: number;
   /** Buildings: 0..1 while going up, then 1. */ built: number; queue: { type: string; left: number; total: number }[]; rally: { x: number; y: number } | null; charge: number; hitAt: number; fly: boolean;
@@ -18,7 +20,7 @@ export interface Player {
 export type Command =
   | { k: 'move'; ids: number[]; x: number; y: number; attack?: boolean } | { k: 'attack'; ids: number[]; target: number } | { k: 'stop'; ids: number[] }
   | { k: 'deploy'; id: number } | { k: 'build'; type: BuildingId; x: number; y: number } | { k: 'train'; at: number; type: string } | { k: 'cancel'; at: number }
-  | { k: 'sell'; id: number } | { k: 'rally'; at: number; x: number; y: number } | { k: 'harvest'; ids: number[] } | { k: 'nuke'; at: number; x: number; y: number }
+  | { k: 'sell'; id: number } | { k: 'repair'; id: number } | { k: 'rally'; at: number; x: number; y: number } | { k: 'harvest'; ids: number[] } | { k: 'nuke'; at: number; x: number; y: number }
   | { k: 'enrol'; ids: number[]; at: number } | { k: 'raze'; ids: number[]; x: number; y: number } | { k: 'pack'; id: number } | { k: 'launch'; id: number; x: number; y: number } | { k: 'support'; x: number; y: number } | { k: 'drop'; ids: number[]; x: number; y: number }
   | { k: 'load'; ids: number[]; into: number } | { k: 'unload'; id: number } | { k: 'bridge'; id: number } | { k: 'cheat'; what: 'credits' | 'finish' | 'reveal' | 'power' | 'nolimit' };
 export type Event =
@@ -197,6 +199,7 @@ export function apply(w: World, owner: number, c: Command): void {
     case 'train': { const at = mine(c.at), d = p.units[c.type]; if (at && at.b && at.built >= 1 && d && at.type === d.from && at.queue.length < (p.free ? 99 : 9) && !trainBlocker(w, owner, c.type)) { p.credits -= d.cost; at.queue.push({ type: c.type, left: d.time * TPS, total: d.time * TPS }); } break; }
     case 'cancel': { const at = mine(c.at); const q = at?.queue.pop(); if (q) p.credits += p.units[q.type].cost; break; }
     case 'rally': { const at = mine(c.at); if (at?.b) at.rally = { x: c.x, y: c.y }; break; }
+    case 'repair': { const e = mine(c.id); if (e?.b && e.built >= 1) e.fix = !e.fix && e.hp < e.max; break; }   // the wrench: click to start, click again to stop
     case 'sell': { const e = mine(c.id); if (e?.b && e.type !== 'hq') { p.credits += Math.round(bdef(e).cost * 0.5 * e.hp / e.max); e.hp = 0; } break; }
     case 'nuke': { const at = mine(c.at); if (at && at.type === 'silo' && at.built >= 1 && at.charge >= NUKE_CHARGE) { at.charge = 0; w.strikes.push({ owner, x: c.x, y: c.y, at: w.tick + NUKE_FLIGHT, nuke: true, damage: NUKE_DAMAGE, radius: NUKE_RADIUS, blasts: 1, spread: 0 }); w.events.push({ k: 'siren', owner }); } break; }
     case 'launch': {
@@ -223,7 +226,7 @@ export function apply(w: World, owner: number, c: Command): void {
       if (!run.length || x < 0 || y < 0 || x >= w.w || y >= w.h || w.field.ground[y * w.w + x] === G.WATER) break;
       for (const i of run) if (!w.solid[i]) w.field.ground[i] = G.BRIDGE; e.charge = 0; w.events.push({ k: 'terrain' }); break;
     }
-    case 'cheat': if (c.what === 'credits') p.credits += 10000; else if (c.what === 'reveal') w.reveal = !w.reveal; else if (c.what === 'power') { p.bonus += 9999; recount(w); } else if (c.what === 'nolimit') p.free = !p.free; else { p.supportAt = 0; for (const e of w.ents) if (e.owner === owner) { if (e.b && e.built < 1) { e.built = 0.9999; e.hp = e.max; } for (const q of e.queue) q.left = 0; if (e.type === 'silo' || !e.b) e.charge = NUKE_CHARGE; } } break;
+    case 'cheat': if (c.what === 'credits') p.credits += 10000000; else if (c.what === 'reveal') w.reveal = !w.reveal; else if (c.what === 'power') { p.bonus += 9999; recount(w); } else if (c.what === 'nolimit') p.free = !p.free; else { p.supportAt = 0; for (const e of w.ents) if (e.owner === owner) { if (e.b && e.built < 1) { e.built = 0.9999; e.hp = e.max; } for (const q of e.queue) q.left = 0; if (e.type === 'silo' || !e.b) e.charge = NUKE_CHARGE; } } break;
   }
 }
 
@@ -328,6 +331,8 @@ export function step(w: World): void {
     if (e.b) {
       const d = bdef(e);
       if (e.built < 1) { e.built = Math.min(1, e.built + (low ? 0.5 : 1) / (d.time * TPS)); e.hp = Math.min(e.max, e.hp + e.max * 0.9 / (d.time * TPS) * (low ? 0.5 : 1)); if (e.built >= 1) { p.stats.built++; w.events.push({ k: 'built', owner: e.owner, type: e.type }); recount(w); if (e.type === 'refinery') { const t = nearFree(w, e.x + 1, e.y + d.h); addUnit(w, e.owner, 'harvester', t.x + 0.5, t.y + 0.5); } } continue; }
+      // Repairs: 1% of full strength a step, five steps a second, each paid for; a whole building costs half its price to restore. No money, no work.
+      if (e.fix) { if (e.hp >= e.max) e.fix = false; else if ((w.tick + e.id) % 4 === 0) { const fee = Math.max(1, Math.round(repairBase(e.type as BuildingId) * REPAIR_SHARE / 100)); if (p.credits >= fee) { p.credits -= fee; e.hp = Math.min(e.max, e.hp + Math.ceil(e.max / 100)); if (e.hp >= e.max) e.fix = false; } } }
       if (e.queue.length) {
         const q = e.queue[0]; q.left -= low ? 0.5 : 1;
         if (q.left <= 0) { e.queue.shift(); const t = nearFree(w, e.x + Math.floor(d.w / 2), e.y + d.h, modeOf(p.units[q.type])), u = addUnit(w, e.owner, q.type, t.x + 0.5, t.y + 0.5); p.stats.trained++; w.events.push({ k: 'ready', owner: e.owner, type: q.type });

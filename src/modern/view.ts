@@ -56,6 +56,8 @@ export class View {
   }
   toScreen(x: number, y: number): [number, number] { return [((x - y) * HALF_W - this.camX) * this.zoom, ((x + y) * HALF_H - this.camY) * this.zoom]; }
   toWorld(px: number, py: number): [number, number] { const ix = px * this.dpr / this.zoom + this.camX, iy = py * this.dpr / this.zoom + this.camY; return [(ix / HALF_W + iy / HALF_H) / 2, (iy / HALF_H - ix / HALF_W) / 2]; }
+  private wrenchPath = new Path2D('M21.6 6.3l-3.4 3.4-3-.9-.9-3 3.4-3.4a6 6 0 0 0-7.3 7.8L2.9 17.7a2.4 2.4 0 0 0 3.4 3.4l7.5-7.5a6 6 0 0 0 7.8-7.3z');
+  private wrench(x: number, y: number, size: number): void { const g = this.ctx, k = size / 24; g.save(); g.translate(x - size / 2, y - size / 2); g.scale(k, k); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#1b1b1b'; g.stroke(this.wrenchPath); g.fillStyle = '#ffd84a'; g.fill(this.wrenchPath); g.restore(); }
   /** The middle of the screen never leaves the map, however the camera was pushed. */
   keepInside(): void { const w = this.world, hw = this.canvas.width / this.zoom / 2, hh = this.canvas.height / this.zoom / 2; this.camX = Math.max(-w.h * HALF_W, Math.min(w.w * HALF_W, this.camX + hw)) - hw; this.camY = Math.max(0, Math.min((w.w + w.h) * HALF_H, this.camY + hh)) - hh; }
   lookAt(x: number, y: number): void { this.camX = (x - y) * HALF_W - this.canvas.width / this.zoom / 2; this.camY = (x + y) * HALF_H - this.canvas.height / this.zoom / 2; }
@@ -166,6 +168,7 @@ export class View {
           if (sel) this.footprint(e.x, e.y, d.w, d.h, 'rgba(255,255,255,.9)', null);
           g.globalAlpha = e.built < 1 ? 0.45 + e.built * 0.4 : 1; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1;
           const hurt = e.hp / e.max; if (e.built >= 1 && hurt < 0.66 && (this.frame + e.id * 7) % (hurt < 0.33 ? 5 : 11) === 0) { const fx = e.x + 0.4 + hash(e.id, this.frame >> 6) * (d.w - 0.8), fy = e.y + 0.4 + hash(e.id + 3, this.frame >> 6) * (d.h - 0.8); this.puff('smoke', fx, fy, 22, 0.004, -0.004, 0.9, 70, 5, 20); if (hurt < 0.33) this.puff('fire', fx, fy, 16, 0, 0, 0.5, 16, 7, 15); }
+          if (e.fix && w.players[e.owner].team === w.players[this.me].team && (this.frame >> 4) % 3 !== 0) this.wrench(sx, sy - (d.h * 16 + 66) * z, 34 * z);   // being repaired: a wrench blinks above it
           if (e.built < 1) this.bar(sx, sy - d.h * 14 * z, 46 * z, e.built, '#f2c94c'); else if (sel || e.hp < e.max) this.bar(sx, sy - (d.h * 16 + 34) * z, 46 * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
           if (e.queue.length) this.bar(sx, sy - (d.h * 16 + 26) * z, 46 * z, 1 - e.queue[0].left / e.queue[0].total, '#6fb7ff');
           if (e.type === 'silo' && e.built >= 1) this.bar(sx, sy - (d.h * 16 + 42) * z, 46 * z, e.charge / (600 * 20), '#ff6b6b');

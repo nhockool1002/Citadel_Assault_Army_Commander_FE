@@ -1,3 +1,4 @@
+import { BUILDINGS } from '../src/modern/data';
 import { describe, expect, it } from 'vitest';
 import { MODERN_MAPS } from '../src/modern/maps';
 import { COLOURS, COUNTRIES, unitsOf } from '../src/modern/data';
@@ -185,6 +186,13 @@ describe('aircraft, ranks and the doubling house past its limits', () => {
     const [a, b] = w.ents.filter(e => e.type === 'fighter' && e.owner === 0); apply(w, 0, { k: 'move', ids: [a.id], x: hq.x + 30, y: hq.y }); tick(w, 30); expect(a.landed).toBe(false);
     const before = w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0) - field.hp; field.hp = 0; tick(w, 2); expect(w.byId.has(b.id)).toBe(false);
     tick(w, 600); expect(w.byId.has(a.id)).toBe(false); expect(w.ents.filter(e => e.b && e.owner === 0).reduce((n, e) => n + e.hp, 0)).toBeLessThan(before);
+  });
+  it('repairs a building with the wrench: it costs money, stops when asked or when the money is gone, and ends at full strength', () => {
+    const { w, hq } = base(); const b = w.ents.find(e => e.owner === 0 && e.type === 'barracks')!, p = w.players[0]; b.hp = Math.round(b.max / 2); p.credits = 5000;
+    apply(w, 0, { k: 'repair', id: b.id }); expect(b.fix).toBe(true); tick(w, 40); const mid = b.hp; expect(mid).toBeGreaterThan(b.max / 2); expect(p.credits).toBeLessThan(5000);
+    apply(w, 0, { k: 'repair', id: b.id }); expect(b.fix).toBe(false); tick(w, 40); expect(b.hp).toBe(mid);
+    apply(w, 0, { k: 'repair', id: b.id }); p.credits = 0; tick(w, 40); expect(b.hp).toBe(mid); p.credits = 5000; tick(w, 400); expect(b.hp).toBe(b.max); expect(b.fix).toBe(false);
+    expect(5000 - p.credits).toBeLessThanOrEqual(Math.round(BUILDINGS.barracks.cost * 0.5 * 0.5) + 20); apply(w, 0, { k: 'repair', id: hq.id }); expect(hq.fix).toBeFalsy();
   });
   it('doubles special troops past their limit but never aircraft, and counts stars up to three and beyond', () => {
     const { w, hq } = base(); addBuilding(w, 0, 'cloner', hq.x + 9, hq.y - 4, true); const field = addBuilding(w, 0, 'airfield', hq.x + 10, hq.y + 9, true); tick(w, 12);

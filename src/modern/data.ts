@@ -144,6 +144,10 @@ export const NUKE_FLIGHT = 5 * TPS, NUKE_RADIUS = 6, NUKE_DAMAGE = 1500;
 export const STARS = [3, 7, 12], PRISM = 20, DRILL_TICKS = 6 * TPS, PADS = 4;
 /** 0 to 3 stars, 4 for the seven-coloured star of a unit that has gone past three. */
 export const rankOf = (kills: number): number => kills >= PRISM ? 4 : kills >= STARS[2] ? 3 : kills >= STARS[1] ? 2 : kills >= STARS[0] ? 1 : 0;
+/** Share of a building's price that restoring it from nothing to full would cost. */
+export const REPAIR_SHARE = 0.5;
+/** The price repairs are reckoned from; the headquarters is never bought, so it is given one. */
+export const repairBase = (type: BuildingId): number => BUILDINGS[type].cost || 3000;
 export const RANK_DAMAGE = [1, 1.15, 1.3, 1.45, 1.6];
 /** Share of full health a unit mends by itself each second, by rank: nothing below two stars. */
 export const RANK_MEND = [0, 0, 0.01, 0.015, 0.02];
