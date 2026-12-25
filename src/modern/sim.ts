@@ -39,8 +39,11 @@ export interface World {
 export interface Shell { owner: number; by: number; target: number; x: number; y: number; at: number; wp: Weapon; amount: number; splash: number; catchable: number }
 export interface Strike { owner: number; x: number; y: number; at: number; nuke: boolean; damage: number; radius: number; blasts: number; spread: number; troops?: boolean; open?: boolean }
 export const rand = (w: World): number => { w.seed = (w.seed + 0x6d2b79f5) >>> 0; let t = w.seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const defOf = (w: World, e: Ent): UnitDef => w.players[e.owner].units[e.type];
-export const bdef = (e: Ent): BuildingDef => BUILDINGS[e.type as BuildingId];
+/** A thing's rules are looked up by name once, when it is made, and kept on it where saving and copying do not see them: in a big battle the lookups by name alone were a quarter of the work. */
+type Kept = { ud?: UnitDef; bd?: BuildingDef };
+const keep = (e: Ent, ud: UnitDef | undefined, bd: BuildingDef | undefined): void => { Object.defineProperty(e, 'ud', { value: ud, writable: true, enumerable: false, configurable: true }); Object.defineProperty(e, 'bd', { value: bd, writable: true, enumerable: false, configurable: true }); };
+export const defOf = (w: World, e: Ent): UnitDef => (e as Kept).ud ?? w.players[e.owner].units[e.type];
+export const bdef = (e: Ent): BuildingDef => (e as Kept).bd ?? BUILDINGS[e.type as BuildingId];
 export const lowPower = (p: Player): boolean => p.used > p.made;
 export const enemies = (w: World, a: number, b: number): boolean => w.players[a].team !== w.players[b].team;
 
@@ -62,13 +65,13 @@ function blank(w: World, owner: number, type: string, x: number, y: number, hp: 
   w.ents.push(e); w.byId.set(e.id, e); return e;
 }
 export function addUnit(w: World, owner: number, type: string, x: number, y: number): Ent {
-  const d = w.players[owner].units[type], e = blank(w, owner, type, x, y, d.hp); e.fly = d.armour === 'air';
+  const d = w.players[owner].units[type], e = blank(w, owner, type, x, y, d.hp); keep(e, d, undefined); e.fly = d.armour === 'air';
   if (d.role === 'harvester') e.order = { k: 'harvest' };
   e.ammo = d.ammo ?? 0; if (d.wing) e.charge = 30 * TPS; if (d.bridge || d.traits?.includes('paradrop')) e.charge = 60 * TPS;
   return e;
 }
 export function addBuilding(w: World, owner: number, type: BuildingId, x: number, y: number, done = false): Ent {
-  const d = BUILDINGS[type], e = blank(w, owner, type, x, y, d.hp); e.b = true; e.built = done || d.time === 0 ? 1 : 0; if (e.built < 1) e.hp = Math.max(1, Math.round(d.hp * 0.1));
+  const d = BUILDINGS[type], e = blank(w, owner, type, x, y, d.hp); keep(e, undefined, d); e.b = true; e.built = done || d.time === 0 ? 1 : 0; if (e.built < 1) e.hp = Math.max(1, Math.round(d.hp * 0.1));
   for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) { w.solid[ty * w.w + tx] = e.id; if (type === 'gate') w.gate[ty * w.w + tx] = w.players[owner].team + 1; }
   return e;
 }
@@ -138,35 +141,43 @@ function recount(w: World): void {
 }
 
 // ---------------------------------------------------------------- finding the way
-let cost = new Float32Array(0), score = new Float32Array(0), stamp = new Int32Array(0), done = new Int32Array(0), from = new Int32Array(0), heap = new Int32Array(1024), mark = 0;
+// What the search knows of each tile is kept side by side, four numbers a tile, so that looking at a tile touches one place in memory and not five:
+// [0] the search it was last touched by (times 16) with flags: 1 cost known, 2 finished, 4 asked whether it can be walked, 8 it can; [1] cost so far; [2] the tile it was reached from.
+// Cost plus the guess of what is left is kept apart and small, since the heap reads it from all over.
+let tiles = new Int32Array(0), reals = new Float32Array(0), score = new Float32Array(0), heap = new Int32Array(1024), mark = 0;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
 /** How the last search went: tiles looked at, and whether it got within reach. */
 export const lastPath = { seen: 0, reached: false };
 /** A* over tiles to within `reach` of a rectangle. If the goal cannot be reached, the path leads to the nearest tile found. */
 export function findPath(w: World, sx: number, sy: number, gx: number, gy: number, gw: number, gh: number, reach: number, mode = 0, team = -1): number[] {
-  const W = w.w, n = W * w.h; if (cost.length < n) { cost = new Float32Array(n); score = new Float32Array(n); stamp = new Int32Array(n); done = new Int32Array(n); from = new Int32Array(n); }
+  const W = w.w, H = w.h, n = W * H; if (tiles.length < n * 4 || mark >= 0x7ffffff) { const buf = new ArrayBuffer(Math.max(n * 16, tiles.length * 4)); tiles = new Int32Array(buf); reals = new Float32Array(buf); score = new Float32Array(buf.byteLength / 16); mark = 0; }
   mark++; let size = 0;
+  const st = tiles, fl = reals, tag = mark << 4, solid = w.solid, gate = w.gate, object = w.field.object, ground = w.field.ground, side = team + 1;
   const gx1 = gx + gw - 1, gy1 = gy + gh - 1, gap = (x: number, y: number) => Math.max(gx - x, x - gx1, 0, gy - y, y - gy1);
+  // The same answer as walkable(), asked once a tile in a search and remembered: each tile is asked about from every side
+  const open = (i: number): number => { let v = st[i << 2]; if ((v & -16) !== tag) v = tag; if (!(v & 4)) { const g = ground[i], o = object[i]; v |= (solid[i] && !(gate[i] && gate[i] === side)) ? 4 : (mode === 1 ? g === G.WATER : g === G.WATER ? mode === 2 : (o === O.NONE || o === O.ORE || o === O.CRATE || (o === O.ROCK && mode === 3))) ? 12 : 4; st[i << 2] = v; } return v & 8; };
   const push = (i: number, k: number) => { if (size === heap.length) { const h = new Int32Array(size * 2); h.set(heap); heap = h; } score[i] = k; let c = size++; while (c > 0) { const p = (c - 1) >> 1; if (score[heap[p]] <= k) break; heap[c] = heap[p]; c = p; } heap[c] = i; };
-  const pop = () => { const top = heap[0], last = heap[--size]; if (size) { let c = 0; const k = score[last]; for (;;) { let m = c * 2 + 1; if (m >= size) break; if (m + 1 < size && score[heap[m + 1]] < score[heap[m]]) m++; if (score[heap[m]] >= k) break; heap[c] = heap[m]; c = m; } heap[c] = last; } return top; };
-  const start = sy * W + sx; cost[start] = 0; stamp[start] = mark; from[start] = -1; push(start, gap(sx, sy) * 1.01);
+  const pop = () => { const top = heap[0], last = heap[--size]; if (size) { let c = 0; const k = score[last]; for (;;) { let m = c * 2 + 1; if (m >= size) break; let km = score[heap[m]]; if (m + 1 < size) { const kn = score[heap[m + 1]]; if (kn < km) { m++; km = kn; } } if (km >= k) break; heap[c] = heap[m]; c = m; } heap[c] = last; } return top; };
+  const start = sy * W + sx; st[start << 2] = (((st[start << 2] & -16) === tag) ? st[start << 2] : tag) | 1; fl[(start << 2) + 1] = 0; st[(start << 2) + 2] = -1; push(start, gap(sx, sy) * 1.01);
   let best = start, bestGap = gap(sx, sy), seen = 0; lastPath.reached = false;
   while (size && seen < 12000) {
-    const i = pop(); if (done[i] === mark) continue; done[i] = mark; seen++;
+    const i = pop(), i4 = i << 2; if (st[i4] & 2) continue; st[i4] |= 2; seen++;
     const x = i % W, y = (i - x) / W, d = gap(x, y);
     if (d < bestGap) { bestGap = d; best = i; }
     if (d <= reach) { best = i; lastPath.reached = true; break; }
+    const ci = fl[i4 + 1];
     for (let k = 0; k < 8; k++) {
-      const dx = DX[k], dy = DY[k], nx = x + dx, ny = y + dy, j = ny * W + nx;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || done[j] === mark) continue;
-      const c = cost[i] + (k > 3 ? 1.414 : 1); if (stamp[j] === mark && c >= cost[j]) continue;
-      if (!walkable(w, nx, ny, mode, team)) continue;
-      if (k > 3 && (!walkable(w, x + dx, y, mode, team) || !walkable(w, x, y + dy, mode, team))) continue;
-      stamp[j] = mark; cost[j] = c; from[j] = i; push(j, c + gap(nx, ny) * 1.01);
+      const dx = DX[k], dy = DY[k], nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx, j4 = j << 2; let v = st[j4]; if ((v & -16) !== tag) v = tag; if (v & 2) continue;
+      const c = ci + (k > 3 ? 1.414 : 1); if ((v & 1) && c >= fl[j4 + 1]) continue;
+      if (!(v & 4)) { open(j); v = st[j4]; } if (!(v & 8)) continue;
+      if (k > 3 && (!open(i + dx) || !open(i + dy * W))) continue;
+      st[j4] = v | 1; fl[j4 + 1] = c; st[j4 + 2] = i; push(j, c + gap(nx, ny) * 1.01);
     }
   }
   lastPath.seen = seen;
-  const out: number[] = []; for (let i = best; i !== start && i >= 0; i = from[i]) out.push(i);
+  const out: number[] = []; for (let i = best; i !== start && i >= 0; i = st[(i << 2) + 2]) out.push(i);
   return out.reverse();
 }
 function nearFree(w: World, x: number, y: number, mode = 0): { x: number; y: number } {
@@ -287,6 +298,10 @@ function intercepted(w: World, shooter: number, x: number, y: number, chance: nu
 }
 const dist2 = (t: Ent, x: number, y: number): number => { if (!t.b) return Math.hypot(t.x - x, t.y - y); const d = bdef(t); return Math.hypot(Math.max(t.x - x, 0, x - (t.x + d.w)), Math.max(t.y - y, 0, y - (t.y + d.h))); };
 const CELL = 8;
+// Set afresh at the start of every step, for that step alone: which sides (a bit each) have something in each square of the grid, the buildings standing, the sides with a command vehicle, and each side's allies
+let sides = new Int32Array(0), sidesW = 0, sidesH = 0, bosses = 0, allies: number[] = []; const builds: Ent[] = [];
+/** True when a square of the grid holds nothing but this side and its allies, so there is nobody there to shoot at. A square off the map, or a battle of more sides than there are bits, is never passed over. */
+const friendly = (cx: number, cy: number, mine: number): boolean => cx >= 0 && cy >= 0 && cx < sidesW && cy < sidesH && !(sides[cy * sidesW + cx] & ~mine);
 function around(w: World, x: number, y: number, r: number): Ent[] {
   const out: Ent[] = [], x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL), y0 = Math.floor((y - r) / CELL), y1 = Math.floor((y + r) / CELL);
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const list = w.cells.get(cy * 4096 + cx); if (list) for (const e of list) out.push(e); }
@@ -294,8 +309,25 @@ function around(w: World, x: number, y: number, r: number): Ent[] {
 }
 /** The nearest thing worth shooting. Anti-aircraft weapons go for aircraft before anything on the ground. */
 function seek(w: World, a: Ent, range: number): Ent | null {
-  const c = centre(a), flak = (a.b ? bdef(a).weapon : defOf(w, a).weapon) === 'aa'; let best: Ent | null = null, bd = Infinity;
-  for (const t of around(w, c.x, c.y, range + 3)) { if (!canHit(w, a, t)) continue; const raw = dist(a, t); if (raw > range) continue; const d = raw + (t.b && !bdef(t).weapon ? 3 : 0) - (flak && armourOf(w, t) === 'air' ? 1000 : 0); if (d < bd) { bd = d; best = t; } }
+  // Walks the grid itself, and asks of each thing the cheap questions first: it is asked of hundreds of things for every unit in a big battle. The answer is the one canHit and dist would give, taken in the same order.
+  const c = centre(a), ad = a.b ? null : defOf(w, a), wp = a.b ? bdef(a).weapon : ad!.weapon; if (!wp) return null;
+  const flak = wp === 'aa', row = VERSUS[wp], tank = !!ad && !!ad.traits?.includes('antitank'), players = w.players, team = players[a.owner].team, mine = allies[a.owner], ax = c.x, ay = c.y, r = range + 3;
+  const x0 = Math.floor((ax - r) / CELL), x1 = Math.floor((ax + r) / CELL), y0 = Math.floor((ay - r) / CELL), y1 = Math.floor((ay + r) / CELL); let best: Ent | null = null, bd = Infinity;
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    if (friendly(cx, cy, mine)) continue; const list = w.cells.get(cy * 4096 + cx); if (!list) continue;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i]; if (t.hp <= 0 || t.hidden || players[t.owner].team === team) continue;
+      const arm = armourOf(w, t); if (!(row[arm] > 0) && !(tank && arm !== 'air')) continue;
+      let raw: number, d: number;
+      if (t.b) { const o = bdef(t); raw = Math.hypot(Math.max(t.x - ax, 0, ax - (t.x + o.w)), Math.max(t.y - ay, 0, ay - (t.y + o.h))); if (raw > range) continue; d = raw + (o.weapon ? 0 : 3) - (flak && arm === 'air' ? 1000 : 0); }
+      else {
+        // The exact distance is costly, so it is worked out only for what could be both in range and nearer than the best so far (with a hair to spare, so the choice is the same)
+        const off = flak && arm === 'air' ? 1000 : 0, lim = Math.min(range, bd + off) + 1e-6, dx = ax - t.x, dy = ay - t.y; if (lim < 0 || dx * dx + dy * dy > lim * lim) continue;
+        raw = Math.hypot(dx, dy); if (raw > range) continue; d = raw + 0 - off;
+      }
+      if (d < bd) { bd = d; best = t; }
+    }
+  }
   return best;
 }
 function remove(w: World, e: Ent, loud = true): void {
@@ -325,8 +357,15 @@ const face = (e: Ent, dx: number, dy: number): void => { e.dir = ((Math.round(Ma
 export function step(w: World): void {
   w.tick++; w.paths = 16000;   // tiles the path-finder may look at this tick; units past the budget wait for the next
   if (w.tick % 10 === 1) recount(w);
-  w.cells.clear();
-  for (const e of w.ents) { const c = centre(e), k = Math.floor(c.y / CELL) * 4096 + Math.floor(c.x / CELL); let l = w.cells.get(k); if (!l) w.cells.set(k, l = []); l.push(e); }
+  // The grid of who is where: the lists are emptied and filled again rather than thrown away, and beside them goes a note of which sides stand in each square, the buildings, and which sides have a command vehicle
+  for (const l of w.cells.values()) if (l.length) l.length = 0;
+  const gw = Math.ceil(w.w / CELL), gh = Math.ceil(w.h / CELL); if (sides.length < gw * gh) sides = new Int32Array(gw * gh); else sides.fill(0, 0, gw * gh); sidesW = w.players.length <= 31 ? gw : 0; sidesH = gh; builds.length = 0; bosses = 0;
+  for (const e of w.ents) {
+    let x = e.x, y = e.y; if (e.b) { const d = bdef(e); x += d.w / 2; y += d.h / 2; builds.push(e); } else if (defOf(w, e).aura) bosses |= 1 << e.owner;
+    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), k = cy * 4096 + cx; let l = w.cells.get(k); if (!l) w.cells.set(k, l = []); l.push(e);
+    if (cx >= 0 && cy >= 0 && cx < gw && cy < gh) sides[cy * gw + cx] |= 1 << e.owner;
+  }
+  if (allies.length !== w.players.length) allies = w.players.map(() => 0); for (const p of w.players) { let m = 0; for (const q of w.players) if (q.team === p.team) m |= 1 << q.id; allies[p.id] = m; }
 
   for (const e of w.ents) {
     if (e.hp <= 0 || e.inside) continue;
@@ -362,7 +401,10 @@ export function step(w: World): void {
     if ((d.strike || d.wing || d.bridge || d.traits?.includes('paradrop')) && e.charge < 600 * TPS) e.charge++;
     if ((w.tick + e.id) % 10 === 0) {
       const hides = d.stealth || (d.traits?.includes('stealth') && e.order.k === 'idle') || (d.traits?.includes('forest') && besideTree(w, e)); let near = false, boss = false;
-      for (const o of around(w, e.x, e.y, 6)) { if (o.hp <= 0) continue; if (o.owner === e.owner) { if (!o.b && defOf(w, o).aura && Math.hypot(o.x - e.x, o.y - e.y) <= 6) boss = true; } else if (hides && enemies(w, e.owner, o.owner) && dist2(o, e.x, e.y) <= (d.armour === 'inf' ? 2.5 : 4)) near = true; }
+      // Nothing to look for unless it hides or its side has a command vehicle somewhere; and then only in the squares where such a thing stands
+      if (hides || bosses & (1 << e.owner) || !sidesW) { const x0 = Math.floor((e.x - 6) / CELL), x1 = Math.floor((e.x + 6) / CELL), y0 = Math.floor((e.y - 6) / CELL), y1 = Math.floor((e.y + 6) / CELL), mine = allies[e.owner], own = 1 << e.owner, lead = !!(bosses & own) || !sidesW;
+        for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { if (!(lead && !(cx >= 0 && cy >= 0 && cx < sidesW && cy < sidesH && !(sides[cy * sidesW + cx] & own))) && !(hides && !friendly(cx, cy, mine))) continue; const list = w.cells.get(cy * 4096 + cx); if (!list) continue;
+          for (let i = 0; i < list.length; i++) { const o = list[i]; if (o.hp <= 0) continue; if (o.owner === e.owner) { if (!o.b && defOf(w, o).aura && Math.hypot(o.x - e.x, o.y - e.y) <= 6) boss = true; } else if (hides && enemies(w, e.owner, o.owner) && dist2(o, e.x, e.y) <= (d.armour === 'inf' ? 2.5 : 4)) near = true; } } }
       e.hidden = !!hides && !near && w.tick - e.shotAt > 40; e.buff = boss;
       if (d.wing && e.charge >= 30 * TPS) { let n = 0; for (const o of w.ents) if (o.home === e.id && o.hp > 0) n++; if (n < d.wing.n) { const u = addUnit(w, e.owner, d.wing.type, e.x, e.y); u.home = e.id; const used = new Set<number>(); for (const o of w.ents) if (o !== u && o.home === e.id && o.hp > 0) used.add(o.slot); while (used.has(u.slot)) u.slot++; u.landed = true; e.charge = 0; } }
       // Ground troops standing on top of one another shuffle apart
@@ -450,12 +492,12 @@ function harvest(w: World, e: Ent, speed: number): void {
   const p = w.players[e.owner], o = e.order as { k: 'harvest'; back?: boolean }, i = Math.floor(e.y) * w.w + Math.floor(e.x);
   if (!o.back && e.cargo < HARVEST_LOAD) {
     if (w.ore[i] > 0 && !e.path) { const take = Math.min(4, w.ore[i], HARVEST_LOAD - e.cargo); w.ore[i] -= take; e.cargo += take; if (w.ore[i] === 0) { w.field.object[i] = O.NONE; } return; }
-    if (!e.path) { if ((w.tick + e.id) % 10) return; let best = -1, bd = Infinity; for (const t of w.oreTiles) { if (!w.ore[t]) continue; const d = Math.hypot(t % w.w + 0.5 - e.x, Math.floor(t / w.w) + 0.5 - e.y); if (d < bd) { bd = d; best = t; } } if (best < 0) { if (e.cargo > 0) o.back = true; return; } e.charge = best; }
+    if (!e.path) { if ((w.tick + e.id) % 10) return; let best = -1, bd = Infinity; for (const t of w.oreTiles) { if (!w.ore[t]) continue; const dx = t % w.w + 0.5 - e.x, dy = Math.floor(t / w.w) + 0.5 - e.y, lim = bd + 1e-6; if (dx * dx + dy * dy > lim * lim) continue; /* the exact distance only for a tile that could be the nearest */ const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = t; } } if (best < 0) { if (e.cargo > 0) o.back = true; return; } e.charge = best; }
     const t = e.charge; if (!e.path && w.ore[t] === 0) return;
     walk(w, e, t % w.w, Math.floor(t / w.w), 1, 1, 0, speed); return;
   }
   o.back = true; let home: Ent | null = null, bd = Infinity;
-  for (const r of w.ents) if (r.b && r.owner === e.owner && r.type === 'refinery' && r.built >= 1 && r.hp > 0) { const d = dist2(r, e.x, e.y); if (d < bd) { bd = d; home = r; } }
+  for (const r of builds) if (r.owner === e.owner && r.type === 'refinery' && r.built >= 1 && r.hp > 0) { const d = dist2(r, e.x, e.y); if (d < bd) { bd = d; home = r; } }
   if (!home) return;
   if (bd <= 1.6) { p.credits += e.cargo; p.stats.mined += e.cargo; e.cargo = 0; o.back = false; e.path = null; return; }
   walk(w, e, home.x, home.y, 4, 3, 1, speed);
@@ -484,7 +526,7 @@ export function restore(setup: Setup, snap: Snapshot): World {
   unpack(snap.ground, w.field.ground); unpack(snap.object, w.field.object); unpack(snap.ore, w.ore);
   const fresh = (raw: Partial<Ent>): Ent | null => {
     const owner = raw.owner ?? -1, p = w.players[owner]; if (!p || !raw.type || !(raw.b ? raw.type in BUILDINGS : raw.type in p.units)) return null;   // something this version no longer has: leave it out
-    const e: Ent = { id: 0, owner, b: false, type: raw.type, x: 0, y: 0, hp: 1, max: 1, dir: 1, order: { k: 'idle' }, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, home: 0, shotAt: -99, landed: false, slot: 0, path: null, ...raw, riders: [] }; if (!Array.isArray(e.path)) e.path = null;
+    const e: Ent = { id: 0, owner, b: false, type: raw.type, x: 0, y: 0, hp: 1, max: 1, dir: 1, order: { k: 'idle' }, repath: 0, wait: 0, target: 0, cool: 0, kills: 0, cargo: 0, built: 1, queue: [], rally: null, charge: 0, hitAt: -99, fly: false, ammo: 0, hidden: false, buff: false, inside: false, home: 0, shotAt: -99, landed: false, slot: 0, path: null, ...raw, riders: [] }; if (!Array.isArray(e.path)) e.path = null; keep(e, e.b ? undefined : p.units[e.type], e.b ? BUILDINGS[e.type as BuildingId] : undefined);
     e.queue = e.queue.filter(q => q.type in p.units); e.riders = (raw.riders ?? []).map(r => fresh(r)).filter((r): r is Ent => !!r); return e;
   };
   for (const raw of snap.ents as Partial<Ent>[]) {
