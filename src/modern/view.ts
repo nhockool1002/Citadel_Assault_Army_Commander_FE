@@ -5,8 +5,10 @@ import { G, O } from './maps';
 import { bdef, centre, defOf, enemies, type Ent, type Event, type World } from './sim';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
-const HALF_W = 32, HALF_H = 16, CHUNK = 16;
-const GROUND: Record<number, string> = { [G.GRASS]: 'grass', [G.WATER]: 'water', [G.DIRT]: 'dirt', [G.SAND]: 'sand', [G.SNOW]: 'snow', [G.ROAD]: 'road', [G.BRIDGE]: 'road' };
+const HALF_W = 32, HALF_H = 16, CHUNK = 8, GR = 2;   // ground is painted in squares of 8 x 8 tiles, at twice the screen's dots
+const GTEX: Record<number, string> = { [G.GRASS]: 'g_grass', [G.WATER]: 'g_water', [G.DIRT]: 'g_dirt', [G.SAND]: 'g_sand', [G.SNOW]: 'g_snow', [G.ROAD]: 'g_road', [G.BRIDGE]: 'g_bridge' };
+/** Which ground lies over which where two kinds meet: water lowest, then sand, earth, snow, grass; roads and bridges on top. */
+const GORDER = [G.WATER, G.SAND, G.DIRT, G.SNOW, G.GRASS, G.ROAD, G.BRIDGE];
 const MINI: Record<number, string> = { [G.GRASS]: '#62843f', [G.WATER]: '#3e7696', [G.DIRT]: '#8c7654', [G.SAND]: '#c4b280', [G.SNOW]: '#e2e6e8', [G.ROAD]: '#626264', [G.BRIDGE]: '#aaa8a0' };
 const SHOT: Record<string, string> = { small: '#ffe9a0', sniper: '#ffffff', ap: '#ffc35a', he: '#ff9d4a', missile: '#f4f4f4', aa: '#9fe0ff', flame: '#ff7a2a', shock: '#bfe6ff', sonic: '#c9b6ff', laser: '#ff4d6a' };
 const hash = (x: number, y: number): number => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -26,13 +28,13 @@ export class View {
   camX = 0; camY = 0; zoom = 1; goalZoom = 1;
   explored: Uint8Array; visible: Uint8Array; frame = 0; fogOn = true;
   private images = new Map<string, HTMLImageElement>(); private tinted = new Map<string, HTMLImageElement | null>(); private chunks = new Map<number, HTMLCanvasElement>(); private chunkUsed = new Map<number, number>();
-  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private lift: Record<string, number> = {}; private rises = new Set<string>(); /** Which numbered group each of the player's units is in, for the badge above it. */ groups = new Map<number, number>();
+  private fx: Fx[] = []; private parts: Part[] = []; private drops: { x: number; y: number; v: number }[] = []; private miniBase: HTMLCanvasElement | null = null; private sizes: Record<string, number> = {}; private offx: Record<string, number> = {}; private anims: Record<string, { idle: number; walk: [number, number]; fire: [number, number] }> = {}; private turrets = new Set<string>(); private was = new Map<number, { x: number; y: number; moving: number }>(); private lift: Record<string, number> = {}; private rises = new Set<string>(); /** Which numbered group each of the player's units is in, for the badge above it. */ groups = new Map<number, number>();
 
   constructor(public canvas: HTMLCanvasElement, public world: World, public me: number) {
     this.ctx = canvas.getContext('2d')!; this.explored = new Uint8Array(world.w * world.h); this.visible = new Uint8Array(world.w * world.h);
     this.zoom = this.goalZoom = this.dpr > 1.4 ? 1.5 : 1; this.resize();
     for (let i = 0; i < 140; i++) this.drops.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6 });
-    void fetch(`${BASE}modern/manifest.json`).then(r => r.json()).then((m: { units: Record<string, { size: number; oy: number; up?: boolean }>; buildings: Record<string, { size: number }> }) => { for (const [k, v] of Object.entries(m.units)) { this.sizes[k] = v.size; this.lift[k] = v.oy; if (v.up) this.rises.add(k); } for (const [k, v] of Object.entries(m.buildings)) this.sizes[`b:${k}`] = v.size; });
+    void fetch(`${BASE}modern/manifest.json`).then(r => r.json()).then((m: { units: Record<string, { size: number; oy: number; ox?: number; up?: boolean; rows?: number; turret?: boolean; anim?: { idle: number; walk: [number, number]; fire: [number, number] } }>; buildings: Record<string, { size: number }> }) => { for (const [k, v] of Object.entries(m.units)) { this.sizes[k] = v.size; this.lift[k] = v.oy; if (v.up) this.rises.add(k); if (v.ox !== undefined) this.offx[k] = v.ox; if (v.anim) this.anims[k] = v.anim; if (v.turret) this.turrets.add(k); } for (const [k, v] of Object.entries(m.buildings)) this.sizes[`b:${k}`] = v.size; });
   }
   /** How big a unit's picture is drawn, in game pixels (the file itself is twice that, for dense screens). */
   sizeOf(sprite: string): number { return this.sizes[sprite] ?? 0; }
@@ -66,17 +68,41 @@ export class View {
   zoomAt(px: number, py: number, factor: number): void { const [wx, wy] = this.toWorld(px, py); this.goalZoom = Math.max(0.4 * this.dpr, Math.min(2.5 * this.dpr, this.goalZoom * factor)); this.anchor = { px, py, wx, wy }; }
   private anchor: { px: number; py: number; wx: number; wy: number } | null = null;
 
+  private scratch: HTMLCanvasElement | null = null;
+  /**
+   * One square of ground, painted from seamless textures laid in world space. Each kind of ground is first laid down
+   * tile for tile, so nothing shows through; then, from the lowest to the highest, each kind is laid again through
+   * ragged soft-edged stamps a little larger than a tile, so that grass strays over the sand and the sand into the water.
+   */
   private chunk(cx: number, cy: number): HTMLCanvasElement | null {
     const key = cy * 1024 + cx, got = this.chunks.get(key); if (got) { this.chunkUsed.set(key, this.frame); return got; }
-    const w = this.world, f = w.field; let ready = true; for (const k of ['grass', 'grass2', 'water', 'dirt', 'sand', 'snow', 'road']) for (let v = 0; v < 3; v++) if (!this.image(`modern/terrain/tile_${k}_${v}.png`)) ready = false;   // ask for all of them at once, not one a frame
-    if (!ready) return null;
-    const c = document.createElement('canvas'); c.width = CHUNK * HALF_W * 2; c.height = CHUNK * HALF_H * 2 + 4; const g = c.getContext('2d')!;
-    for (let ty = 0; ty < CHUNK; ty++) for (let tx = 0; tx < CHUNK; tx++) {
-      const x = cx * CHUNK + tx, y = cy * CHUNK + ty; if (x >= w.w || y >= w.h) continue;
-      const gr = f.ground[y * w.w + x], r = hash(x, y); let name = GROUND[gr]; if (gr === G.GRASS && hash(x >> 2, y >> 2) > 0.6) name = 'grass2';
-      g.drawImage(this.image(`modern/terrain/tile_${name}_${Math.floor(r * 3)}.png`)!, (tx - ty) * HALF_W + CHUNK * HALF_W - HALF_W, (tx + ty) * HALF_H);
-      if (gr === G.BRIDGE) { g.fillStyle = 'rgba(210,206,196,.55)'; g.beginPath(); const ox = (tx - ty) * HALF_W + CHUNK * HALF_W, oy = (tx + ty) * HALF_H; g.moveTo(ox, oy); g.lineTo(ox + HALF_W, oy + HALF_H); g.lineTo(ox, oy + HALF_H * 2); g.lineTo(ox - HALF_W, oy + HALF_H); g.fill(); }
+    const w = this.world, f = w.field, names = [...Object.values(GTEX), 'g_big'].map(n => `modern/terrain/${n}.jpg`); let ready = true; for (const n of names) if (!this.image(n)) ready = false; const stamps = this.image('modern/terrain/g_stamps.png'); if (!ready || !stamps) return null;
+    const CW = CHUNK * HALF_W * 2 * GR, CH = CHUNK * HALF_H * 2 * GR, c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d')!;
+    const sc = this.scratch ??= document.createElement('canvas'); if (sc.width !== CW) { sc.width = CW; sc.height = CH; } const sg = sc.getContext('2d')!;
+    const kindAt = (x: number, y: number) => f.ground[Math.max(0, Math.min(w.h - 1, y)) * w.w + Math.max(0, Math.min(w.w - 1, x))];
+    const px = (tx: number, ty: number): [number, number] => [((tx - ty) * HALF_W + CHUNK * HALF_W) * GR, (tx + ty) * HALF_H * GR];     // a tile's top corner in the chunk, tx and ty counted from the chunk's own corner
+    const wash = (kind: number, big: boolean) => {   // fill what is on the scratch with the texture of this kind, in world space, and lay it on the chunk
+      sg.globalCompositeOperation = 'source-in'; sg.save(); const k = 512 / 4, [ox, oy] = px(-cx * CHUNK, -cy * CHUNK);
+      sg.setTransform(HALF_W * GR / k, HALF_H * GR / k, -HALF_W * GR / k, HALF_H * GR / k, ox, oy); sg.fillStyle = sg.createPattern(this.image(`modern/terrain/${GTEX[kind]}.jpg`)!, 'repeat')!;
+      const x0 = (cx * CHUNK - 2) * k, y0 = (cy * CHUNK - 2) * k; sg.fillRect(x0, y0, (CHUNK + 4) * k, (CHUNK + 4) * k); sg.restore(); sg.globalCompositeOperation = 'source-over'; g.drawImage(sc, 0, 0); void big;
+    };
+    for (const pass of [0, 1]) for (const kind of GORDER) {
+      sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, CW, CH); let any = false;
+      for (let ty = -2; ty < CHUNK + 2; ty++) for (let tx = -2; tx < CHUNK + 2; tx++) {
+        const x = cx * CHUNK + tx, y = cy * CHUNK + ty; if (x < 0 || y < 0 || x >= w.w || y >= w.h || f.ground[y * w.w + x] !== kind) continue; const [sx, sy] = px(tx, ty); any = true;
+        if (pass === 0) { sg.fillStyle = '#fff'; sg.beginPath(); sg.moveTo(sx, sy - 1); sg.lineTo(sx + HALF_W * GR + 1, sy + HALF_H * GR); sg.lineTo(sx, sy + HALF_H * 2 * GR + 1); sg.lineTo(sx - HALF_W * GR - 1, sy + HALF_H * GR); sg.fill(); }
+        else if (kind === G.ROAD || kind === G.BRIDGE) { const gw = 1.12; sg.fillStyle = '#fff'; sg.beginPath(); const mx = sx, my = sy + HALF_H * GR; sg.moveTo(mx, my - HALF_H * GR * gw); sg.lineTo(mx + HALF_W * GR * gw, my); sg.lineTo(mx, my + HALF_H * GR * gw); sg.lineTo(mx - HALF_W * GR * gw, my); sg.fill(); }   // made things keep a straight edge
+        else sg.drawImage(stamps, Math.floor(hash(x * 3 + 1, y * 5 + kind) * 8) * 256, 0, 256, 128, sx - 128, sy + HALF_H * GR - 64, 256, 128);
+      }
+      if (any) wash(kind, pass === 1);
     }
+    // broad patches of light and shade over the whole map, so the eye does not catch the textures repeating; then a pale line of surf along the shore
+    sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, CW, CH); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.save(); const kb = 512 / 32, [bx, by] = px(-cx * CHUNK, -cy * CHUNK); sg.setTransform(HALF_W * GR / kb, HALF_H * GR / kb, -HALF_W * GR / kb, HALF_H * GR / kb, bx, by); sg.fillStyle = sg.createPattern(this.image('modern/terrain/g_big.jpg')!, 'repeat')!; sg.fillRect((cx * CHUNK - 1) * kb, (cy * CHUNK - 1) * kb, (CHUNK + 2) * kb, (CHUNK + 2) * kb); sg.restore(); sg.globalCompositeOperation = 'source-over';
+    g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.5; g.drawImage(sc, 0, 0); g.restore();
+    g.strokeStyle = 'rgba(236,246,246,.5)'; g.lineWidth = 3 * GR; g.lineCap = 'round'; g.beginPath();
+    for (let ty = 0; ty < CHUNK; ty++) for (let tx = 0; tx < CHUNK; tx++) { const x = cx * CHUNK + tx, y = cy * CHUNK + ty; if (x >= w.w || y >= w.h || kindAt(x, y) !== G.WATER) continue; const [sx, sy] = px(tx, ty), R = HALF_W * GR, D = HALF_H * GR, land = (k: number) => k !== G.WATER && k !== G.BRIDGE;
+      if (land(kindAt(x, y - 1))) { g.moveTo(sx + 4, sy + 4); g.lineTo(sx + R - 4, sy + D - 2); } if (land(kindAt(x - 1, y))) { g.moveTo(sx - 4, sy + 4); g.lineTo(sx - R + 4, sy + D - 2); } if (land(kindAt(x + 1, y))) { g.moveTo(sx + R - 4, sy + D + 2); g.lineTo(sx + 4, sy + 2 * D - 4); } if (land(kindAt(x, y + 1))) { g.moveTo(sx - R + 4, sy + D + 2); g.lineTo(sx - 4, sy + 2 * D - 4); } }
+    g.stroke();
     this.chunks.set(key, c); this.chunkUsed.set(key, this.frame);
     // A large map has thousands of these pictures; only those looked at lately are kept
     if (this.chunks.size > 110) { const old = [...this.chunkUsed].filter(([, f]) => f < this.frame - 2).sort((a, b) => a[1] - b[1]).slice(0, 30); for (const [k] of old) { this.chunks.delete(k); this.chunkUsed.delete(k); } }
@@ -152,7 +178,7 @@ export class View {
 
     for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) {
       const [sx, sy] = this.toScreen(cx * CHUNK, cy * CHUNK), left = sx - CHUNK * HALF_W * z; if (left > W || sy > H || left + CHUNK * HALF_W * 2 * z < 0 || sy + CHUNK * HALF_H * 2 * z < 0) continue;
-      const c = this.chunk(cx, cy); if (c) g.drawImage(c, Math.floor(left), Math.floor(sy), Math.ceil(c.width * z) + 1, Math.ceil(c.height * z) + 1);
+      const c = this.chunk(cx, cy); if (c) g.drawImage(c, Math.floor(left), Math.floor(sy), Math.ceil(c.width / GR * z) + 1, Math.ceil(c.height / GR * z) + 1);
     }
     // Burn marks lie on the ground
     for (const e of this.fx) if (e.k === 'scar') { const [sx, sy] = this.toScreen(e.x, e.y); g.fillStyle = `rgba(14,11,9,${(e.life > 1000 ? 0.7 : 0.45) * Math.min(1, (1 - e.age / e.life) * 3)})`; g.beginPath(); g.ellipse(sx, sy, e.r * HALF_W * z, e.r * HALF_H * z, 0, 0, 7); g.fill(); }
@@ -191,9 +217,17 @@ export class View {
           if (e.hidden) g.globalAlpha = 0.45;
           const down = e.landed ? 34 * z : 0;   // the picture is drawn in flight: set it down on its shadow
           const wet = d.armour === 'inf' && !e.fly && f.ground[Math.floor(e.y) * w.w + Math.floor(e.x)] === G.WATER;   // a swimmer: only head and shoulders show, with rings spreading on the water
-          if (im && wet) { const cut = 0.56; g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight * cut, sx - size / 2 * z * k, sy - size * oy * z * k + size * z * k * (oy - cut) + 2 * z, size * z * k, size * z * k * cut); g.strokeStyle = 'rgba(235,245,255,.55)'; g.lineWidth = 1.2 * this.dpr; for (const ph of [0, 0.5]) { const u = ((this.frame + e.id * 7) / 40 + ph) % 1; g.globalAlpha = (e.hidden ? 0.3 : 0.8) * (1 - u); g.beginPath(); g.ellipse(sx, sy + 2 * z, (7 + u * 9) * z, (3.5 + u * 4.5) * z, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
-          else if (im) g.drawImage(im, e.dir * im.naturalHeight, 0, im.naturalHeight, im.naturalHeight, sx - size / 2 * z * k, sy - size * oy * z * k + down, size * z * k, size * z * k); else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
-          g.globalAlpha = 1; const top = sy - (e.fly && !e.landed ? 78 : e.fly ? 44 : d.armour === 'inf' ? 34 : d.sea ? 48 : 38) * z;
+          // Which picture of the sheet: across is the way it faces; down is what it is doing (standing, a step of the walk, firing)
+          const an = this.anims[d.sprite], ox = this.offx[d.sprite] ?? 0.5; let row = 0;
+          if (an) { const last = this.was.get(e.id), moved = last ? Math.hypot(e.x - last.x, e.y - last.y) > 0.0015 : false, since = w.tick - e.shotAt; const st = last ?? { x: e.x, y: e.y, moving: 0 }; st.moving = moved ? this.frame : st.moving; st.x = e.x; st.y = e.y; if (!last) this.was.set(e.id, st);
+            if (since >= 0 && since < 7 && e.shotAt > 0) row = an.fire[0] + (since < 2 ? Math.min(1, an.fire[1] - 1) : 0); else if (this.frame - st.moving < 4) row = an.walk[0] + Math.floor(performance.now() / (62 / Math.max(0.6, d.speed / 1.5)) + e.id * 3) % an.walk[1]; else row = an.idle; }
+          const cw = im ? (an ? im.naturalWidth / 8 : im.naturalHeight) : 0, ch = cw, dx0 = sx - size * ox * z * k, dy0 = sy - size * oy * z * k;
+          if (!e.fly && !wet && !e.hidden) { g.strokeStyle = colour; g.globalAlpha = 0.85; g.lineWidth = 1.6 * this.dpr; const rx = (d.armour === 'inf' ? 9 : d.sea ? 34 : 24) * z; g.beginPath(); g.ellipse(sx, sy, rx, rx / 2, 0, 0, 7); g.stroke(); g.globalAlpha = e.hidden ? 0.45 : 1; }   // a ring in the country's colour under every unit: uniforms are camouflage now
+          if (im && wet) { const cut = 0.56; g.drawImage(im, e.dir * cw, row * ch, cw, ch * cut, dx0, dy0 + size * z * k * (oy - cut) + 2 * z, size * z * k, size * z * k * cut); g.strokeStyle = 'rgba(235,245,255,.55)'; g.lineWidth = 1.2 * this.dpr; for (const ph of [0, 0.5]) { const u = ((this.frame + e.id * 7) / 40 + ph) % 1; g.globalAlpha = (e.hidden ? 0.3 : 0.8) * (1 - u); g.beginPath(); g.ellipse(sx, sy + 2 * z, (7 + u * 9) * z, (3.5 + u * 4.5) * z, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
+          else if (im) { g.drawImage(im, e.dir * cw, row * ch, cw, ch, dx0, dy0 + down, size * z * k, size * z * k);
+            if (this.turrets.has(d.sprite)) { const tim = this.sprite(`modern/units/${d.sprite}_t.png`, colour), tg = e.target ? w.byId.get(e.target) : undefined; let td = e.dir; if (tg) { const c2 = centre(tg), a2 = Math.atan2(c2.y - e.y, c2.x - e.x); td = ((Math.round(a2 / (Math.PI / 4)) % 8) + 8) % 8; } if (tim) g.drawImage(tim, td * cw, 0, cw, ch, dx0, dy0 + down, size * z * k, size * z * k); } }
+          else { g.fillStyle = colour; g.fillRect(sx - 4 * z, sy - 8 * z, 8 * z, 8 * z); }
+          g.globalAlpha = 1; const top = sy - (e.fly && !e.landed ? 78 : e.fly ? 44 : d.armour === 'inf' ? (an ? 50 : 34) : d.sea ? 48 : 38) * z;
           if (sel || e.hp < e.max) this.bar(sx, top, (d.armour === 'inf' ? 16 : 30) * z, e.hp / e.max, e.hp / e.max > 0.5 ? '#5fd35f' : '#e5533d');
           if (e.stun && w.tick < e.stun) { g.fillStyle = '#ffe36a'; for (let i = 0; i < 3; i++) { const a2 = this.frame * 0.12 + i * 2.094; g.beginPath(); g.arc(sx + Math.cos(a2) * 9 * z, top - 6 * z + Math.sin(a2) * 3.5 * z, 2.2 * z, 0, 7); g.fill(); } }   // dazed: stars going round the head
           if (e.order.k === 'drill') this.bar(sx, top + 5 * z, 30 * z, 1 - (e.order.until - w.tick) / 120, '#ffd84a');
@@ -211,6 +245,7 @@ export class View {
     // A building covers many tiles, so one number cannot order it against everything round it: whatever stands past its near sides is drawn after it, whatever stands before its far sides is drawn first
     for (const it of list) { if (it.px === undefined) continue; for (const b of boxes) { const x = it.px, y = it.py!; if (x < b.x - 3 || y < b.y - 3 || x > b.x + b.w + 3 || y > b.y + b.h + 3) continue; if (x >= b.x + b.w || y >= b.y + b.h) { if (it.d <= b.d) it.d = b.d + 0.01; } else if (x < b.x || y < b.y) { if (it.d >= b.d) it.d = b.d - 0.01; } } }
     list.sort((a, b) => a.d - b.d); for (const it of list) it.draw();
+    if (this.frame % 600 === 0) for (const id of this.was.keys()) if (!w.byId.has(id)) this.was.delete(id);
     if (ghost) { const d = BUILDINGS[ghost.type]; this.footprint(ghost.x, ghost.y, d.w, d.h, ghost.ok ? 'rgba(120,255,140,.95)' : 'rgba(255,90,80,.95)', ghost.ok ? 'rgba(90,220,110,.35)' : 'rgba(230,70,60,.4)'); const im = this.image(`modern/buildings/${ghost.type}.png`), size = this.sizes[`b:${ghost.type}`] ?? 256, [sx, sy] = this.toScreen(ghost.x + d.w / 2, ghost.y + d.h / 2); if (im) { g.globalAlpha = 0.6; g.drawImage(im, sx - size / 2 * z, sy - size * 0.62 * z, size * z, size * z); g.globalAlpha = 1; } }
 
     // Shots and blasts

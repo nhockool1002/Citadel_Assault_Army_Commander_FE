@@ -2,75 +2,231 @@
  "units": {
   "rifleman": {
    "name": "Lính bộ binh",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "mg": {
    "name": "Lính súng máy",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "antitank": {
    "name": "Lính chống tăng",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sniper": {
    "name": "Lính bắn tỉa",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "mortar": {
    "name": "Lính súng cối",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "flamer": {
    "name": "Lính phun lửa",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "manpads": {
    "name": "Lính phòng không vác vai",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "engineer": {
    "name": "Công binh",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "medic": {
    "name": "Quân y",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "scout": {
    "name": "Trinh sát",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "commando": {
    "name": "Đặc nhiệm",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "para": {
    "name": "Lính dù",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "harvester": {
    "name": "Xe khai thác",
@@ -100,19 +256,22 @@
    "name": "Xe tăng hạng nhẹ",
    "size": 124,
    "oy": 0.7,
-   "facings": 8
+   "facings": 8,
+   "turret": true
   },
   "mbt": {
    "name": "Xe tăng chủ lực",
    "size": 136,
    "oy": 0.7,
-   "facings": 8
+   "facings": 8,
+   "turret": true
   },
   "heavy_tank": {
    "name": "Xe tăng hạng nặng",
    "size": 144,
    "oy": 0.7,
-   "facings": 8
+   "facings": 8,
+   "turret": true
   },
   "tank_destroyer": {
    "name": "Pháo chống tăng tự hành",
@@ -226,9 +385,22 @@
   },
   "vn_dac_cong": {
    "name": "VN · Đặc công",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "vn_dia_dao": {
    "name": "VN · Cửa địa đạo",
@@ -238,15 +410,29 @@
   },
   "us_airborne": {
    "name": "Hoa Kỳ · Lính dù",
-   "size": 76,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "ru_heavy": {
    "name": "Nga · Xe tăng hạng nặng",
    "size": 144,
    "oy": 0.7,
-   "facings": 8
+   "facings": 8,
+   "turret": true
   },
   "cn_mlrs": {
    "name": "Trung Quốc · Pháo phản lực tầm xa",
@@ -257,9 +443,22 @@
   },
   "uk_sas": {
    "name": "Anh · Lính đặc nhiệm",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "fr_gun": {
    "name": "Pháp · Đại pháo cố định",
@@ -281,9 +480,22 @@
   },
   "es_legion": {
    "name": "Tây Ban Nha · Lính lê dương",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "pl_cav": {
    "name": "Ba Lan · Kỵ binh cơ giới",
@@ -314,7 +526,8 @@
    "name": "Ai Cập · Xe tăng sa mạc",
    "size": 136,
    "oy": 0.7,
-   "facings": 8
+   "facings": 8,
+   "turret": true
   },
   "sa_heavy_apc": {
    "name": "Ả Rập Xê Út · Xe bọc thép hạng nặng",
@@ -331,9 +544,22 @@
   },
   "in_mountain": {
    "name": "Ấn Độ · Bộ binh sơn cước",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "pk_gun": {
    "name": "Pakistan · Pháo kéo hạng nặng",
@@ -345,7 +571,8 @@
    "name": "Nhật Bản · Xe tăng công nghệ cao",
    "size": 136,
    "oy": 0.7,
-   "facings": 8
+   "facings": 8,
+   "turret": true
   },
   "kr_spg": {
    "name": "Hàn Quốc · Pháo tự hành bắn loạt",
@@ -367,9 +594,22 @@
   },
   "id_marine": {
    "name": "Indonesia · Lính thuỷ đánh bộ",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sg_ew": {
    "name": "Singapore · Xe tác chiến điện tử",
@@ -379,21 +619,60 @@
   },
   "au_recon": {
    "name": "Úc · Trinh sát đặc nhiệm",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "ca_sniper": {
    "name": "Canada · Bắn tỉa tầm cực xa",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "br_jungle": {
    "name": "Brazil · Biệt kích rừng rậm",
-   "size": 68,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "mx_light": {
    "name": "Mexico · Xe tấn công hạng nhẹ",
@@ -409,219 +688,622 @@
   },
   "cu_guerrilla": {
    "name": "Cuba · Du kích",
-   "size": 56,
-   "oy": 0.78,
-   "facings": 8
+   "size": 80,
+   "oy": 0.74,
+   "facings": 8,
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_vn_inf": {
    "name": "Đặc công",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_us_inf": {
    "name": "Delta Force",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_ru_inf": {
    "name": "Spetsnaz Alpha",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_cn_inf": {
    "name": "Lôi Thần",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_gb_inf": {
    "name": "SAS",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_fr_inf": {
    "name": "1er RPIMa",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_de_inf": {
    "name": "KSK",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_it_inf": {
    "name": "COMSUBIN",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_es_inf": {
    "name": "MOE – Mũ nồi xanh",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_pl_inf": {
    "name": "GROM",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_se_inf": {
    "name": "SOG",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_tr_inf": {
    "name": "Bordo Bereliler – Mũ nồi hạt dẻ",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_il_inf": {
    "name": "Sayeret Matkal",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_eg_inf": {
    "name": "Unit 777",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_sa_inf": {
    "name": "Lữ đoàn Đặc nhiệm 64",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_ir_inf": {
    "name": "Lực lượng Quds",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_in_inf": {
    "name": "MARCOS",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_pk_inf": {
    "name": "SSG",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_jp_inf": {
    "name": "Tokushu Sakusen Gun – Cụm Tác chiến Đặc biệt",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_kr_inf": {
    "name": "Cụm Đặc nhiệm 707",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_kp_inf": {
    "name": "Quân đoàn 11 \"Bão táp\"",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_th_inf": {
    "name": "Navy SEALs Thái",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_id_inf": {
    "name": "Kopassus",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_sg_inf": {
    "name": "Commandos",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_au_inf": {
    "name": "SASR",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_ca_inf": {
    "name": "JTF2",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_br_inf": {
    "name": "1º Batalhão de Forças Especiais",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_mx_inf": {
    "name": "FES – Đặc nhiệm Hải quân",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_za_inf": {
    "name": "Recces",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_cu_inf": {
    "name": "Avispas Negras – Ong Đen",
-   "size": 68,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "sp_vn_eq": {
    "name": "Tên lửa bờ Bastion-P",
@@ -640,7 +1322,7 @@
   },
   "sp_ru_eq": {
    "name": "Tên lửa liên lục địa RS-28 Sarmat",
-   "size": 188,
+   "size": 280,
    "oy": 0.7,
    "facings": 8,
    "country": "ru"
@@ -672,7 +1354,8 @@
    "size": 156,
    "oy": 0.7,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "turret": true
   },
   "sp_it_eq": {
    "name": "Tàu sân bay Cavour",
@@ -849,2103 +1532,6003 @@
   },
   "t_vn_hqdb": {
    "name": "Hải quân đánh bộ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_dcn": {
    "name": "Đặc công nước",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_bp": {
    "name": "Bộ đội Biên phòng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_tsdn": {
    "name": "Trinh sát đặc nhiệm",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_cb": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_igla": {
    "name": "Phòng không vác vai Igla",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_hh": {
    "name": "Bộ đội Hoá học",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_dqtv": {
    "name": "Dân quân tự vệ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_csdc": {
    "name": "Cảnh sát cơ động",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_vn_cv": {
    "name": "Cảnh vệ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "vn"
+   "country": "vn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_usmc": {
    "name": "Marines",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_82nd": {
    "name": "82nd Airborne",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_rangers": {
    "name": "75th Rangers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_greenberets": {
    "name": "Green Berets",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_seals": {
    "name": "Navy SEALs",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_10mtn": {
    "name": "10th Mountain",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_101st": {
    "name": "101st Air Assault",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_raiders": {
    "name": "Marine Raiders",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_sapper": {
    "name": "Sapper",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_us_guard": {
    "name": "National Guard",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "us"
+   "country": "us",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_vdv": {
    "name": "VDV",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_morpekh": {
    "name": "Hải quân đánh bộ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_gru": {
    "name": "Spetsnaz GRU",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_rosgv": {
    "name": "Rosgvardiya",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_gorny": {
    "name": "Bộ binh sơn cước",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_razvedka": {
    "name": "Trinh sát Razvedka",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_shturm": {
    "name": "Công binh xung kích",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_vympel": {
    "name": "Vympel",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_rpo": {
    "name": "Lính phun lửa RPO",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ru_snayper": {
    "name": "Bắn tỉa",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ru"
+   "country": "ru",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_plamc": {
    "name": "Thuỷ quân lục chiến",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_airborne": {
    "name": "Quân đoàn dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_pap": {
    "name": "Cảnh sát vũ trang",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_snowleopard": {
    "name": "Tuyết Báo",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_jiaolong": {
    "name": "Giao Long",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_tibet": {
    "name": "Sơn cước Tây Tạng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_zhencha": {
    "name": "Trinh sát",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_gongbing": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_qw2": {
    "name": "Phòng không vác vai",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cn_minbing": {
    "name": "Dân binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cn"
+   "country": "cn",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_rm": {
    "name": "Royal Marines",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_paras": {
    "name": "Parachute Regiment",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_gurkhas": {
    "name": "Gurkhas",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_sbs": {
    "name": "SBS",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_re": {
    "name": "Royal Engineers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_guards": {
    "name": "Grenadier Guards",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_pathfinders": {
    "name": "Pathfinders",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_rifles": {
    "name": "The Rifles",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_rafregt": {
    "name": "RAF Regiment",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_gb_ranger": {
    "name": "Ranger Regiment",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "gb"
+   "country": "gb",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_legion": {
    "name": "Légion étrangère",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_alpins": {
    "name": "Chasseurs alpins",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_tdm": {
    "name": "Troupes de marine",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_cdomarine": {
    "name": "Commandos Marine",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_2rep": {
    "name": "2e REP",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_gign": {
    "name": "GIGN",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_cpa10": {
    "name": "CPA 10",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_genie": {
    "name": "Génie",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_13rdp": {
    "name": "13e RDP",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_fr_1rcp": {
    "name": "1er RCP",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "fr"
+   "country": "fr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_fallschirm": {
    "name": "Fallschirmjäger",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_gebirgs": {
    "name": "Gebirgsjäger",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_pzgren": {
    "name": "Panzergrenadiere",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_jaeger": {
    "name": "Jäger",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_kampfschw": {
    "name": "Kampfschwimmer",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_pioniere": {
    "name": "Pioniere",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_fernspaeher": {
    "name": "Fernspäher",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_gsg9": {
    "name": "GSG 9",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_feldjaeger": {
    "name": "Feldjäger",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_de_wachbtl": {
    "name": "Wachbataillon",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "de"
+   "country": "de",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_bersaglieri": {
    "name": "Bersaglieri",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_alpini": {
    "name": "Alpini",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_folgore": {
    "name": "Folgore",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_sanmarco": {
    "name": "San Marco",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_gis": {
    "name": "GIS Carabinieri",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_lagunari": {
    "name": "Lagunari",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_colmoschin": {
    "name": "9° Col Moschin",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_granatieri": {
    "name": "Granatieri di Sardegna",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_guastatori": {
    "name": "Guastatori",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_it_tuscania": {
    "name": "Tuscania",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "it"
+   "country": "it",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_legion": {
    "name": "La Legión",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_im": {
    "name": "Infantería de Marina",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_bripac": {
    "name": "BRIPAC",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_cazadores": {
    "name": "Cazadores de Montaña",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_regulares": {
    "name": "Regulares",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_uei": {
    "name": "UEI Guardia Civil",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_fgne": {
    "name": "FGNE",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_zapadores": {
    "name": "Zapadores",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_guardiareal": {
    "name": "Guardia Real",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_es_ezapac": {
    "name": "EZAPAC",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "es"
+   "country": "es",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_6bpd": {
    "name": "Lữ đoàn dù số 6",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_podhale": {
    "name": "Podhale",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_formoza": {
    "name": "Formoza",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_komandosi": {
    "name": "JW Komandosów",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_wot": {
    "name": "Phòng vệ lãnh thổ WOT",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_7bow": {
    "name": "Phòng thủ bờ biển 7",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_saperzy": {
    "name": "Saperzy",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_agat": {
    "name": "JW Agat",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_nil": {
    "name": "JW Nil",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pl_zandarmeria": {
    "name": "Żandarmeria",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pl"
+   "country": "pl",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_kustjagare": {
    "name": "Kustjägarna",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_fallskarm": {
    "name": "Fallskärmsjägarna",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_norrland": {
    "name": "Norrlandsjägare",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_amfibie": {
    "name": "Amfibiekåren",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_livgardet": {
    "name": "Livgardet",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_hemvarnet": {
    "name": "Hemvärnet",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_lappland": {
    "name": "Lapplandsjägare",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_flygbas": {
    "name": "Flygbasjägarna",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_ingenjor": {
    "name": "Ingenjör",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_se_skarpskytt": {
    "name": "Bắn tỉa",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "se"
+   "country": "se",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_komando": {
    "name": "Komando",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_amfibi": {
    "name": "Amfibi Deniz Piyade",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_sat": {
    "name": "SAT",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_sas": {
    "name": "SAS",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_joh": {
    "name": "JÖH",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_poh": {
    "name": "PÖH",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_dag": {
    "name": "Dağ Komando",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_hava": {
    "name": "Lính dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_istihkam": {
    "name": "İstihkam",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_tr_jandarma": {
    "name": "Jandarma",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "tr"
+   "country": "tr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_golani": {
    "name": "Golani",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_givati": {
    "name": "Givati",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_tzanhanim": {
    "name": "Tzanhanim",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_nahal": {
    "name": "Nahal",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_kfir": {
    "name": "Kfir",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_shayetet13": {
    "name": "Shayetet 13",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_shaldag": {
    "name": "Shaldag",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_yahalom": {
    "name": "Yahalom",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_egoz": {
    "name": "Egoz",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_il_oketz": {
    "name": "Oketz",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "il"
+   "country": "il",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_saka": {
    "name": "Sa'ka",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_para": {
    "name": "Lính dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_rg": {
    "name": "Vệ binh Cộng hoà",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_marines": {
    "name": "Hải quân đánh bộ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_999": {
    "name": "Unit 999",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_border": {
    "name": "Biên phòng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_csf": {
    "name": "An ninh Trung ương",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_recon": {
    "name": "Trinh sát",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_eg_strela": {
    "name": "Phòng không vác vai",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "eg"
+   "country": "eg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_sang": {
    "name": "Vệ binh Quốc gia",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_royalguard": {
    "name": "Vệ binh Hoàng gia",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_para": {
    "name": "Lữ đoàn dù 1",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_marines": {
    "name": "Thuỷ quân lục chiến Hoàng gia",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_border": {
    "name": "Biên phòng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_sef": {
    "name": "Lực lượng Khẩn cấp Đặc biệt",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_ssf": {
    "name": "An ninh Đặc biệt",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_navysf": {
    "name": "Đặc nhiệm hải quân",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sa_mountain": {
    "name": "Sơn cước biên giới nam",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sa"
+   "country": "sa",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_irgc": {
    "name": "Vệ binh Cách mạng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_basij": {
    "name": "Basij",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_saberin": {
    "name": "Saberin",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_nohed": {
    "name": "Lữ đoàn 65 NOHED",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_takavar": {
    "name": "Takavaran",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_artesh": {
    "name": "Bộ binh Artesh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_border": {
    "name": "Biên phòng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_snsf": {
    "name": "Đặc nhiệm hải quân IRGC",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ir_misagh": {
    "name": "Phòng không vác vai Misagh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ir"
+   "country": "ir",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_parasf": {
    "name": "Para SF",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_garud": {
    "name": "Garud",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_gorkha": {
    "name": "Gorkha Rifles",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_ladakh": {
    "name": "Ladakh Scouts",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_rr": {
    "name": "Rashtriya Rifles",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_nsg": {
    "name": "NSG Black Cats",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_ghatak": {
    "name": "Ghatak",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_assam": {
    "name": "Assam Rifles",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_bsf": {
    "name": "BSF",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_in_sappers": {
    "name": "Madras Sappers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "in"
+   "country": "in",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_ssgn": {
    "name": "SSG(N)",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_ssw": {
    "name": "SSW",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_lcb": {
    "name": "Light Commando",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_nli": {
    "name": "Northern Light Infantry",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_fc": {
    "name": "Frontier Corps",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_rangers": {
    "name": "Rangers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_marines": {
    "name": "Thuỷ quân lục chiến",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_para": {
    "name": "Lính dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_pk_zarrar": {
    "name": "Zarrar",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "pk"
+   "country": "pk",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_1stairborne": {
    "name": "Lữ đoàn dù số 1",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_ardb": {
    "name": "Lữ đoàn đổ bộ cơ động nhanh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_ranger": {
    "name": "Ranger",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_sbu": {
    "name": "SBU",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_futsuka": {
    "name": "Bộ binh Futsūka",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_shisetsu": {
    "name": "Công binh Shisetsuka",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_sat": {
    "name": "SAT",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_reisen": {
    "name": "Đội chiến đấu xứ lạnh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_crr": {
    "name": "Trung đoàn phản ứng nhanh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_jp_teisatsu": {
    "name": "Trinh sát",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "jp"
+   "country": "jp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_rokmc": {
    "name": "Thuỷ quân lục chiến",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_swc": {
    "name": "Lữ đoàn đặc chiến dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_udt": {
    "name": "UDT/SEAL",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_susaek": {
    "name": "Trinh sát Susaek",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_baekgol": {
    "name": "Sư đoàn 3 Bạch Cốt",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_cct": {
    "name": "CCT không quân",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_dmz": {
    "name": "Cảnh sát DMZ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_cdc": {
    "name": "Phòng vệ thủ đô",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kr_reserve": {
    "name": "Dự bị động viên",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kr"
+   "country": "kr",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_light": {
    "name": "Bộ binh nhẹ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_sniperbde": {
    "name": "Lữ đoàn bắn tỉa",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_rgb": {
    "name": "Trinh sát Tổng cục",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_navalsniper": {
    "name": "Bắn tỉa đổ bộ hải quân",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_airsniper": {
    "name": "Bắn tỉa đường không",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_wprg": {
    "name": "Xích vệ Công Nông",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_guardcmd": {
    "name": "Bộ Tư lệnh Cận vệ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_border": {
    "name": "Biên phòng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_kp_mountain": {
    "name": "Sơn cước",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "kp"
+   "country": "kp",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_rtmc": {
    "name": "Thuỷ quân lục chiến",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_1sfr": {
    "name": "Trung đoàn đặc nhiệm 1",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_phran": {
    "name": "Thahan Phran",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_royalguard": {
    "name": "Vệ binh Hoàng gia",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_bpp": {
    "name": "Cảnh sát biên phòng",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_naresuan": {
    "name": "Naresuan 261",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_recon": {
    "name": "RECON",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_paru": {
    "name": "PARU",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_engineers": {
    "name": "Công binh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_th_afcdo": {
    "name": "Commando không quân",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "th"
+   "country": "th",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_marinir": {
    "name": "Marinir",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_kostrad": {
    "name": "Kostrad",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_raider": {
    "name": "Raider",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_denjaka": {
    "name": "Denjaka",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_kopaska": {
    "name": "Kopaska",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_kopasgat": {
    "name": "Kopasgat",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_brimob": {
    "name": "Brimob",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_pararaider": {
    "name": "Para Raider",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_tontaipur": {
    "name": "Tontaipur",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_id_zeni": {
    "name": "Zeni",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "id"
+   "country": "id",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_guards": {
    "name": "Guards",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_sir": {
    "name": "Bộ binh SIR",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_ndu": {
    "name": "NDU",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_gurkha": {
    "name": "Gurkha Contingent",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_armoured": {
    "name": "Bộ binh thiết giáp",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_engineers": {
    "name": "Công binh chiến đấu",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_rangers": {
    "name": "Rangers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_sof": {
    "name": "Special Operations Force",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_mp": {
    "name": "Quân cảnh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_sg_ns": {
    "name": "Dự bị NS",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "sg"
+   "country": "sg",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_2cdo": {
    "name": "2nd Commando",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_rar": {
    "name": "Bộ binh RAR",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_2rar": {
    "name": "2RAR đổ bộ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_divers": {
    "name": "Clearance Divers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_norforce": {
    "name": "NORFORCE",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_rae": {
    "name": "Công binh RAE",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_soer": {
    "name": "SOER",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_reserve": {
    "name": "Army Reserve",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_adg": {
    "name": "Airfield Defence Guards",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_au_pathfinders": {
    "name": "Pathfinders",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "au"
+   "country": "au",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_csor": {
    "name": "CSOR",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_ppcli": {
    "name": "PPCLI",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_vandoos": {
    "name": "Royal 22e Régiment",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_rcr": {
    "name": "RCR",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_rangers": {
    "name": "Canadian Rangers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_engineers": {
    "name": "Công binh chiến đấu",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_pathfinders": {
    "name": "Pathfinders",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_para": {
    "name": "Lính dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_divers": {
    "name": "Clearance Divers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_ca_reserve": {
    "name": "Reserve",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "ca"
+   "country": "ca",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_fuzileiros": {
    "name": "Fuzileiros Navais",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_pqdt": {
    "name": "Brigada Paraquedista",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_selva": {
    "name": "Guerra na Selva",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_comandos": {
    "name": "Comandos",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_grumec": {
    "name": "GRUMEC",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_bope": {
    "name": "BOPE",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_caatinga": {
    "name": "Caatinga",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_montanha": {
    "name": "Montanha",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_parasar": {
    "name": "PARA-SAR",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_br_engenharia": {
    "name": "Engenharia",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "br"
+   "country": "br",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_im": {
    "name": "Infantería de Marina",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_fe": {
    "name": "Fuerzas Especiales",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_paracaidistas": {
    "name": "Fusileros Paracaidistas",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_gn": {
    "name": "Guardia Nacional",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_pm": {
    "name": "Policía Militar",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_zapadores": {
    "name": "Zapadores",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_fealtomando": {
    "name": "FE del Alto Mando",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_montana": {
    "name": "Bộ binh sơn cước",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_presidenciales": {
    "name": "Guardias Presidenciales",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_mx_recon": {
    "name": "Trinh sát",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "mx"
+   "country": "mx",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_parabats": {
    "name": "Parabats",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_mrs": {
    "name": "Maritime Reaction Squadron",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_stf": {
    "name": "Special Task Force",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_44pf": {
    "name": "44 Pathfinders",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_mech": {
    "name": "Bộ binh cơ giới",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_light": {
    "name": "Bộ binh nhẹ",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_sappers": {
    "name": "Sappers",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_specinf": {
    "name": "Specialist Infantry",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_reserve": {
    "name": "Reserve Force",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_za_mp": {
    "name": "Quân cảnh",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "za"
+   "country": "za",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_tropasesp": {
    "name": "Tropas Especiales",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_mtt": {
    "name": "Milicias de Tropas Territoriales",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_ejt": {
    "name": "Ejército Juvenil del Trabajo",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_desembarco": {
    "name": "Desembarco y Asalto",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_guardafronteras": {
    "name": "Guardafronteras",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_para": {
    "name": "Lính dù",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_frontera": {
    "name": "Brigada de la Frontera",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_zapadores": {
    "name": "Zapadores",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_strela": {
    "name": "Phòng không vác vai",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   },
   "t_cu_far": {
    "name": "Bộ binh FAR",
-   "size": 60,
-   "oy": 0.78,
+   "size": 80,
+   "oy": 0.74,
    "facings": 8,
-   "country": "cu"
+   "country": "cu",
+   "ox": 0.44,
+   "rows": 11,
+   "anim": {
+    "idle": 0,
+    "walk": [
+     1,
+     8
+    ],
+    "fire": [
+     9,
+     2
+    ]
+   }
   }
  },
  "buildings": {
@@ -2963,7 +7546,7 @@
   },
   "barracks": {
    "name": "Trại lính",
-   "size": 272
+   "size": 288
   },
   "factory": {
    "name": "Xưởng xe",
