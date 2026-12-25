@@ -40,6 +40,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
       <div class="m-info" id="m-info"></div><div class="m-msg" id="m-msg"></div>`;
     const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!, mini = $<HTMLCanvasElement>('m-mini'), grid = $('m-grid'), tip = $('m-tip'), info = $('m-info'), msg = $('m-msg');
     let tab: Tab = 'build', placing: BuildingId | null = null, aim: Aim = null, attackMove = false, mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, mouseSeen = false, over = false, raf = 0, last = performance.now(), bank = 0, msgUntil = 0, alertAt: { x: number; y: number } | null = null, lastAlarm = -999;
+    let chimed = -1e9;
     let paused = false, pausedAt = 0; const curtain = document.createElement('div'); curtain.className = 'm-pause'; curtain.hidden = true; curtain.innerHTML = '<div><h2>Tạm dừng</h2><p>Trận đấu đang đứng yên. Nhấn <kbd>Esc</kbd> để chơi tiếp.</p><button class="primary" data-pause="go">Chơi tiếp</button> <button data-pause="save">Lưu trận</button> <button data-pause="quit">Thoát trận</button><p class="m-gfx">Hình ảnh: <button data-gfx="auto">Tự động</button> <button data-gfx="sharp">Nét nhất</button> <button data-gfx="fast">Nhanh nhất</button><br><small id="m-gfx-note"></small></p></div>'; root.appendChild(curtain);
     // How finely the picture is drawn. On 'auto' it starts sharp and steps down while the machine cannot keep up, never back up within a battle, so it does not flicker between the two.
     const full = Math.min(2, window.devicePixelRatio || 1), STEPS = [full, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < full); let gfx = (() => { try { return localStorage.getItem('cong-thanh.modern.gfx') ?? 'auto'; } catch { return 'auto'; } })(), step_ = 0, slow = 0, counted = 0;
@@ -179,7 +180,7 @@ export function playMatch(root: HTMLElement, canvas: HTMLCanvasElement, setup: S
         else if (ev.k === 'ready' && ev.owner === me) play('tap'); else if (ev.k === 'built' && ev.owner === me) { say(`${BUILDINGS[ev.type as BuildingId].name} đã xong`, 2000); play('gate'); }
         else if (ev.k === 'siren') { say(`☢ ${COUNTRIES.find(c => c.code === world.players[ev.owner].country)!.name} vừa phóng tên lửa hạt nhân!`, 6000); play('alarm'); } else if (ev.k === 'nuke') play('clash');
         else if (ev.k === 'incoming' && enemies(world, me, ev.owner)) { say('Phát hiện đòn tập kích từ xa!', 4000); play('alarm'); } else if (ev.k === 'crate' && ev.owner === me) { say('Nhặt được thùng tiếp tế: +$1000', 2500); play('tap'); }
-        else if (ev.k === 'promoted' && ev.owner === me) play('victory');
+        else if (ev.k === 'promoted' && ev.owner === me) { if (performance.now() - chimed > 1500) { chimed = performance.now(); play('star'); } }   // a whole column promoted at once still rings only once
         else if (ev.k === 'die' && ev.b) play('clash');
       }
     };

@@ -171,7 +171,7 @@ export function bark(pitch: number, sharp: boolean): void {
     out(g, 0.5); o.start(start); o.stop(start + length + 0.1);
   }
 }
-export type Effect = 'tap' | 'gate' | 'march' | 'alarm' | 'clash' | 'victory' | 'shout';
+export type Effect = 'tap' | 'gate' | 'march' | 'alarm' | 'clash' | 'victory' | 'shout' | 'star';
 export function play(effect: Effect): void {
   if (!ctx || !enabled || ctx.state !== 'running') return;
   const t = ctx.currentTime + 0.02;
@@ -186,6 +186,7 @@ export function play(effect: Effect): void {
       gong(t + 0.1); for (let i = 0; i < 6; i++) drum(t + 3 + i * 0.22, 0.7); break;
     case 'clash': clang(t); if (Math.random() < 0.5) clang(t + 0.08 + Math.random() * 0.1, 0.1); break;
     case 'victory': gong(t, 0.45); for (const [i, n] of [0, 2, 4, 7, 9, 12].entries()) pluck(t + 0.2 + i * 0.16, n, 0.28); break;
+    case 'star': tone(t, 'sine', 1320, 1320, 0.035, 0.004, 0.12, 0.18); tone(t + 0.09, 'sine', 1760, 1760, 0.03, 0.004, 0.16, 0.24); break;   // a soft two-note chime: a unit earned a star
     case 'shout': // three drum beats, the whole army answering "Hô!" on each, then the gong
       for (let k = 0; k < 3; k++) {
         const at = t + k * 1.15; drum(at, 1); drum(at + 0.01, 0.6);
